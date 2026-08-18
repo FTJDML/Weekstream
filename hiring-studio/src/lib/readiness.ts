@@ -75,12 +75,17 @@ export function definitionOfReady(v: VacancyFull): ReadinessItem[] {
     {
       key: "languagePolicy",
       label: "Taal, locatie en sponsorshipbeleid zijn ingevuld",
-      ok:
-        langs.length > 0 &&
-        !!v.need?.location &&
-        p?.sponsorshipAvailable !== undefined &&
-        p !== null,
-      detail: langs.length === 0 ? "Geen taalvereiste vastgelegd" : undefined,
+      // Het sponsorshipbeleid is een aan/uit-keuze en heeft dus altijd een
+      // waarde; getoetst wordt of het kandidaatprofiel bestaat en of de
+      // taalvereiste en de standplaats zijn vastgelegd.
+      ok: !!p && langs.length > 0 && !!v.need?.location,
+      detail: !p
+        ? "Kandidaatprofiel is nog niet ingevuld"
+        : !langs.length
+          ? "Geen taalvereiste vastgelegd"
+          : !v.need?.location
+            ? "Standplaats ontbreekt"
+            : undefined,
       tab: "kandidaatprofiel",
     },
     {

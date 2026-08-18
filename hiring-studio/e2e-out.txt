@@ -1,0 +1,13 @@
+PASS  1  Een vacature kan aanmaken — id cmsyhhvmj003r7dalec8ql7no
+PASS  2  Een prioriteitsniveau kan instellen — P1 opgeslagen met reden en reviewdatum
+PASS  3  Vacaturebehoefte en kandidaatprofiel kan invullen
+PASS  4  Maximaal vijf must-haves kan toevoegen — UI blokkeert bij 5 (5 van maximaal 5 — maximum bereikt)
+PASS  5  Publieke en interne informatie kan scheiden — 24 publieke en 26 interne veldlabels
+PASS  6  Functieverwachtingen kan vastleggen
+PASS  7  Een vacaturetekst per blok kan genereren — pitch 217 tekens
+PASS  8  Eén blok kan regenereren zonder andere blokken te wijzigen — pitch ongewijzigd na regeneratie van een ander blok
+PASS  9  Een tekstblok kan vergrendelen — regenereren en bewerken uitgeschakeld
+
+TESTFOUT: locator.inputValue: Target page, context or browser has been closed
+
+9/9 checks geslaagd

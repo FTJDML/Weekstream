@@ -9,5 +9,5 @@ build
 prisma/dev.db*
 .DS_Store
 tsconfig.tsbuildinfo
-e2e-out.txt
-e2e-error.png
+e2e/e2e-out.txt
+e2e/e2e-error.png

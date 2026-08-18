@@ -19,14 +19,17 @@ function fail(n, label, extra = "") {
 
 async function go(path) {
   await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(200);
 }
 
 /** Wacht tot een server action afgerond is (navigatie/revalidatie). */
 async function submit(locator) {
+  const done = page
+    .waitForResponse((r) => r.request().method() === "POST", { timeout: 20000 })
+    .catch(() => null);
   await locator.click();
-  await page.waitForLoadState("networkidle").catch(() => {});
-  await page.waitForTimeout(400);
+  await done;
+  await page.waitForTimeout(500);
 }
 
 async function switchRole(namePart) {
@@ -42,6 +45,7 @@ const browser = await chromium.launch({
   executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome",
 });
 const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+ctx.setDefaultTimeout(15000);
 page = await ctx.newPage();
 page.on("pageerror", (e) => console.log("  [pageerror]", e.message));
 
@@ -396,10 +400,21 @@ try {
   await actForm.locator('input[name$=".deadline"]').last().fill("2027-01-20");
   await actForm.locator('textarea[name$=".expectedResult"]').last().fill("8 nieuwe profielen");
   await submit(actForm.getByRole("button", { name: "Acties opslaan" }));
-  const actionSaved = await page.locator('textarea[name$=".action"]').first().inputValue();
-  actionSaved.includes("Boolean uitbreiden")
-    ? ok("19b", "Acties, eigenaren en deadlines kan vastleggen")
-    : fail("19b", "Acties, eigenaren en deadlines kan vastleggen", actionSaved);
+  // Opnieuw laden: we willen de opgeslagen stand toetsen, niet de DOM van vóór
+  // de revalidatie.
+  await go(`/vacatures/${VID}?tab=weekly-execution`);
+  const values = async (sel) =>
+    Promise.all((await page.locator(sel).all()).map((l) => l.inputValue()));
+  const savedActions = await values('textarea[name$=".action"]');
+  const savedOwners = await values('input[name$=".owner"]');
+  const savedDeadlines = await values('input[name$=".deadline"]');
+  savedActions.some((a) => a.includes("Boolean uitbreiden")) &&
+  savedOwners.includes("Tom Hendriks") &&
+  savedDeadlines.includes("2027-01-20")
+    ? ok("19b", "Acties, eigenaren en deadlines kan vastleggen",
+        "actie, eigenaar en deadline blijven bewaard na herladen")
+    : fail("19b", "Acties, eigenaren en deadlines kan vastleggen",
+        `${JSON.stringify(savedActions)} ${JSON.stringify(savedOwners)} ${JSON.stringify(savedDeadlines)}`);
 
   // ---- 18. Maandagdashboard -------------------------------------------
   await go("/maandagreview");
@@ -478,7 +493,7 @@ try {
             : fail("PAGE:Instellingen", "Instellingen laadt voor beheerder");
 } catch (err) {
   console.log("\nTESTFOUT:", err.message);
-  await page.screenshot({ path: "./e2e-error.png" }).catch(() => {});
+  await page.screenshot({ path: "./e2e/e2e-error.png" }).catch(() => {});
   process.exitCode = 1;
 } finally {
   const pass = results.filter((r) => r.pass).length;

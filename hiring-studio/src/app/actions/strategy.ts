@@ -315,10 +315,11 @@ export async function recalculateFunnelTargets(fd: FormData) {
   const targets = backCalculateFunnel(hires, conversions, inboundShare);
   let order = 0;
   for (const [stage, target] of Object.entries(targets)) {
+    const sortOrder = order++;
     await prisma.funnelTarget.upsert({
       where: { vacancyId_stage: { vacancyId, stage } },
-      create: { vacancyId, stage, target, sortOrder: order++ },
-      update: { target, sortOrder: order++ },
+      create: { vacancyId, stage, target, sortOrder },
+      update: { target, sortOrder },
     });
   }
 
