@@ -136,11 +136,14 @@ export function buildPublicContext(
       p?.availabilityPublic ? p?.desiredRegion : null,
     ),
     field(
-      "profile.education",
-      "Opleiding",
-      p?.educationPublic && p?.educationRequired
-        ? [p.educationLevel, p.educationField].filter(Boolean).join(" ")
-        : null,
+      "profile.educationLevel",
+      "Minimaal opleidingsniveau",
+      p?.educationPublic && p?.educationRequired ? p.educationLevel : null,
+    ),
+    field(
+      "profile.educationField",
+      "Opleidingsrichting",
+      p?.educationPublic && p?.educationRequired ? p.educationField : null,
     ),
     field(
       "profile.equivalentExperience",

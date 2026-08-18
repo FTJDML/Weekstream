@@ -143,6 +143,17 @@ function bullets(items: string[]): string {
   return items.map((i) => `- ${i}`).join("\n");
 }
 
+/** Zorgt voor precies één afsluitend punt; bronvelden eindigen wisselend. */
+function sentence(text: string): string {
+  const t = text.trim().replace(/[.;,]+$/, "");
+  return t.length ? `${t}.` : "";
+}
+
+/** Voegt een fragment in een lopende zin toe, zonder eindpunt. */
+function clause(text: string): string {
+  return text.trim().replace(/[.;,]+$/, "");
+}
+
 function mockBlock(
   key: string,
   ctx: PublicContext,
@@ -176,13 +187,17 @@ function mockBlock(
           "Er zijn geen publieke functieverwachtingen ingevuld; de pitch blijft daardoor algemeen.",
         );
       const parts = [
-        `${t.intro} een ${ctx.vacancyTitle}${seniority ? ` (${seniority})` : ""} ${t.at}${location ? ` in ${location}` : ""}.`,
+        `${t.intro} ${language === "NL" ? "een" : "a"} ${ctx.vacancyTitle}${seniority ? ` (${seniority})` : ""} ${t.at}${location ? ` in ${location}` : ""}.`,
         first
           ? language === "NL"
-            ? `Je werkt aan ${first.outcome || first.title}${first.stakeholder ? ` voor ${first.stakeholder}` : ""}.`
-            : `You will work on ${first.outcome || first.title}${first.stakeholder ? ` for ${first.stakeholder}` : ""}.`
+            ? sentence(
+                `Je werkt aan ${clause(first.outcome || first.title)}${first.stakeholder ? ` voor ${clause(first.stakeholder)}` : ""}`,
+              )
+            : sentence(
+                `You will work on ${clause(first.outcome || first.title)}${first.stakeholder ? ` for ${clause(first.stakeholder)}` : ""}`,
+              )
           : null,
-        differentiator ?? null,
+        differentiator ? sentence(differentiator) : null,
         workModel
           ? language === "NL"
             ? `Werkmodel: ${workModel}${get("need.onsiteDays") ? `, gemiddeld ${get("need.onsiteDays")} dagen per week op locatie` : ""}.`
@@ -249,11 +264,7 @@ function mockBlock(
       ctx.expectations.forEach((e) => used.push(e.id));
       const items = ctx.expectations
         .filter((e) => e.successCriteria || e.outcome)
-        .map((e) =>
-          language === "NL"
-            ? `${e.title}: ${e.successCriteria || e.outcome}`
-            : `${e.title}: ${e.successCriteria || e.outcome}`,
-        );
+        .map((e) => sentence(`${e.title}: ${clause(e.successCriteria || e.outcome)}`));
       if (!items.length)
         warnings.push(
           "Geen succescriteria ingevuld bij de functieverwachtingen; dit blok is daardoor beperkt.",
@@ -286,13 +297,16 @@ function mockBlock(
             : `At least ${years} years of relevant work experience.`,
         );
       }
-      const edu = get("profile.education");
-      if (edu) {
-        used.push("profile.education");
+      const eduLevel = get("profile.educationLevel");
+      const eduField = get("profile.educationField");
+      if (eduLevel || eduField) {
+        if (eduLevel) used.push("profile.educationLevel");
+        if (eduField) used.push("profile.educationField");
+        const alt = get("profile.equivalentExperience") === "ja";
         items.push(
           language === "NL"
-            ? `Een afgeronde opleiding op ${edu}-niveau${get("profile.equivalentExperience") === "ja" ? ", of vergelijkbare ervaring" : ""}.`
-            : `A completed degree at ${edu} level${get("profile.equivalentExperience") === "ja" ? ", or comparable experience" : ""}.`,
+            ? `Een afgeronde opleiding${eduLevel ? ` op ${clause(eduLevel)}-niveau` : ""}${eduField ? `, bij voorkeur in de richting ${clause(eduField)}` : ""}${alt ? ", of vergelijkbare ervaring" : ""}.`
+            : `A completed degree${eduLevel ? ` at ${clause(eduLevel)} level` : ""}${eduField ? `, preferably in ${clause(eduField)}` : ""}${alt ? ", or comparable experience" : ""}.`,
         );
       }
       const retail = get("profile.retailExperience");
@@ -300,8 +314,8 @@ function mockBlock(
         used.push("profile.retailExperience");
         items.push(
           language === "NL"
-            ? `Ervaring in retail: ${retail}.`
-            : `Retail experience: ${retail}.`,
+            ? sentence(`Ervaring in retail: ${clause(retail)}`)
+            : sentence(`Retail experience: ${clause(retail)}`),
         );
       }
       if (get("profile.consultancyExperience") === "ja") {
@@ -316,19 +330,25 @@ function mockBlock(
         used.push(l.id);
         items.push(
           language === "NL"
-            ? `${l.language} op professioneel niveau (${l.levels})${l.reason ? `, omdat ${lower(l.reason)}` : ""}.`
-            : `${l.language} at a professional level (${l.levels})${l.reason ? `, because ${lower(l.reason)}` : ""}.`,
+            ? sentence(
+                `${l.language} op professioneel niveau (${l.levels})${l.reason ? `, omdat ${clause(lower(l.reason))}` : ""}`,
+              )
+            : sentence(
+                `${l.language} at a professional level (${l.levels})${l.reason ? `, because ${clause(lower(l.reason))}` : ""}`,
+              ),
         );
       }
       for (const c of ctx.certificates.filter((x) => x.importance === "Must-have")) {
         used.push(c.id);
         items.push(
-          `${c.name}${c.alternatives ? ` (${language === "NL" ? "of vergelijkbaar" : "or comparable"}: ${c.alternatives})` : ""}.`,
+          sentence(
+            `${c.name}${c.alternatives ? ` (${language === "NL" ? "of vergelijkbaar" : "or comparable"}: ${clause(c.alternatives)})` : ""}`,
+          ),
         );
       }
       for (const m of ctx.mustHaves) {
         used.push(m.id);
-        items.push(m.description);
+        items.push(sentence(m.description));
       }
       const workRight = get("profile.workRight");
       if (workRight === "ja") {
@@ -405,7 +425,9 @@ function mockBlock(
         blockKey: key,
         content: [
           `${t.offerLead}:`,
-          bullets(ctx.attractiveness.map((a) => `${a.label}: ${a.value}`)),
+          bullets(
+            ctx.attractiveness.map((a) => sentence(`${a.label}: ${clause(a.value)}`)),
+          ),
           language === "NL"
             ? "De volledige arbeidsvoorwaarden staan verder in deze vacature."
             : "Full terms of employment are listed further down in this vacancy.",
@@ -425,8 +447,10 @@ function mockBlock(
         language === "NL"
           ? `Je komt terecht binnen ${unit}${location ? ` met standplaats ${location}` : ""}.`
           : `You will join ${unit}${location ? `, based in ${location}` : ""}.`,
-        clientEnv?.value ?? null,
-        ctx.fields.find((f) => f.id === "profile.availability")?.value ?? null,
+        clientEnv?.value ? sentence(clientEnv.value) : null,
+        ctx.fields.find((f) => f.id === "profile.availability")?.value
+          ? sentence(ctx.fields.find((f) => f.id === "profile.availability")!.value)
+          : null,
       ].filter(Boolean);
       if (!clientEnv)
         warnings.push(
@@ -457,9 +481,9 @@ function mockBlock(
         blockKey: key,
         content: [
           language === "NL"
-            ? `In deze rol werk je met ${tech.value}.`
-            : `In this role you work with ${tech.value}.`,
-          growth?.value ?? null,
+            ? sentence(`In deze rol werk je met ${clause(tech.value)}`)
+            : sentence(`In this role you work with ${clause(tech.value)}`),
+          growth?.value ? sentence(growth.value) : null,
         ]
           .filter(Boolean)
           .join("\n\n"),
@@ -551,7 +575,18 @@ export async function generateVacancyTextBlocks(
     userPrompt: buildPrompt(ctx, opts.blockKeys, opts.language, perBlock),
     schema: vacancyTextResultSchema,
     mock: () => ({
-      blocks: opts.blockKeys.map((k) => mockBlock(k, ctx, opts.language)),
+      blocks: opts.blockKeys.map((k) => {
+        const block = mockBlock(k, ctx, opts.language);
+        if (opts.language === "EN" && block.content) {
+          // De mock vertaalt bewust niet: hij mag geen tekst verzinnen die niet
+          // in de intake staat. Met een echte AI-provider wordt dit wél
+          // vertaald; hier maken we het expliciet.
+          block.warnings.push(
+            "Mock-AI vertaalt niet: de vaste zinnen zijn Engels, maar de inhoud uit de intake staat in het Nederlands. Configureer een AI-provider voor een volledige Engelse versie, of bewerk dit blok handmatig.",
+          );
+        }
+        return block;
+      }),
     }),
   });
 }
@@ -645,13 +680,17 @@ function mockChannelVariant(
         warnings.push(
           "Minder dan twee redenen beschikbaar; vul functiespecifieke aantrekkelijkheid verder in.",
         );
+      // De hook vervangt de eerste pitchregel; die zegt vrijwel hetzelfde.
+      const hook = ctx.attractiveness.find(
+        (a) => a.id === "attractiveness.differentiator",
+      )?.value;
       return {
         channel: opts.channel,
         content: [
           nl
             ? `Wij zoeken een ${ctx.vacancyTitle}${location ? ` in ${location}` : ""}.`
             : `We are hiring a ${ctx.vacancyTitle}${location ? ` in ${location}` : ""}.`,
-          firstSentence(pitch),
+          hook ?? firstSentence(pitch),
           nl ? "Waarom deze rol:" : "Why this role:",
           bullets(reasons),
           [location, workModel].filter(Boolean).join(" · "),

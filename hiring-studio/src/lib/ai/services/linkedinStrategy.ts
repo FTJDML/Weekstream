@@ -60,6 +60,11 @@ function q(list: string[]): string {
   return list.map((s) => `"${s.trim()}"`).join(" OR ");
 }
 
+/** Plakt Boolean-fragmenten samen zonder dubbele spaties. */
+function joinBoolean(parts: string[]): string {
+  return parts.filter((p) => p.trim().length).join(" ").replace(/\s+/g, " ").trim();
+}
+
 function mockLinkedIn(
   v: VacancyFull,
   opts: { language: Lang },
@@ -141,7 +146,7 @@ function mockLinkedIn(
   const desiredBool = desired.length ? q(desired) : "";
   const companyBool = companies.length ? q(companies) : "";
   const sectorBool = sectors.length ? q(sectors) : "";
-  const excludeBool = exclude.length ? ` NOT (${q(exclude)})` : "";
+  const excludeBool = exclude.length ? `NOT (${q(exclude)})` : "";
 
   const searches: LinkedInStrategyResult["searches"] = [
     {
@@ -158,14 +163,11 @@ function mockLinkedIn(
         yearsInCurrentRole: "",
         excludeKeywords: exclude,
       },
-      boolean: [
+      boolean: joinBoolean([
         titleBool ? `(${titleBool})` : "",
         skillBool ? `AND (${skillBool})` : "",
         excludeBool,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim(),
+      ]),
       expectedVolume: `Richtlijn: 3 tot 6 keer het gewenste aantal van ${li?.desiredCandidateCount ?? 40} kandidaten.`,
       expectedFalsePositives: [
         "Recruiters en salesprofielen met dezelfde trefwoorden in hun profiel",
@@ -196,15 +198,12 @@ function mockLinkedIn(
         yearsInCurrentRole: "1 tot 5 jaar in de huidige rol",
         excludeKeywords: exclude,
       },
-      boolean: [
+      boolean: joinBoolean([
         primaryBool ? `(${primaryBool})` : "",
         skillBool ? `AND (${skillBool})` : "",
         companyBool ? `AND (${companyBool})` : "",
         excludeBool,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim(),
+      ]),
       expectedVolume: "Kleiner volume, hogere relevantie. Verwacht 20 tot 60 profielen.",
       expectedFalsePositives: [
         "Medewerkers bij het targetbedrijf in een andere discipline",
@@ -233,15 +232,12 @@ function mockLinkedIn(
         yearsInCurrentRole: "",
         excludeKeywords: exclude,
       },
-      boolean: [
+      boolean: joinBoolean([
         alternative.length ? `(${q(alternative)})` : primaryBool ? `(${primaryBool})` : "",
         desiredBool ? `AND (${desiredBool})` : skillBool ? `AND (${skillBool})` : "",
         sectorBool ? `AND (${sectorBool})` : "",
         excludeBool,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim(),
+      ]),
       expectedVolume: "Groter volume, lagere directe relevantie. Gebruik pas na search 1 en 2.",
       expectedFalsePositives: [
         "Profielen met de juiste skills maar zonder klantgerichte ervaring",
@@ -437,16 +433,22 @@ function mockLinkedIn(
  * "AI-suggestie — nog goedkeuren".
  */
 function suggestExtraTitles(primary: string[]): string[] {
+  const SENIORITY = /\b(senior|lead|principal|head|chief|director|manager)\b/i;
   const out = new Set<string>();
   for (const t of primary) {
-    out.add(`Lead ${t}`);
-    out.add(`Principal ${t}`);
+    // Alleen een seniority-prefix wanneer de titel er nog geen heeft.
+    if (!SENIORITY.test(t)) {
+      out.add(`Lead ${t}`);
+      out.add(`Principal ${t}`);
+    }
     if (/consultant/i.test(t)) {
       out.add(t.replace(/consultant/i, "Adviseur"));
       out.add(t.replace(/consultant/i, "Specialist"));
     }
-    if (/manager/i.test(t)) out.add(t.replace(/manager/i, "Lead"));
+    if (/\bmanager\b/i.test(t)) out.add(t.replace(/\bmanager\b/i, "Lead"));
+    if (/\bsenior\b/i.test(t)) out.add(t.replace(/\bsenior\b/i, "Lead"));
   }
+  for (const t of primary) out.delete(t);
   return [...out].slice(0, 8);
 }
 

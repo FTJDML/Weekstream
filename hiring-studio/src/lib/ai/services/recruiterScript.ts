@@ -89,7 +89,7 @@ function mockScript(v: VacancyFull, minutes: number): RecruiterScriptResult {
 
   for (const e of v.expectations) {
     experienceQuestions.push({
-      question: `Vertel over een situatie waarin je ${lowerFirst(e.outcome || e.title)} hebt gerealiseerd. Wat was jouw rol, wie waren de stakeholders en wat was het resultaat?`,
+      question: `Vertel over een situatie waarin je dit hebt gerealiseerd: ${e.outcome || e.title}. Wat was jouw rol, wie waren de stakeholders en wat was het resultaat?`,
       rationale: `Toetst functieverwachting "${e.title}"${e.successCriteria ? ` (succes: ${e.successCriteria})` : ""}.`,
       language: "NL" as const,
       derivedFrom: `expectation.${e.id}`,
@@ -98,7 +98,7 @@ function mockScript(v: VacancyFull, minutes: number): RecruiterScriptResult {
 
   for (const m of p?.mustHaves ?? []) {
     experienceQuestions.push({
-      question: `Geef een concreet voorbeeld waaruit blijkt dat je beschikt over: ${lowerFirst(m.description)}.`,
+      question: `Geef een concreet voorbeeld waaruit blijkt dat je hieraan voldoet: ${m.description}`,
       rationale: m.howVerified
         ? `Must-have. Afgesproken controle: ${m.howVerified}.`
         : "Must-have; leg vast welk bewijs de kandidaat geeft.",
@@ -128,7 +128,7 @@ function mockScript(v: VacancyFull, minutes: number): RecruiterScriptResult {
 
   if (p?.achievedResults) {
     experienceQuestions.push({
-      question: `Welk resultaat uit je loopbaan lijkt het meest op: ${lowerFirst(p.achievedResults)}? Beschrijf de aanpak en jouw aandeel daarin.`,
+      question: `Welk resultaat uit je loopbaan lijkt het meest op het volgende? "${p.achievedResults}" Beschrijf de aanpak en jouw aandeel daarin.`,
       rationale: "Toetst eerder behaalde relevante resultaten.",
       language: "NL" as const,
       derivedFrom: "profile.achievedResults",
