@@ -52,13 +52,15 @@ const VID = "v-data-ai";
 const asUser = async (id) => { await page.locator('select[data-bind="session.user"]').selectOption(id); await page.waitForTimeout(300); };
 
 await step("elk veld op stap 1 invullen breekt de pagina niet", async () => {
-  await goHash("#/vacature/v-managed/rol");
+  await goHash("#/vacature/v-managed/aanvraag");
+  const details = await page.locator("details.disclose summary").all();
+  for (const d of details) { await d.click(); await page.waitForTimeout(80); }
   const before = await page.locator("[data-bind]").count();
   const binds = await page.evaluate(() => Array.from(document.querySelectorAll("[data-bind]"))
     .map((e) => ({ b: e.dataset.bind, t: e.tagName, ty: e.type })).filter((x) => x.b !== "session.user"));
   for (const f of binds) {
     const loc = page.locator('[data-bind="' + f.b + '"]').first();
-    if (!(await loc.count())) continue;
+    if (!(await loc.count()) || !(await loc.isVisible())) continue;
     if (f.ty === "checkbox") await loc.click();
     else if (f.t === "SELECT") { const o = await loc.locator("option").nth(1).getAttribute("value"); if (o) await loc.selectOption(o); }
     else if (f.ty === "date") await loc.fill("2026-11-02");
@@ -74,7 +76,7 @@ await step("elk veld op stap 1 invullen breekt de pagina niet", async () => {
 });
 
 await step("typen springt niet weg en herlaadt de pagina niet", async () => {
-  await goHash("#/vacature/v-managed/rol");
+  await goHash("#/vacature/v-managed/aanvraag");
   const ta = page.locator('textarea[data-bind$="need.whyNeeded"]');
   await ta.click();
   await page.keyboard.type("Regel een");
@@ -89,7 +91,7 @@ await step("typen springt niet weg en herlaadt de pagina niet", async () => {
 await step("werk overleeft een herlaadactie", async () => {
   const ok = await page.evaluate(() => !!STORE);
   if (!ok) { console.log("     (opslag niet beschikbaar in deze testomgeving — overgeslagen)"); return; }
-  await goHash("#/vacature/v-managed/rol");
+  await goHash("#/vacature/v-managed/aanvraag");
   await page.locator('input[data-bind$=".publicTitle"]').fill("Bewaartest Retail");
   await page.locator('input[data-bind$=".publicTitle"]').blur();
   await page.waitForTimeout(500);
@@ -110,20 +112,20 @@ await step("vacatureoverzicht rendert met 3 vacatures", async () => {
   if (rows !== 3) throw new Error("verwachtte 3 vacatures, kreeg " + rows);
   const t = await bodyText();
   for (const n of ["Mirjam", "JK", "Chris", "Kimberley"]) if (!t.includes(n)) throw new Error("teamlid ontbreekt: " + n);
-  if (!t.toLowerCase().includes("expertisegebied")) throw new Error("kolom Expertisegebied ontbreekt");
+  if (!t.toLowerCase().includes("aangevraagd door")) throw new Error("kolom Aangevraagd door ontbreekt");
 });
 
-await step("de zes stappen zijn genummerd en navigeerbaar", async () => {
-  await goHash("#/vacature/" + VID + "/rol");
-  const tabs = await page.locator("nav.tabs a").allTextContents();
-  const expect = ["1. Rol & kaders", "2. Kandidaatprofiel", "3. Vacaturetekst", "4. Recruitmentplan", "5. LinkedIn-sourcing", "6. Documenten"];
-  expect.forEach((e, i) => { if (!(tabs[i] || "").startsWith(e)) throw new Error("stap " + (i + 1) + " is '" + tabs[i] + "', verwachtte '" + e + "'"); });
-  await page.getByRole("button", { name: "Volgende: Kandidaatprofiel" }).click();
+await step("de zes stappen staan in de bedoelde volgorde en zijn navigeerbaar", async () => {
+  await goHash("#/vacature/" + VID + "/aanvraag");
+  const tabs = await page.locator("nav.steprail a").allTextContents();
+  const expect = ["De aanvraag", "De rol", "Het profiel", "De vacaturetekst", "De opdracht aan recruitment", "De overdracht"];
+  expect.forEach((e, i) => { if (!(tabs[i] || "").includes(e)) throw new Error("stap " + (i + 1) + " is '" + tabs[i] + "', verwachtte '" + e + "'"); });
+  await page.getByRole("button", { name: "Volgende: Rol" }).click();
   await page.waitForTimeout(300);
-  if (!(await page.evaluate(() => location.hash)).endsWith("/profiel")) throw new Error("volgende-stapknop navigeert niet");
-  await page.getByRole("button", { name: "Terug: Rol & kaders" }).click();
+  if (!(await page.evaluate(() => location.hash)).endsWith("/rol")) throw new Error("volgende-stapknop navigeert niet");
+  await page.getByRole("button", { name: "Terug: Aanvraag" }).click();
   await page.waitForTimeout(300);
-  if (!(await page.evaluate(() => location.hash)).endsWith("/rol")) throw new Error("terugknop navigeert niet");
+  if (!(await page.evaluate(() => location.hash)).endsWith("/aanvraag")) throw new Error("terugknop navigeert niet");
 });
 
 await step("verwijderde onderdelen zijn weg", async () => {
@@ -148,31 +150,36 @@ for (const [label, hash] of [["beheer", "#/beheer"], ["nieuwe vacature", "#/nieu
     if (!h1 || !h1.trim()) throw new Error("geen h1");
   });
 
-for (const tab of ["rol", "profiel", "tekst", "strategie", "linkedin", "documenten"])
+for (const tab of ["aanvraag", "rol", "profiel", "tekst", "plan", "overdracht"])
   await step("tab " + tab, async () => {
     await goHash("#/vacature/" + VID + "/" + tab);
-    const cards = await page.locator(".card, .paper").count();
+    const cards = await page.locator(".section, .card, .paper").count();
     if (cards < 1) throw new Error("geen inhoud");
   });
 
-await step("rol & context bevat verwachtingen en aantrekkelijkheid", async () => {
-  await goHash("#/vacature/" + VID + "/rol");
+await step("stap 1 vraagt de case uit, stap 2 de rol", async () => {
+  await goHash("#/vacature/" + VID + "/aanvraag");
   const t = await bodyText();
-  if (!t.includes("Functieverwachtingen")) throw new Error("functieverwachtingen ontbreken");
-  if (!t.includes("Wat maakt déze functie interessant")) throw new Error("aantrekkelijkheid ontbreekt");
-  if (t.includes("Headcount goedgekeurd") || t.includes("Budget goedgekeurd")) throw new Error("goedkeuringsvinkjes staan er nog");
-  if (t.includes("herbeoordeling")) throw new Error("herbeoordelingsdatum staat er nog");
-  for (const s of ["Prioriteit", "Reden voor prioriteit", "Externe referenties", "ATS-vacature-ID"])
-    if (!t.includes(s)) throw new Error("teruggezet onderdeel ontbreekt: " + s);
-  if (!t.includes("Expertisegebied")) throw new Error("expertisegebied ontbreekt");
-  const bu = await page.locator('input[value="Retail & Consumer Services"]').first();
-  if (!(await bu.count()) || !(await bu.isDisabled())) throw new Error("businessunit staat niet vast");
+  for (const x of ["Waarom bestaat deze vacature?", "Nieuw of vervanging", "Commerciële status",
+    "Voor welke klant of welk programma?", "Wat gebeurt er als hij niet tijdig gevuld is?",
+    "Omvang, timing en voorwaarden", "Waar werkt iemand?", "Wie zijn betrokken?"])
+    if (!t.includes(x)) throw new Error("ontbreekt op stap 1: " + x);
+  if (t.includes("Headcount goedgekeurd")) throw new Error("goedkeuringsvinkjes staan er nog");
+  const bu = page.locator('input[value="Retail & Consumer Services"]').first();
+  if (!(await bu.count()) || !(await bu.isDisabled())) throw new Error("afdeling staat niet vast");
   const contract = await page.locator('select[data-bind$="need.contractType"] option').allTextContents();
   if (contract.join(",") !== "Fulltime,Parttime,Stage,Traineeship") throw new Error("contractvormen: " + contract.join(","));
-  if (t.includes("verplicht") && t.split("Wat maakt déze functie interessant")[1] &&
-      t.split("Wat maakt déze functie interessant")[1].split("Externe referenties")[0].includes("verplicht"))
-    throw new Error("aantrekkelijkheid bevat nog een verplicht veld");
-  if (!t.includes("staat al in de vaste tekstblokken")) throw new Error("uitleg over het standaard CGI-verhaal ontbreekt");
+
+  await goHash("#/vacature/" + VID + "/rol");
+  const t2 = await bodyText();
+  for (const x of ["Wat gaat iemand doen?", "Wat maakt juist deze rol aantrekkelijk?",
+    "staat al in de vaste tekstblokken", "Wanneer is het gelukt?"])
+    if (!t2.includes(x)) throw new Error("ontbreekt op stap 2: " + x);
+  if (/\*/.test(await page.locator(".section").nth(1).innerText())) {
+    /* de aantrekkelijkheidssectie mag geen verplichte velden hebben */
+    const reqs = await page.locator(".section").nth(1).locator(".req").count();
+    if (reqs) throw new Error("aantrekkelijkheid bevat nog een verplicht veld");
+  }
 });
 
 await step("kandidaatprofiel bevat de teruggezette detailvelden", async () => {
@@ -233,7 +240,7 @@ await step("nieuwe vacature: stap 3 vult zichzelf uit stap 1 en 2", async () => 
   });
   await goHash("#/vacature/" + nid + "/tekst");
   await page.waitForTimeout(600);
-  const txt = (await page.locator("article.vacancytext").innerText()).toLowerCase();
+  const txt = (await page.locator("article.jobtext").innerText()).toLowerCase();
   if (!txt.includes("data analyst retail")) throw new Error("pitch is niet automatisch gevuld");
   if (!txt.includes("dit breng je mee")) throw new Error("“Dit breng je mee” is niet automatisch gevuld");
   if (!txt.includes("drie jaar ervaring met retaildata")) throw new Error("must-have staat niet in de tekst");
@@ -273,8 +280,7 @@ await step("suggesties: dropdown en aanvinken vullen het profiel", async () => {
 
 await step("suggesties: zoektermen laten voorstellen", async () => {
   const nid = await page.evaluate(() => DB.vacancies[DB.vacancies.length - 1].id);
-  await asUser("u-kimberley");
-  await goHash("#/vacature/" + nid + "/strategie");
+  await goHash("#/vacature/" + nid + "/plan");
   await page.locator("details.disclose summary").first().click();
   await page.waitForTimeout(240);
   await clickText("Zoektermen voorstellen");
@@ -282,7 +288,6 @@ await step("suggesties: zoektermen laten voorstellen", async () => {
   const titles = await page.locator('input[data-bind$="search.primaryTitles"]').inputValue();
   if (!/SQL|Python/.test(kw)) throw new Error("zoektermen niet gevuld: " + kw);
   if (!/Data Analyst|Data Scientist/.test(titles)) throw new Error("titels niet gevuld: " + titles);
-  await asUser("u-mirjam");
 });
 
 await step("verouderde blokken bijwerken raakt alleen die blokken", async () => {
@@ -303,7 +308,7 @@ await step("verouderde blokken bijwerken raakt alleen die blokken", async () => 
 await step("alle AI-blokken genereren", async () => {
   await goHash("#/vacature/" + VID + "/tekst");
   await clickText("Alle AI-blokken genereren");
-  const txt = await page.locator("article.vacancytext").innerText();
+  const txt = await page.locator("article.jobtext").innerText();
   if (!txt.includes("Wij zoeken een Senior Data")) throw new Error("pitch niet in preview");
   if (txt.includes("5.800") || txt.includes("Twee nieuwe retailklanten hebben")) throw new Error("INTERNE INFO IN PUBLIEKE OUTPUT");
   if (!txt.includes("Nederlands")) throw new Error("taaleis niet in tekst");
@@ -311,7 +316,7 @@ await step("alle AI-blokken genereren", async () => {
 
 await step("vaste CGI-teksten invoegen", async () => {
   await clickText("Vaste CGI-teksten invoegen");
-  const txt = await page.locator("article.vacancytext").innerText();
+  const txt = await page.locator("article.jobtext").innerText();
   if (!txt.includes("CGI Partner")) throw new Error("employer-brandingtekst ontbreekt");
 });
 
@@ -328,7 +333,7 @@ await step("blok bewerken en vergrendelen", async () => {
 
 await step("bulkgeneratie raakt vergrendeld blok niet", async () => {
   await clickText("Alle AI-blokken genereren");
-  const txt = await page.locator("article.vacancytext").innerText();
+  const txt = await page.locator("article.jobtext").innerText();
   if (!txt.includes("HANDMATIGE PITCH")) throw new Error("vergrendeld blok is overschreven");
 });
 
@@ -343,7 +348,7 @@ await step("Engelse blokkenset toevoegen en genereren", async () => {
   await goHash("#/vacature/" + VID + "/tekst");
   await clickText("Engels toevoegen");
   await clickText("Alle AI-blokken genereren");
-  const txt = await page.locator("article.vacancytext").innerText();
+  const txt = await page.locator("article.jobtext").innerText();
   if (!txt.includes("We are looking for")) throw new Error("Engelse pitch ontbreekt");
 });
 
@@ -359,20 +364,22 @@ await step("stale-markering na wijziging bronveld", async () => {
   if (!t.includes("Vergrendeld")) throw new Error("vergrendeld blok verloor zijn slot");
 });
 
-await step("eigendom: hiring manager ziet het recruitmentplan als van recruitment", async () => {
-  await goHash("#/vacature/" + VID + "/strategie");
+await step("eigendom: recruitment ziet de opdracht als van de hiring manager", async () => {
+  await asUser("u-kimberley");
+  await goHash("#/vacature/" + VID + "/plan");
   const t = await bodyText();
-  if (!t.includes("wordt vastgelegd door")) throw new Error("eigendomsmelding ontbreekt");
+  if (!t.includes("wordt vastgelegd door")) throw new Error("eigendomsmelding ontbreekt voor de recruiter");
+  if (!t.includes("de hiring manager")) throw new Error("de hiring manager wordt niet als eigenaar genoemd");
   const disabled = await page.locator('input[data-bind$="plan.publishDate"]:disabled').count();
-  if (!disabled) throw new Error("planning is niet op lezen gezet voor de hiring manager");
+  if (!disabled) throw new Error("de planning is niet op lezen gezet voor de recruiter");
   await clickText("Toch aanpassen");
   const nu = await page.locator('input[data-bind$="plan.publishDate"]:disabled').count();
   if (nu) throw new Error("Toch aanpassen zette het blok niet open");
+  await asUser("u-mirjam");
 });
 
-await step("recruitmentplan: input ingeklapt aanwezig, zonder dubbele velden", async () => {
-  await asUser("u-kimberley");
-  await goHash("#/vacature/" + VID + "/strategie");
+await step("de opdracht bevat de input zonder dubbele velden", async () => {
+  await goHash("#/vacature/" + VID + "/plan");
   const t = await bodyText();
   if (!t.includes("Input voor recruitment")) throw new Error("inputsectie ontbreekt");
   await page.locator("details.disclose summary").first().click();
@@ -388,7 +395,7 @@ await step("recruitmentplan: input ingeklapt aanwezig, zonder dubbele velden", a
 });
 
 await step("planning voorstellen vult de mijlpalen", async () => {
-  await goHash("#/vacature/" + VID + "/strategie");
+  await goHash("#/vacature/" + VID + "/plan");
   await clickText("Planning voorstellen");
   const val = await page.locator('input[data-bind$="plan.firstShortlist"]').inputValue();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) throw new Error("geen shortlistdatum: " + val);
@@ -415,8 +422,10 @@ await step("gespreksleidraad en reviewcriteria genereren", async () => {
   if (!t.includes("Geen automatische score of beslissing")) throw new Error("disclaimer ontbreekt");
 });
 
-await step("LinkedIn-strategie met drie booleans", async () => {
-  await goHash("#/vacature/" + VID + "/linkedin");
+await step("LinkedIn-uitwerking zit in de opdracht en levert drie booleans", async () => {
+  await goHash("#/vacature/" + VID + "/plan");
+  await page.locator("details.disclose summary").filter({ hasText: "LinkedIn Recruiter-uitwerking" }).first().click();
+  await page.waitForTimeout(260);
   await clickText("LinkedIn-strategie genereren");
   const bools = await page.locator(".boolean").allTextContents();
   if (bools.length < 3) throw new Error("minder dan 3 booleans: " + bools.length);
@@ -425,7 +434,7 @@ await step("LinkedIn-strategie met drie booleans", async () => {
 });
 
 await step("document 1: vacaturetekst", async () => {
-  await goHash("#/vacature/" + VID + "/documenten?doc=vacaturetekst");
+  await goHash("#/vacature/" + VID + "/overdracht?doc=vacaturetekst");
   const t = await paperText();
   if (!has(t, "Senior Data & AI Consultant Retail")) throw new Error("titel ontbreekt");
   if (!has(t, "Dit breng je mee")) throw new Error("blokken ontbreken");
@@ -433,7 +442,7 @@ await step("document 1: vacaturetekst", async () => {
 });
 
 await step("document 2: profielprofiel voor recruitment", async () => {
-  await goHash("#/vacature/" + VID + "/documenten?doc=profiel");
+  await goHash("#/vacature/" + VID + "/overdracht?doc=profiel");
   const t = await paperText();
   for (const s of ["Kern van de rol", "Ideale kandidaat", "Minimaal acceptabel profiel", "Must-haves en waar je op let",
     "Waar vinden we dit profiel", "Reviewcriteria voor de screen"])
@@ -443,7 +452,7 @@ await step("document 2: profielprofiel voor recruitment", async () => {
 });
 
 await step("document 3: recruitmentplan en deadlines", async () => {
-  await goHash("#/vacature/" + VID + "/documenten?doc=plan");
+  await goHash("#/vacature/" + VID + "/overdracht?doc=plan");
   const t = await paperText();
   for (const s of ["Planning", "Zoekgebied", "Kanalen en wekelijkse inzet", "Funneldoelen", "Selectieproces", "Risico"])
     if (!has(t, s)) throw new Error("sectie ontbreekt: " + s);
@@ -475,9 +484,9 @@ await step("wizard maakt vacature met alleen titel, unit en hiring manager", asy
 
 await step("nieuwe vacature blijft bewerkbaar zonder blokkade", async () => {
   const nid = await page.evaluate(() => DB.vacancies[DB.vacancies.length - 1].id);
-  for (const tab of ["profiel", "tekst", "strategie", "documenten"]) {
+  for (const tab of ["profiel", "tekst", "plan", "overdracht"]) {
     await goHash("#/vacature/" + nid + "/" + tab);
-    const cards = await page.locator(".card, .paper").count();
+    const cards = await page.locator(".section, .card, .paper").count();
     if (cards < 1) throw new Error("tab " + tab + " leeg");
   }
   await asUser("u-floris");
@@ -519,7 +528,7 @@ await step("eigendom: recruiter ziet het kandidaatprofiel als van de hiring mana
 });
 
 await step("prioriteit P1-P4 werkt en legt vast wie hem zette", async () => {
-  await goHash("#/vacature/" + VID + "/rol");
+  await goHash("#/vacature/" + VID + "/aanvraag");
   const selp = page.locator('select[data-bind$="priority.level"]');
   const opts = await selp.locator("option").allTextContents();
   if (opts.length !== 4) throw new Error("verwachtte 4 prioriteitsniveaus, kreeg " + opts.length);
@@ -559,14 +568,14 @@ await step("darkmode rendert", async () => {
   await page.waitForTimeout(240);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const fg = await page.evaluate(() => getComputedStyle(document.body).color);
-  if (bg !== "rgb(17, 13, 28)") throw new Error("bodyachtergrond: " + bg);
-  if (fg !== "rgb(239, 236, 245)") throw new Error("tekstkleur: " + fg);
+  if (bg !== "rgb(19, 19, 23)") throw new Error("bodyachtergrond: " + bg);
+  if (fg !== "rgb(241, 241, 244)") throw new Error("tekstkleur: " + fg);
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
 });
 
 await step("geen horizontale paginascroll", async () => {
-  for (const h of ["#/vacatures", "#/beheer", "#/vacature/" + VID + "/tekst", "#/vacature/" + VID + "/strategie",
-    "#/vacature/" + VID + "/documenten?doc=profiel"]) {
+  for (const h of ["#/vacatures", "#/beheer", "#/vacature/" + VID + "/tekst", "#/vacature/" + VID + "/plan",
+    "#/vacature/" + VID + "/overdracht?doc=profiel"]) {
     await goHash(h);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (over > 2) throw new Error(h + " scrollt " + over + "px");

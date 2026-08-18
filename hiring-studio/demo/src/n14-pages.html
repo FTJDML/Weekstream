@@ -71,7 +71,8 @@ function viewBeheer() {
     card("Keuzelijsten",
       '<div class="grid g2">' + Object.entries(DB.picklists).map(([key, list]) =>
         '<div class="subcard"><h3>' + esc({ businessUnit: "Businessunits", location: "Standplaatsen", language: "Talen",
-          educationLevel: "Opleidingsniveaus", sector: "Sectoren", interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
+          educationLevel: "Opleidingsniveaus", sector: "Sectoren", clientSegment: "Klantsegmenten",
+          interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
         '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
         '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +
         btn("Toevoegen", "addPicklist", { list: key }, { variant: "outline", sm: true }) + "</div></div>").join("") + "</div>") +

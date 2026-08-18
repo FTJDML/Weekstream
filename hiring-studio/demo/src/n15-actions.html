@@ -211,6 +211,14 @@ function doGenerate(v, keys, lang, opts) {
     const placeholder = /^\(/.test((content || "").trim());
     blk.sourceFieldIds = Array.from(new Set(res.sourceFieldIds));
     blk.warnings = warnings;
+    /* Een voorwaardelijk blok (taal en werkrecht) valt weg zodra er niets te
+       melden is: geen harde taaleis en sponsoring beschikbaar. */
+    const spec = BLOCK_SPECS.find((x) => x.key === blk.key);
+    if (spec && spec.conditional) {
+      const relevant = !!(res.content || "").trim();
+      blk.include = relevant;
+      if (!relevant) { blk.content = null; blk.status = "MISSING"; return; }
+    }
     if (opts.auto && (placeholder || !(content || "").trim())) {
       blk.content = null;
       blk.status = "MISSING";
@@ -269,6 +277,17 @@ const ACTIONS = {
 
   genBlock: (d) => { const v = vacancy(d.vid); if (doGenerate(v, [d.key], d.lang)) toast("Blok gegenereerd. Andere blokken zijn niet aangeraakt."); },
   genAll: (d) => { const v = vacancy(d.vid); const n = doGenerate(v, [], d.lang); if (n) toast(n + " blokken gegenereerd. Vergrendelde blokken zijn overgeslagen."); },
+  approveAll: (d) => {
+    const v = vacancy(d.vid);
+    let n = 0;
+    v.textBlocks.forEach((b) => {
+      if (b.lang !== d.lang || !b.include || b.locked) return;
+      if (!(b.content || "").trim() || b.status === "APPROVED") return;
+      b.status = "APPROVED"; b.approvedAt = new Date().toISOString(); n++;
+    });
+    logChange(v, "APPROVE", "VacancyTextBlock", n + " tekstblok(ken) goedgekeurd.");
+    toast(n + " blok(ken) goedgekeurd. Lege en vergrendelde blokken zijn overgeslagen.");
+  },
   approveBlock: (d) => {
     const v = vacancy(d.vid);
     const blk = v.textBlocks.find((b) => b.key === d.key && b.lang === d.lang);

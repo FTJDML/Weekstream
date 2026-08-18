@@ -12,33 +12,34 @@ const NAV = [
   { href: "#/beheer", label: "Beheer" },
 ];
 
-/* Vaste, complete route van intake naar overdracht. De nummering is de
-   bedoelde volgorde; je mag altijd vooruit- en terugspringen. */
+/* De route bouwt de case op in de volgorde waarin je hem ook zou uitleggen:
+   waarom deze vacature bestaat, wat de rol is, wie je zoekt, hoe de tekst
+   luidt, wat recruitment moet doen, en dan de overdracht. */
 const TABS = [
-  { id: "rol", label: "1. Rol & kaders", short: "Rol & kaders", pk: "rol",
-    goal: "Wat is de rol, binnen welke kaders, en waarom is hij nodig?" },
-  { id: "profiel", label: "2. Kandidaatprofiel", short: "Kandidaatprofiel", pk: "profiel",
-    goal: "Wie zoeken we precies, en waar let recruitment op?" },
-  { id: "tekst", label: "3. Vacaturetekst", short: "Vacaturetekst", pk: "tekst",
-    goal: "De publieke tekst, opgebouwd uit stap 1 en 2." },
-  { id: "strategie", label: "4. Recruitmentplan", short: "Recruitmentplan", pk: "strategie",
-    goal: "Aanpak, waar we wel en niet zoeken, planning en reviewcriteria." },
-  { id: "linkedin", label: "5. LinkedIn-sourcing", short: "LinkedIn-sourcing", pk: "linkedin",
-    goal: "Zoekopdrachten en outreach voor LinkedIn Recruiter." },
-  { id: "documenten", label: "6. Documenten", short: "Documenten",
-    goal: "De drie uitvoerdocumenten voor de overdracht." },
+  { id: "aanvraag", label: "De aanvraag", short: "Aanvraag", pk: "aanvraag",
+    goal: "Waarom bestaat deze vacature, voor welke klant, en binnen welke kaders?" },
+  { id: "rol", label: "De rol", short: "Rol", pk: "rol",
+    goal: "Wat gaat iemand doen, en wat maakt juist deze rol aantrekkelijk?" },
+  { id: "profiel", label: "Het profiel", short: "Profiel", pk: "profiel",
+    goal: "Wie zoeken we, en waar moet recruitment op letten?" },
+  { id: "tekst", label: "De vacaturetekst", short: "Vacaturetekst", pk: "tekst",
+    goal: "De publieke tekst, opgebouwd uit de eerste drie stappen." },
+  { id: "plan", label: "De opdracht aan recruitment", short: "Opdracht", pk: "plan",
+    goal: "Wat recruitment gaat doen: kanalen, zoekgebied, planning en reviewcriteria." },
+  { id: "overdracht", label: "De overdracht", short: "Overdracht",
+    goal: "De drie documenten waarmee recruitment aan de slag kan." },
 ];
 
-let route = { page: "vacatures", id: null, tab: "rol", lang: "NL", block: null, doc: null, filters: {} };
+let route = { page: "vacatures", id: null, tab: "aanvraag", lang: "NL", block: null, doc: null, filters: {} };
 
 function parseHash() {
   const raw = (location.hash || "#/vacatures").replace(/^#\/?/, "");
   const [pathPart, queryPart] = raw.split("?");
   const seg = pathPart.split("/").filter(Boolean);
   const qs = new URLSearchParams(queryPart || "");
-  const r = { page: seg[0] || "vacatures", id: null, tab: "rol",
+  const r = { page: seg[0] || "vacatures", id: null, tab: "aanvraag",
     lang: qs.get("lang") === "EN" ? "EN" : "NL", block: qs.get("block"), doc: qs.get("doc"), filters: {} };
-  if (r.page === "vacature") { r.id = seg[1] || null; r.tab = seg[2] || "rol"; }
+  if (r.page === "vacature") { r.id = seg[1] || null; r.tab = seg[2] || "aanvraag"; }
   ["status", "priority", "recruiter", "q"].forEach((k) => { const val = qs.get(k); if (val) r.filters[k] = val; });
   return r;
 }
@@ -74,15 +75,23 @@ function card(title, bodyHtml, headExtra, cls) {
     '<div class="card-body">' + bodyHtml + "</div></section>";
 }
 
+/* Zo rustig als het kan: een rood sterretje bij wat echt nodig is en een klein
+   "intern" bij wat nooit in de vacaturetekst komt. Publiek is de normale
+   situatie en krijgt dus geen label. */
 function field(label, controlHtml, opts) {
   opts = opts || {};
   const meta = [];
-  if (opts.required === true) meta.push('<span class="chip plain" title="Verplicht veld">verplicht</span>');
-  if (opts.required === false) meta.push('<span class="xs faint">optioneel</span>');
-  if (opts.visibility) meta.push(chip(opts.visibility === "PUBLIC" ? "Publiek" : "Intern", opts.visibility === "PUBLIC" ? "accent" : ""));
-  if (opts.importance) meta.push(chip(L.importance[opts.importance], opts.importance === "MUST_HAVE" ? "crit" : opts.importance === "PREFERENCE" ? "warn" : "accent"));
+  if (opts.required === true) meta.push('<span class="req" title="Nodig om verder te kunnen">*</span>');
+  if (opts.visibility === "INTERNAL") meta.push('<span class="intern" title="Komt nooit in de publieke vacaturetekst">intern</span>');
+  if (opts.importance) meta.push(chip(L.importance[opts.importance], opts.importance === "MUST_HAVE" ? "crit" : opts.importance === "PREFERENCE" ? "warn" : ""));
   return '<div class="field"><div class="field-head"><label>' + esc(label) + "</label>" + meta.join("") + "</div>" +
     controlHtml + (opts.hint ? '<p class="xs faint">' + esc(opts.hint) + "</p>" : "") + "</div>";
+}
+
+/* Een sectiekop met de reden erbij: waarom vragen we dit hier? */
+function section(title, why, bodyHtml, extra) {
+  return '<section class="section"><div class="head"><div><h2>' + esc(title) + "</h2>" +
+    (why ? '<p class="why">' + esc(why) + "</p>" : "") + "</div>" + (extra || "") + "</div>" + bodyHtml + "</section>";
 }
 
 function inp(bind, value, opts) {
@@ -151,6 +160,45 @@ function suggestBlock(v, cfg) {
   "</div>";
 }
 
+/* ---------- opmaak in de vacaturetekst ----------
+   De generator levert platte tekst met een simpele opmaaktaal: een regel die
+   met "- " begint is een opsommingsregel, **vet** is vet, en een losse regel
+   boven een opsomming is een tussenkop. Dat renderen we hier als echte
+   HTML-koppen en lijstjes — en bij export gaat dezelfde platte tekst mee. */
+
+function inlineRich(t) {
+  return esc(t).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderRich(text, headingTag) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  const h = headingTag || "h3";
+  const out = [];
+  raw.split(/\n{2,}/).forEach((para) => {
+    const lines = para.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    let i = 0;
+    /* Een enkele korte regel vóór een opsomming is een tussenkop. */
+    if (lines.length > 1 && !/^- /.test(lines[0]) && /^- /.test(lines[1]) && lines[0].length < 90) {
+      out.push("<" + h + ">" + inlineRich(lines[0].replace(/:$/, "")) + "</" + h + ">");
+      i = 1;
+    }
+    const rest = lines.slice(i);
+    let buf = [];
+    const flushText = () => { if (buf.length) { out.push("<p>" + inlineRich(buf.join(" ")) + "</p>"); buf = []; } };
+    let list = [];
+    const flushList = () => { if (list.length) { out.push("<ul>" + list.map((x) => "<li>" + inlineRich(x) + "</li>").join("") + "</ul>"); list = []; } };
+    rest.forEach((line) => {
+      if (/^- /.test(line)) { flushText(); list.push(line.slice(2)); }
+      else { flushList(); buf.push(line); }
+    });
+    flushList();
+    flushText();
+  });
+  return out.join("");
+}
+
 function note(html, tone) { return '<div class="note ' + (tone || "") + '">' + html + "</div>"; }
 function empty(title, desc) { return '<div class="empty"><p><b>' + esc(title) + "</b></p>" + (desc ? '<p class="small muted">' + esc(desc) + "</p>" : "") + "</div>"; }
 function bar(pct) { return '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>'; }
@@ -180,25 +228,22 @@ function renderShell() {
 /* ---------- introductie ---------- */
 
 function demoNotice() {
-  return '<section class="card" style="border-color:var(--accent-line)">' +
-    '<div class="card-head"><h2>Klikbare demo</h2>' +
-    '<div class="row">' + chip("Mock-AI", "warn") + chip("Geen server", "") + "</div></div>" +
+  return '<section class="card">' +
+    '<div class="card-head"><h2>Hoe deze tool werkt</h2>' +
+    '<div class="row">' + chip("Klikbare demo", "info") + chip("Mock-AI", "warn") + "</div></div>" +
     '<div class="card-body">' +
-    '<p class="small muted">De tool doet drie dingen: een scherp gewenst profiel vastleggen, daaruit een vacaturetekst genereren, ' +
-    "en recruitment een overdracht geven met planning en reviewcriteria. De voorbeeldvacature is volledig ingevuld; " +
-    "wijzigingen leven in je browsergeheugen en verdwijnen als je de pagina herlaadt.</p>" +
+    '<p>Jij bouwt de case, in zes stappen die op elkaar voortbouwen. Recruitment krijgt aan het eind een overdracht ' +
+    "met een complete vacaturetekst, een profielprofiel en een plan met planning en reviewcriteria — en hoeft niets opnieuw uit te vragen.</p>" +
     '<div class="grid g2">' +
-    '<div class="subcard tint"><p class="eyebrow">Probeer dit</p><ol class="stack" style="gap:5px;padding-left:18px;margin:8px 0 0">' +
-    ['Open <b>Senior Data &amp; AI Consultant Retail</b> → <b>Vacaturetekst</b> en klik <b>Alle AI-blokken genereren</b>. Rechts zie je welke bronvelden zijn gebruikt.',
-     "Pas één blok aan, vergrendel het, en genereer opnieuw: het vergrendelde blok blijft staan.",
-     "Ga naar <b>Recruitmentplan</b>, genereer de strategie en de gespreksleidraad, en laat de planning voorstellen.",
-     "Ga naar <b>Documenten</b> en print of kopieer de drie uitvoerdocumenten.",
-     "Wijzig iets bij <b>Functiespecifieke aantrekkelijkheid</b>: gekoppelde tekstblokken gaan op “opnieuw controleren”."]
-      .map((x) => "<li>" + x + "</li>").join("") + "</ol></div>" +
-    '<div class="subcard tint"><p class="eyebrow">Twee harde grenzen</p>' +
-    '<div class="stack stack-10" style="margin-top:8px">' +
-    '<p class="small">Interne informatie komt <b>nooit</b> in publieke output. Salarisrange, interne motivatie en interne rolnaam zitten niet in de context die de tekstgeneratie krijgt. Zet bij Publicatie-instellingen “Salaris opnemen” aan en genereer opnieuw om te zien dat het alleen dán meekomt.</p>' +
-    '<p class="small">Er is <b>geen</b> automatische kandidaatbeslissing. Geen cv-screening, geen ranking, geen score. De reviewcriteria zijn een checklist voor de recruiter; de weging blijft mensenwerk.</p>' +
+    '<div class="subcard tint"><p class="eyebrow">De route</p><ol class="stack" style="gap:6px;padding-left:20px;margin:10px 0 0">' +
+    TABS.map((t) => "<li><b>" + esc(t.label) + "</b> — " + esc(t.goal) + "</li>").join("") + "</ol></div>" +
+    '<div class="subcard tint"><p class="eyebrow">Wat de tool voor je doet</p>' +
+    '<div class="stack stack-10" style="margin-top:10px">' +
+    "<p>Uit je functietitel en onderbouwing stelt de tool must-haves, taaleisen, certificaten en zoektermen voor. Je vinkt aan wat past; " +
+    "niets wordt automatisch overgenomen en je eigen tekst gaat altijd voor.</p>" +
+    "<p>De vacaturetekst vult zich uit de eerste drie stappen, in de vaste CGI-blokopbouw. Interne informatie — salarisrange, " +
+    "klantnaam, interne motivatie — komt daar <b>nooit</b> in terecht.</p>" +
+    "<p>Geen cv-screening, geen ranking, geen score. De reviewcriteria zijn een checklist voor het gesprek; de weging blijft mensenwerk.</p>" +
     "</div></div></div></div></section>";
 }
 
@@ -211,7 +256,7 @@ function filterRows(rows, f) {
     if (f.recruiter) { if (f.recruiter === "NONE" ? !!r.recruiterId : r.recruiterId !== f.recruiter) return false; }
     if (f.q) {
       const q = f.q.toLowerCase();
-      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.practice || "").toLowerCase().includes(q))) return false;
+      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q))) return false;
     }
     return true;
   });
@@ -220,14 +265,13 @@ function filterRows(rows, f) {
 function vacancyTable(rows) {
   if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
   return '<div class="tablewrap"><table><thead><tr>' +
-    ["Vacature", "Expertisegebied", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
+    ["Vacature", "Prioriteit", "Fase", "Aangevraagd door", "Overdracht aan", "Hires", "Startdatum", "Gereed"]
       .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows.map((r) => {
       const dtd = daysUntil(r.desiredStartDate);
       return "<tr>" +
-        '<td style="min-width:220px"><a href="#/vacature/' + r.id + '/rol"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
-        "<td>" + esc(r.practice || "—") + "</td>" +
+        '<td style="min-width:250px"><a href="#/vacature/' + r.id + '/aanvraag"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
         "<td>" + prioChip(r.priority, true) + "</td>" +
         "<td>" + statusChip(r.status) + "</td>" +
         "<td>" + esc(r.hiringManager || "—") + "</td>" +
@@ -244,9 +288,11 @@ function viewVacancies() {
   const rows = filterRows(all, route.filters);
   const f = route.filters;
   const recruiters = DB.users.filter((u) => u.role === "RECRUITER");
-  return '<div class="stack stack-20">' +
-    '<div class="spread"><div><h1>Vacatures</h1><p class="small muted">' + rows.length + " van " + all.length +
-      " vacatures. Gesorteerd op fase en prioriteit.</p></div>" +
+  return '<div class="stack stack-26">' +
+    '<div class="pagehead"><div><p class="eyebrow">Retail &amp; Consumer Services</p><h1>Vacatures</h1>' +
+      '<p class="lead">Je bouwt hier de volledige case: waarom de vacature bestaat, wat de rol is, wie je zoekt, ' +
+      "de vacaturetekst, en de opdracht waarmee recruitment aan de slag gaat. " + rows.length + " van " + all.length +
+      " vacatures zichtbaar.</p></div>" +
       btn("Nieuwe vacature", "newVacancy") + "</div>" +
     demoNotice() +
     '<section class="card"><div class="card-body" style="padding-top:16px"><div class="grid g4">' +

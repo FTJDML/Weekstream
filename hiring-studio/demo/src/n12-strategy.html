@@ -3,7 +3,7 @@
 
 /* ---------- tab: recruitmentstrategie ---------- */
 
-function tabStrategy(v) {
+function tabPlan(v) {
   const ed = can("vacancy.editRecruitment");
   const s = v.strategy;
   const b = (path) => bindPath(v, path);
@@ -150,7 +150,16 @@ function tabStrategy(v) {
       : '<p class="small muted">Genereer de gespreksleidraad om de scorecardcriteria te vullen.</p>'));
 
   return '<div class="stack stack-20">' + ownerNote("vacancy.editRecruitment") + bar1 + inputSection(v) + planCard(v) + cardPart + personas +
-    channelStrategy + activities + funnelCard(v, ed, conv) + stages + script + scorecard + "</div>";
+    channelStrategy + activities + funnelCard(v, ed, conv) + stages + script + scorecard +
+    linkedInSection(v) + "</div>";
+}
+
+/* De LinkedIn-uitwerking hoort bij de opdracht: het is de concrete zoekopdracht
+   die recruitment uitvoert. Ingeklapt, want je hebt hem niet altijd nodig. */
+function linkedInSection(v) {
+  return '<details class="disclose"><summary>LinkedIn Recruiter-uitwerking' +
+    (v.linkedInStrategy ? "" : " — nog niet gegenereerd") + "</summary><div>" +
+    tabLinkedIn(v) + "</div></details>";
 }
 
 /* ---------- input voor recruitment ----------
@@ -297,7 +306,7 @@ function tabLinkedIn(v) {
     btn(d ? "Strategie opnieuw genereren" : "LinkedIn-strategie genereren", "genLinkedIn", { vid: v.id }) +
     (d && d.generatedAt ? '<span class="xs faint">Gegenereerd: ' + esc(fmtDateTime(d.generatedAt)) + "</span>" : "") +
     (d ? copyBtn(renderLinkedInText(d), "Volledige strategie kopiëren") : "") +
-    btn("Zoektermen aanpassen", "goto", { href: vLink(v, "strategie") }, { variant: "ghost" }) +
+    btn("Zoektermen aanpassen", "goto", { href: vLink(v, "plan") }, { variant: "ghost" }) +
     "</div></div></section>";
 
   if (!d) {

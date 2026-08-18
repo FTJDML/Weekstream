@@ -9,15 +9,37 @@
    prompt naar de provider.
    ===================================================================== */
 
+/* Toon: enthousiast maar niet schreeuwend. Je-vorm, actief, concreet.
+   Opmaak in de tekst: **vet** voor een aanloop, "- " voor een opsomming.
+   De weergave en de documenten renderen dat als echte kopjes en lijstjes. */
+
 const T = {
-  NL: { intro: "Wij zoeken", art: "een", at: "bij CGI Retail & Consumer Services", inRole: "In deze rol", bring: "Wat je meeneemt", nice: "Daarnaast zien we graag", offer: "Wat deze rol je biedt", apply: "Solliciteren" },
-  EN: { intro: "We are looking for", art: "a", at: "at CGI Retail & Consumer Services", inRole: "In this role", bring: "What you bring", nice: "In addition, we would like to see", offer: "What this role offers you", apply: "Applying" },
+  NL: {
+    at: "bij CGI Retail & Consumer Services",
+    role: "Wat ga je doen?",
+    impact: "Waar je het verschil maakt",
+    bring: "Dit breng je mee",
+    nice: "Mooi als je dit ook hebt",
+    offer: "Wat deze rol jou biedt",
+    good: "Goed om te weten",
+  },
+  EN: {
+    at: "at CGI Retail & Consumer Services",
+    role: "What will you do?",
+    impact: "Where you make the difference",
+    bring: "What you bring",
+    nice: "Nice to have as well",
+    offer: "What this role offers you",
+    good: "Good to know",
+  },
 };
 
-function bullets(items) { return items.map((i) => "- " + i).join("\n"); }
+function bullets(items) { return items.filter(Boolean).map((i) => "- " + i).join("\n"); }
+function lead(label, text) { return "**" + label + ":** " + clause(text); }
 
 function generateBlock(key, ctx, lang) {
   const t = T[lang];
+  const nl = lang === "NL";
   const get = (id) => { const f = ctx.fields.find((x) => x.id === id); return f ? f.value : ""; };
   const used = [];
   const warnings = [];
@@ -25,155 +47,184 @@ function generateBlock(key, ctx, lang) {
 
   const location = pick("need.location");
   const workModel = pick("need.workModel");
-  const unit = pick("need.practice") || pick("need.businessUnit") || "Retail & Consumer Services";
   const seniority = pick("need.seniority");
   const attr = (id) => { const a = ctx.attractiveness.find((x) => x.id === id); return a ? a.value : ""; };
-
   const done = (content) => ({ key, content, sourceFieldIds: used, warnings });
 
   switch (key) {
     case "PITCH": {
       const diff = attr("attractiveness.differentiator");
       if (diff) used.push("attractiveness.differentiator");
+      const build = attr("attractiveness.whatToBuild");
+      if (build) used.push("attractiveness.whatToBuild");
       const first = ctx.expectations[0];
       if (first) used.push(first.id);
-      if (!location) warnings.push("Standplaats ontbreekt in de intake.");
-      if (!first) warnings.push("Er zijn geen publieke functieverwachtingen ingevuld; de pitch blijft daardoor algemeen.");
-      const parts = [
-        t.intro + " " + t.art + " " + ctx.title + (seniority ? " (" + seniority + ")" : "") + " " + t.at + (location ? " in " + location : "") + ".",
-        first ? (lang === "NL"
-          ? sentence("Je werkt aan " + clause(first.outcome || first.title) + (first.stakeholder ? " voor " + clause(first.stakeholder) : ""))
-          : sentence("You will work on " + clause(first.outcome || first.title) + (first.stakeholder ? " for " + clause(first.stakeholder) : ""))) : "",
+      if (!location) warnings.push("Standplaats ontbreekt; de pitch noemt daarom geen plaats.");
+      if (!first && !diff && !build) warnings.push("Nog geen functieverwachting of onderscheidend punt ingevuld; de pitch blijft daardoor algemeen.");
+
+      const doel = first ? clause(lowerFirst(first.outcome || first.title)) : "";
+      const voor = first && first.stakeholder && !/klant|retailer|directie/i.test(doel)
+        ? (nl ? " voor " : " for ") + clause(first.stakeholder) : "";
+      const opener = doel
+        ? (nl ? "Wil jij " + doel + voor + "?" : "Do you want to " + doel + voor + "?")
+        : (nl ? "Wil jij werken aan de retailvraagstukken waar je 's avonds nog over doorpraat?"
+              : "Do you want to work on retail questions that stay with you after hours?");
+
+      const line2 = nl
+        ? "Wij zoeken een " + ctx.title + (seniority ? " op " + String(seniority).toLowerCase() + "niveau" : "") + " " + t.at
+          + (location ? ", met " + location + " als standplaats" : "") + "."
+        : "We are looking for a " + ctx.title + " " + t.at + (location ? ", based in " + location : "") + ".";
+
+      return done([
+        opener,
+        line2,
+        build ? sentence(build) : "",
         diff ? sentence(diff) : "",
-        workModel ? (lang === "NL"
-          ? "Werkmodel: " + workModel + (get("need.onsiteDays") ? ", gemiddeld " + get("need.onsiteDays") + " dagen per week op locatie" : "") + "."
-          : "Working model: " + workModel + (get("need.onsiteDays") ? ", on average " + get("need.onsiteDays") + " days a week on site" : "") + ".") : "",
-      ].filter(Boolean);
-      return done(parts.join("\n\n"));
+        workModel ? (nl
+          ? "Werkmodel: " + String(workModel).toLowerCase() + (get("need.onsiteDays") ? ", gemiddeld " + get("need.onsiteDays") + " dagen per week op locatie" : "") + "."
+          : "Working model: " + String(workModel).toLowerCase() + (get("need.onsiteDays") ? ", on average " + get("need.onsiteDays") + " days a week on site" : "") + ".") : "",
+      ].filter(Boolean).join("\n\n"));
     }
 
     case "YOUR_ROLE_IN_OUR_TEAM": {
       if (!ctx.expectations.length) {
-        warnings.push("Geen publieke functieverwachtingen beschikbaar; dit blok kan niet inhoudelijk worden gevuld.");
-        return done(lang === "NL"
-          ? "(Nog niet te genereren: vul eerst minimaal één publieke functieverwachting in.)"
-          : "(Cannot be generated yet: add at least one public role expectation first.)");
+        warnings.push("Geen publieke functieverwachtingen ingevuld; dit blok kan nog niet gevuld worden.");
+        return done("");
       }
       ctx.expectations.forEach((e) => used.push(e.id));
-      const e0 = ctx.expectations[0];
-      const intro = lang === "NL"
-        ? "Als " + ctx.title + " binnen " + unit + " ben je verantwoordelijk voor " + clause(e0.outcome || e0.title) + "."
-        : "As " + ctx.title + " within " + unit + " you are responsible for " + clause(e0.outcome || e0.title) + ".";
-      const lines = ctx.expectations.map((x) => [
-        x.title,
-        x.activities ? (lang === "NL" ? "je " : "you ") + clause(x.activities) : "",
-        x.stakeholder ? (lang === "NL" ? "voor " : "for ") + clause(x.stakeholder) : "",
-        x.timeframe ? "(" + x.timeframe + ")" : "",
-      ].filter(Boolean).join(" — "));
+      const items = ctx.expectations.map((x) => {
+        const body = [x.activities ? (nl ? "je " : "you ") + clause(x.activities) : "",
+          x.stakeholder ? (nl ? "voor " : "for ") + clause(x.stakeholder) : "",
+          x.timeframe ? "(" + x.timeframe + ")" : ""].filter(Boolean).join(" ");
+        return "**" + x.title + "**" + (body ? " — " + body : "");
+      });
       const level = (ctx.expectations.find((x) => x.responsibilityLevel) || {}).responsibilityLevel;
-      return done([intro, t.inRole + ":", bullets(lines),
-        level ? (lang === "NL" ? "Verantwoordelijkheidsniveau: " : "Level of responsibility: ") + clause(level) + "." : ""].filter(Boolean).join("\n\n"));
+      return done([
+        t.role,
+        bullets(items),
+        level ? (nl ? "Je verantwoordelijkheid: " : "Your level of responsibility: ") + sentence(level) : "",
+      ].filter(Boolean).join("\n\n"));
     }
 
     case "HOW_YOU_STRENGTHEN_TEAM": {
       ctx.expectations.forEach((e) => used.push(e.id));
       const items = ctx.expectations.filter((e) => e.successCriteria || e.outcome)
-        .map((e) => sentence(e.title + ": " + clause(e.successCriteria || e.outcome)));
+        .map((e) => lead(e.title, e.successCriteria || e.outcome));
       if (!items.length) {
-        warnings.push("Geen succescriteria ingevuld bij de functieverwachtingen; dit blok is daardoor beperkt.");
-        return done(lang === "NL"
-          ? "(Nog niet te genereren: vul succescriteria in bij de functieverwachtingen.)"
-          : "(Cannot be generated yet: add success criteria to the role expectations.)");
+        warnings.push("Vul succescriteria in bij de functieverwachtingen; dan kan dit blok concreet worden.");
+        return done("");
       }
-      return done([lang === "NL" ? "Jij versterkt ons team doordat je concreet resultaat neerzet:" : "You strengthen our team by delivering concrete results:", bullets(items)].join("\n\n"));
+      return done([t.impact,
+        nl ? "Na een jaar kijken we hiernaar terug:" : "A year from now, this is what we look back on:",
+        bullets(items)].join("\n\n"));
     }
 
     case "WHAT_YOU_BRING": {
       const items = [];
       const years = get("profile.minYearsExperience");
-      if (years) { used.push("profile.minYearsExperience"); items.push(lang === "NL" ? "Minimaal " + years + " jaar relevante werkervaring." : "At least " + years + " years of relevant work experience."); }
+      if (years) {
+        used.push("profile.minYearsExperience");
+        items.push(lead(nl ? "Ervaring" : "Experience", (nl ? "minimaal " + years + " jaar in vergelijkbaar werk" : "at least " + years + " years in comparable work")));
+      }
+      const retail = get("profile.retailExperience");
+      if (retail) { used.push("profile.retailExperience"); items.push(lead(nl ? "Retail" : "Retail", retail)); }
+      if (get("profile.consultancyExperience") === "ja") {
+        used.push("profile.consultancyExperience");
+        items.push(lead(nl ? "Advieskracht" : "Advisory", nl ? "je hebt eerder in een advies- of consultancyrol gewerkt" : "you have worked in an advisory or consultancy role"));
+      }
       const eduLevel = get("profile.educationLevel"), eduField = get("profile.educationField");
       if (eduLevel || eduField) {
         if (eduLevel) used.push("profile.educationLevel");
         if (eduField) used.push("profile.educationField");
         const alt = get("profile.equivalentExperience") === "ja";
-        items.push(lang === "NL"
-          ? "Een afgeronde opleiding" + (eduLevel ? " op " + clause(eduLevel) + "-niveau" : "") + (eduField ? ", bij voorkeur in de richting " + clause(eduField) : "") + (alt ? ", of vergelijkbare ervaring" : "") + "."
-          : "A completed degree" + (eduLevel ? " at " + clause(eduLevel) + " level" : "") + (eduField ? ", preferably in " + clause(eduField) : "") + (alt ? ", or comparable experience" : "") + ".");
+        items.push(lead(nl ? "Opleiding" : "Education",
+          (eduLevel ? (nl ? "afgerond op " + clause(eduLevel) + "-niveau" : "completed at " + clause(eduLevel) + " level") : "")
+          + (eduField ? (nl ? ", bij voorkeur richting " : ", preferably in ") + clause(eduField) : "")
+          + (alt ? (nl ? " — vergelijkbare ervaring is net zo goed" : " — comparable experience counts too") : "")));
       }
-      const retail = get("profile.retailExperience");
-      if (retail) { used.push("profile.retailExperience"); items.push(sentence((lang === "NL" ? "Ervaring in retail: " : "Retail experience: ") + clause(retail))); }
-      if (get("profile.consultancyExperience") === "ja") {
-        used.push("profile.consultancyExperience");
-        items.push(lang === "NL" ? "Ervaring in een consultancy- of adviesrol." : "Experience in a consultancy or advisory role.");
-      }
-      ctx.languages.filter((l) => l.importance === "MUST_HAVE").forEach((l) => {
-        used.push(l.id);
-        const why = l.reason ? clause(lowerFirst(l.reason))
-          : (l.neededFor ? (lang === "NL" ? "je dit nodig hebt voor " : "you need this for ") + clause(lowerFirst(l.neededFor)) : "");
-        items.push(sentence(l.language + (lang === "NL" ? " (" : " (") + l.levels + ")" +
-          (why ? (lang === "NL" ? ", omdat " : ", because ") + why : "")));
-      });
+      ctx.mustHaves.forEach((m) => { used.push(m.id); items.push(clause(m.description)); });
       ctx.certificates.filter((c) => c.importance === "MUST_HAVE").forEach((c) => {
         used.push(c.id);
-        items.push(sentence(c.name + (c.alternatives ? " (" + (lang === "NL" ? "of vergelijkbaar" : "or comparable") + ": " + clause(c.alternatives) + ")" : "")));
+        items.push(lead(nl ? "Certificering" : "Certification", c.name + (c.alternatives ? (nl ? " (of vergelijkbaar: " : " (or comparable: ") + clause(c.alternatives) + ")" : "")));
       });
-      ctx.mustHaves.forEach((m) => { used.push(m.id); items.push(sentence(m.description)); });
-      if (get("profile.workRight") === "ja") {
-        used.push("profile.workRight");
-        items.push(lang === "NL" ? "Je mag op de startdatum zelfstandig in Nederland werken." : "You are permitted to work in the Netherlands independently on the start date.");
-      }
       if (!items.length) {
-        warnings.push("Geen publieke must-haves of vereisten ingevuld.");
-        return done(lang === "NL" ? "(Nog niet te genereren: vul must-haves in op het tabblad Kandidaatprofiel.)" : "(Cannot be generated yet: add must-haves in the Candidate profile tab.)");
+        warnings.push("Nog geen must-haves of ervaringseisen ingevuld op stap 3.");
+        return done("");
       }
-      return done([t.bring + ":", bullets(items)].join("\n\n"));
+      return done([t.bring, bullets(items),
+        nl ? "Herken je je hierin voor het grootste deel? Dan horen we graag van je."
+           : "Recognise most of this? Then we would like to hear from you."].join("\n\n"));
     }
 
     case "NICE_TO_HAVE": {
       const items = [];
-      ctx.preferences.forEach((p) => { used.push(p.id); items.push(p.description); });
+      ctx.preferences.forEach((p) => { used.push(p.id); items.push(clause(p.description)); });
       ctx.certificates.filter((c) => c.importance !== "MUST_HAVE").forEach((c) => { used.push(c.id); items.push(c.name); });
       ctx.languages.filter((l) => l.importance !== "MUST_HAVE").forEach((l) => { used.push(l.id); items.push(l.language + " (" + l.levels + ")"); });
       if (!items.length) { warnings.push("Geen publieke voorkeuren ingevuld; dit blok kan uit."); return done(""); }
-      return done([t.nice + ":", bullets(items),
-        lang === "NL" ? "Dit zijn voorkeuren, geen harde eisen." : "These are preferences, not hard requirements."].join("\n\n"));
+      return done([t.nice, bullets(items),
+        nl ? "Dit zijn voorkeuren. Ze maken je verhaal sterker, maar ze zijn geen eis."
+           : "These are preferences, not requirements."].join("\n\n"));
+    }
+
+    case "CONDITIONAL_NOTICE": {
+      const items = [];
+      const langMust = ctx.languages.filter((l) => l.importance === "MUST_HAVE");
+      langMust.forEach((l) => {
+        used.push(l.id);
+        const why = l.reason ? clause(lowerFirst(l.reason)) : (l.neededFor ? (nl ? "je dit nodig hebt voor " : "you need it for ") + clause(lowerFirst(l.neededFor)) : "");
+        items.push(lead(l.language, (l.levels ? l.levels : (nl ? "professioneel niveau" : "professional level")) + (why ? (nl ? ", omdat " : ", because ") + why : "")));
+      });
+      const sponsor = get("profile.sponsorship") === "ja";
+      const right = get("profile.workRight") === "ja";
+      if (right || !sponsor) {
+        used.push("profile.workRight");
+        used.push("profile.sponsorship");
+        items.push(lead(nl ? "Werken in Nederland" : "Right to work",
+          sponsor ? (nl ? "voor deze vacature is visumsponsoring mogelijk; we bespreken dit vroeg in het proces"
+                        : "visa sponsorship is possible for this role; we discuss this early in the process")
+                  : (nl ? "je mag op de startdatum zelfstandig in Nederland werken. Voor deze vacature is geen visumsponsoring beschikbaar — bij andere CGI-vacatures kan dat anders zijn"
+                        : "you are permitted to work in the Netherlands independently on the start date. No visa sponsorship is available for this role")));
+      }
+      if (!items.length) { warnings.push("Geen harde taaleis en sponsoring beschikbaar; dit blok is niet nodig."); return done(""); }
+      items.push(nl ? "Een deel van het gesprek voeren we in de taal die je in het werk gebruikt. Geen test, gewoon een vakgesprek."
+                    : "Part of the conversation is held in the language you will use at work. Not a test, just a professional conversation.");
+      return done([t.good, bullets(items)].join("\n\n"));
     }
 
     case "WHAT_WE_OFFER_IN_THIS_ROLE": {
       if (!ctx.attractiveness.length) {
-        warnings.push("Functiespecifieke aantrekkelijkheid is niet ingevuld; er is geen inhoud om dit blok te vullen.");
-        return done(lang === "NL" ? "(Nog niet te genereren: vul functiespecifieke aantrekkelijkheid in.)" : "(Cannot be generated yet: fill in role-specific attractiveness.)");
+        warnings.push("Vul op stap 2 in wat deze rol interessant maakt; dan wordt dit blok specifiek.");
+        return done("");
       }
       ctx.attractiveness.forEach((a) => used.push(a.id));
-      return done([t.offer + ":", bullets(ctx.attractiveness.map((a) => sentence(a.label + ": " + clause(a.value)))),
-        lang === "NL" ? "De volledige arbeidsvoorwaarden staan verder in deze vacature." : "Full terms of employment are listed further down in this vacancy."].join("\n\n"));
+      return done([t.offer, bullets(ctx.attractiveness.map((a) => lead(a.label, a.value))),
+        nl ? "De volledige arbeidsvoorwaarden staan verder in deze vacature."
+           : "Full terms of employment are listed further down."].join("\n\n"));
     }
 
     case "WHERE_YOU_LAND": {
       const env = attr("attractiveness.clientEnvironment");
       if (env) used.push("attractiveness.clientEnvironment");
       used.push("need.businessUnit");
-      if (get("need.practice")) used.push("need.practice");
       const availability = get("profile.availability");
-      if (!env) warnings.push("Klantomgeving is niet ingevuld; het standaard teamblok wordt aangevuld met alleen businessunit en standplaats.");
-      return done([
-        lang === "NL"
-          ? "Je komt terecht binnen " + unit + (location ? " met standplaats " + location : "") + "."
-          : "You will join " + unit + (location ? ", based in " + location : "") + ".",
-        env ? sentence(env) : "",
-        availability ? sentence(availability) : "",
-      ].filter(Boolean).join("\n\n"));
+      const parts = [];
+      if (env) parts.push(nl ? "**Jouw klantomgeving:** " + clause(env) + "." : "**Your client environment:** " + clause(env) + ".");
+      if (location) parts.push(nl ? "**Standplaats:** " + location + (availability ? ". " + sentence(availability) : ".")
+                                  : "**Location:** " + location + (availability ? ". " + sentence(availability) : "."));
+      if (!env) warnings.push("Klantomgeving is niet ingevuld; dit blok bevat alleen de vaste teamtekst en de standplaats.");
+      return done(parts.join("\n\n"));
     }
 
     case "AI_FUTUREPROOF": {
       const tech = attr("attractiveness.technologies");
-      if (!tech) { warnings.push("Geen technologieën of methoden ingevuld; blok kan uit."); return done(""); }
+      if (!tech) { warnings.push("Geen technologieën of methoden ingevuld; dit blok kan uit."); return done(""); }
       used.push("attractiveness.technologies");
       const growth = attr("attractiveness.professionalGrowth");
       if (growth) used.push("attractiveness.professionalGrowth");
       return done([
-        sentence((lang === "NL" ? "In deze rol werk je met " : "In this role you work with ") + clause(tech)),
+        nl ? "**Waarmee je werkt**" : "**What you work with**",
+        sentence((nl ? "In deze rol werk je met " : "In this role you work with ") + clause(tech)),
         growth ? sentence(growth) : "",
       ].filter(Boolean).join("\n\n"));
     }
@@ -184,19 +235,17 @@ function generateBlock(key, ctx, lang) {
       if (rec) used.push("publication.recruiter");
       if (hm) used.push("publication.hiringManager");
       if (close) used.push("publication.closingDate");
-      if (!rec && !hm) warnings.push("Er is geen contactpersoon gemarkeerd als publiek; het contactblok blijft algemeen.");
-      return done([
-        lang === "NL"
-          ? t.apply + " kan via de sollicitatiebutton" + (docs ? ". Stuur in ieder geval mee: " + docs : "") + "."
-          : t.apply + " is possible via the application button" + (docs ? ". Please include: " + docs : "") + ".",
-        close ? (lang === "NL" ? "Reageren kan tot en met " + close + "." : "You can apply up to and including " + close + ".") : "",
-        rec ? (lang === "NL" ? "Vragen over deze vacature? Neem contact op met " + rec + "." : "Questions about this vacancy? Please contact " + rec + ".") : "",
-        hm ? (lang === "NL" ? "Inhoudelijke vragen over de rol kun je stellen aan " + hm + "." : "For questions about the content of the role, contact " + hm + ".") : "",
-      ].filter(Boolean).join("\n\n"));
+      const items = [];
+      if (docs) items.push(lead(nl ? "Stuur mee" : "Please include", docs));
+      if (close) items.push(lead(nl ? "Reageren kan tot" : "Apply before", close));
+      if (rec) items.push(lead(nl ? "Vragen over het proces" : "Questions about the process", rec));
+      if (hm) items.push(lead(nl ? "Vragen over de rol" : "Questions about the role", hm));
+      if (!rec && !hm) warnings.push("Geen contactpersoon gemarkeerd als publiek; het contactblok blijft algemeen.");
+      return done(items.length ? bullets(items) : "");
     }
 
     default:
-      warnings.push("Blok " + key + " wordt niet door AI gegenereerd (beheerd standaardtekstblok).");
+      warnings.push("Blok " + key + " is een vaste tekst en wordt niet door AI geschreven.");
       return done("");
   }
 }
@@ -319,7 +368,7 @@ function generateStrategy(v) {
 
   const card = {
     roleCore: e0 ? v.publicTitle + ": " + clause(e0.outcome || e0.title) + (e0.stakeholder ? " voor " + clause(e0.stakeholder) : "") + "."
-      : v.publicTitle + " binnen " + (v.practice || v.businessUnit) + ".",
+      : v.publicTitle + " binnen " + (v.clientSegment || v.businessUnit) + ".",
     idealCandidate: [
       primary.length ? "Nu actief als " + primary.slice(0, 3).join(" / ") : "",
       p.minYearsExperience ? p.minYearsExperience + "+ jaar relevante ervaring" : "",

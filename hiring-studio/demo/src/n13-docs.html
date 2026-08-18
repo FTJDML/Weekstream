@@ -43,8 +43,8 @@ function docVacancyText(v, lang) {
         v.need.onsiteDays ? v.need.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
       ["Contractvorm", v.need.contractType ? L.contract[v.need.contractType] : ""],
       ["Uren per week", v.need.hoursPerWeek ? String(v.need.hoursPerWeek) : ""],
-      ["Businessunit", v.businessUnit], ["Expertisegebied", v.practice]]) +
-    rendered.blocks.map((r) => "<h2>" + esc(r.label) + '</h2><p class="pre">' + esc(r.content) + "</p>").join("") +
+      ["Businessunit", v.businessUnit], ["Klantsegment", v.clientSegment]]) +
+    '<div class="jobtext">' + rendered.blocks.map((r) => renderRich(r.content)).join("") + "</div>" +
     '<p class="docfoot">Publieke vacaturetekst. Interne informatie — salarisrange, interne rolnaam en de interne motivatie — ' +
     "is bewust niet in deze tekst opgenomen" + (v.publication.includeSalary ? ", met uitzondering van de salarisindicatie die expliciet is vrijgegeven" : "") + ".</p>";
 }
@@ -253,7 +253,7 @@ function docPlanPlain(v) {
 function tabDocs(v) {
   const which = DOCS.some((d) => d.id === route.doc) ? route.doc : "vacaturetekst";
   const lang = route.lang;
-  const base = vLink(v, "documenten");
+  const base = vLink(v, "overdracht");
   const body = which === "profiel" ? docProfile(v) : which === "plan" ? docPlan(v) : docVacancyText(v, lang);
   const plain = which === "profiel" ? docProfilePlain(v) : which === "plan" ? docPlanPlain(v) : docVacancyTextPlain(v, lang);
   const langs = Array.from(new Set(v.textBlocks.map((x) => x.lang)));

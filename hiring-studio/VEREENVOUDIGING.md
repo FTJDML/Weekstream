@@ -138,6 +138,37 @@ De suggesties zijn een beheerde bibliotheek in de code, geen verzonnen inhoud: a
 lezen en aan te passen. Met een echte AI-provider vult het model dezelfde categorieën, onder
 dezelfde regel dat de gebruiker kiest.
 
+## Vijfde ronde: structuur, eigendom en opmaak
+
+De stappen waren rommelig: belangrijke vragen kwamen laat, en de indeling volgde niet de manier
+waarop je een case opbouwt. Herzien:
+
+- **Zes stappen in de volgorde van het verhaal**: de aanvraag (waarom, voor welke klant, kaders) →
+  de rol (wat gaat iemand doen, wat maakt het aantrekkelijk) → het profiel → de vacaturetekst → de
+  opdracht aan recruitment → de overdracht. De LinkedIn-uitwerking is onderdeel van de opdracht
+  geworden in plaats van een losse stap.
+- **Wat eerder ontbrak, staat nu vooraan**: voor welke klant of welk programma, nieuw of vervanging,
+  of het werk commercieel gegund is, en wat er gebeurt als de vacature niet tijdig gevuld wordt.
+- **Eigendom omgedraaid.** De hiring manager bouwt de hele case, inclusief de opdracht aan
+  recruitment. Recruitment ontvangt de overdracht. Eerder was het plan van recruitment; dat was
+  verkeerd.
+- **Afdeling is en blijft Retail & Consumer Services.** De onderverdeling in praktijken is eruit;
+  wat overblijft is een optioneel klantsegment (food retail, non-food, e-commerce, …).
+- **Rustiger UI.** Een stappenrail links met per stap het doel, secties met een reden eronder in
+  plaats van kaartjes op kaartjes, en veel minder labels: alleen een rood sterretje bij wat echt
+  nodig is en een klein "intern" bij wat nooit publiek wordt. De derde kolom is verdwenen.
+- **Opmaak in de vacaturetekst.** Tussenkoppen, opsommingen en vette aanlopen in plaats van één
+  blok platte tekst, op het scherm én in de documenten.
+- **Enthousiastere toon** als standaard: je-vorm, een openingsvraag, concrete beloftes.
+- **Taal- en werkrechteis niet meer bovenaan.** Die staat nu bij de eisen, in een blok "Goed om te
+  weten" dat automatisch wegvalt wanneer er geen harde taaleis is en sponsoring beschikbaar is.
+- **Contractvormen**: Fulltime, Parttime, Stage, Traineeship.
+
+Over standaardisatie van online: cgi.com en cgi.njoyn.com zijn vanaf de bouwomgeving geblokkeerd
+door de netwerkproxy, dus de officiële CGI-teksten en merkkleuren kunnen hier niet worden
+opgehaald of gecontroleerd. De vaste tekstblokken zijn daarom voorbeeldteksten, overal als zodanig
+gelabeld, en in Beheer in één keer te vervangen door de echte versie.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

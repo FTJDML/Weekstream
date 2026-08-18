@@ -232,7 +232,7 @@ const BASE_SUGGESTIONS = {
 const SENIORITY_YEARS = { JUNIOR: 1, MEDIOR: 3, SENIOR: 6, LEAD: 8, PRINCIPAL: 10, MANAGER: 8 };
 
 function roleText(v) {
-  return [v.publicTitle, v.internalRole, v.practice, v.need.whyNeeded,
+  return [v.publicTitle, v.internalRole, v.clientSegment, v.need.whyNeeded,
     v.profile.desiredCurrentTitles, v.profile.alternativeTitles].filter(Boolean).join(" ");
 }
 

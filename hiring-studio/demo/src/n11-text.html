@@ -50,13 +50,15 @@ function tabText(v) {
     (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
     (ed && v.textBlocks.some((x) => x.lang === lang && x.status === "STALE")
       ? btn("Verouderde blokken bijwerken", "genStale", { vid: v.id, lang }, { variant: "quiet" }) : "") +
+    (ed && v.textBlocks.some((x) => x.lang === lang && x.include && (x.content || "").trim() && x.status !== "APPROVED" && x.status !== "LOCKED")
+      ? btn("Alle blokken goedkeuren", "approveAll", { vid: v.id, lang }, { variant: "outline" }) : "") +
     (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
     chip("Mock-AI — geen key geconfigureerd", "warn") +
     '<span class="xs faint">De vaste CGI-blokken zijn voorbeeldteksten; HR vervangt die door de officiële versie.</span>' +
     "</div></div></section>";
 
   /* --- linkerkolom --- */
-  const colA = '<div class="col-a"><section class="card"><div class="card-head"><h2>Vacatureblokken</h2></div>' +
+  const colA = '<div><section class="card"><div class="card-head"><h2>Blokken</h2></div>' +
     '<div class="blocklist">' + blocks.map((x) =>
       '<a href="' + base + "&block=" + x.key + '"' + (selected && x.key === selected.key ? ' aria-current="true"' : "") +
       (x.include ? "" : ' class="off"') + '><span class="bl-top"><span><span class="idx">' + x.order + ".</span> " + esc(L.block[x.key]) + "</span>" +
@@ -68,15 +70,18 @@ function tabText(v) {
 
   /* --- middenkolom: preview + blokbewerking --- */
   const previewWarn = (rendered.missing.length || rendered.unapproved.length)
-    ? note((rendered.missing.length ? "<p>Nog leeg: " + esc(rendered.missing.join(", ")) + ". Deze blokken staan niet in de preview.</p>" : "") +
-        (rendered.unapproved.length ? "<p>Nog niet goedgekeurd: " + esc(rendered.unapproved.join(", ")) + ".</p>" : ""), "warn")
-    : "";
+    ? note((rendered.missing.length
+        ? "<p><b>" + rendered.missing.length + " blok(ken) nog leeg.</b> Ze staan niet in de tekst hieronder. Links zie je per blok waarom.</p>" : "") +
+      (rendered.unapproved.length
+        ? "<p>" + rendered.unapproved.length + " blok(ken) nog niet goedgekeurd. Lees ze na en keur ze goed, of laat het staan — het blokkeert niets.</p>" : ""), "warn")
+    : note("<p><b>Compleet en goedgekeurd.</b> Deze tekst kan naar het vacaturesysteem.</p>", "ok");
 
-  const preview = card("Live preview — volledige vacaturetekst",
+  const preview = card("De vacaturetekst zoals kandidaten hem zien",
     previewWarn +
     (rendered.blocks.length
-      ? '<article class="vacancytext"><h2>' + esc(v.publicTitle) + "</h2>" +
-        rendered.blocks.map((r) => "<section><h4>" + esc(r.label) + '</h4><p class="body">' + esc(r.content) + "</p></section>").join("") + "</article>"
+      ? '<article class="jobtext"><h2>' + esc(v.publicTitle) + "</h2>" +
+        '<p class="kicker">' + esc([BUSINESS_UNIT, v.need.location, v.need.workModel ? L.workModel[v.need.workModel] : ""].filter(Boolean).join(" · ")) + "</p>" +
+        rendered.blocks.map((r) => renderRich(r.content)).join("") + "</article>"
       : empty("Nog geen tekst", "Genereer de AI-blokken of voeg de standaard CGI-teksten in om te beginnen.")),
     copyBtn(buildMaster(v, lang, true).master, "Vacature kopiëren"));
 
@@ -109,7 +114,7 @@ function tabText(v) {
   }
 
   /* --- rechterkolom: herkomst --- */
-  const colC = '<div class="col-c">' + card("Herkomst van dit blok", !selected
+  const colC = '<div>' + card("Waar komt dit blok vandaan?", !selected
     ? '<p class="small muted">Geen blok geselecteerd.</p>'
     : '<div class="stack stack-14 small">' +
       '<div><p class="xs faint">Gebruikte bronvelden</p>' +
@@ -160,8 +165,8 @@ function tabText(v) {
         : empty("Nog geen kanaalvarianten", "Genereer eerst de mastervacature en maak daarna de website-, LinkedIn-, post- en referralversie.")),
       ed ? btn("Varianten genereren", "genVariants", { vid: v.id, lang }) : "");
 
-  return '<div class="stack stack-20">' + toolbar +
-    '<div class="editor">' + colA + '<div style="min-width:0" class="stack stack-14">' + preview + blockEditor + "</div>" + colC + "</div>" +
+  return '<div class="stack stack-26">' + toolbar +
+    '<div class="editor">' + colA + '<div style="min-width:0" class="stack stack-20">' + preview + blockEditor + colC + "</div></div>" +
     modules + "</div>";
 }
 

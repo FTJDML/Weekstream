@@ -13,7 +13,7 @@
    ingesloten weergave mag soms niet bij de opslag — dan werkt alles nog, maar
    waarschuwen we dat wijzigingen bij herladen verdwijnen. */
 
-const STORE_KEY = "cgi-retail-hiring-studio-v1";
+const STORE_KEY = "cgi-retail-hiring-studio-v2";
 
 const STORE = (function () {
   try {
@@ -126,11 +126,11 @@ function readiness(v) {
   const nlBlocks = v.textBlocks.filter((b) => b.lang === "NL" && b.include);
   const filled = nlBlocks.filter((b) => (b.content || "").trim());
   return [
-    { key: "owner", label: "Hiring manager en recruiter zijn bekend", ok: !!v.hiringManagerId && !!v.recruiterId, tab: "rol",
+    { key: "owner", label: "Hiring manager en recruiter zijn bekend", ok: !!v.hiringManagerId && !!v.recruiterId, tab: "aanvraag",
       detail: !v.hiringManagerId ? "Hiring manager ontbreekt" : !v.recruiterId ? "Nog geen recruiter toegewezen" : "" },
-    { key: "basics", label: "Standplaats, startdatum en aantal hires staan vast", ok: !!n.location && !!n.desiredStartDate && n.hires > 0, tab: "rol",
+    { key: "basics", label: "Standplaats, startdatum en aantal hires staan vast", ok: !!n.location && !!n.desiredStartDate && n.hires > 0, tab: "aanvraag",
       detail: !n.location ? "Standplaats ontbreekt" : !n.desiredStartDate ? "Startdatum ontbreekt" : "" },
-    { key: "why", label: "De onderbouwing van de vacature is ingevuld", ok: !!n.whyNeeded, tab: "rol", detail: "" },
+    { key: "why", label: "De onderbouwing van de vacature is ingevuld", ok: !!n.whyNeeded, tab: "aanvraag", detail: "" },
     { key: "expect", label: "Er is minimaal één functieverwachting", ok: v.expectations.length > 0, tab: "rol", detail: "" },
     { key: "attract", label: "Er staat iets over wat déze rol interessant maakt", ok: !!v.attractiveness.differentiator ||
       !!v.attractiveness.whatToBuild || !!v.attractiveness.technologies || !!v.attractiveness.clientEnvironment,
@@ -141,10 +141,10 @@ function readiness(v) {
       detail: p.languages.length ? "" : "Geen taalvereiste vastgelegd" },
     { key: "text", label: "De vacaturetekst is gevuld", ok: nlBlocks.length > 0 && filled.length === nlBlocks.length, tab: "tekst",
       detail: filled.length === nlBlocks.length ? "" : (nlBlocks.length - filled.length) + " blok(ken) nog leeg" },
-    { key: "strategy", label: "Recruitmentstrategie is gegenereerd", ok: !!v.strategy, tab: "strategie", detail: "" },
-    { key: "plan", label: "Planning en deadlines zijn ingevuld", ok: !!v.plan.publishDate && !!v.plan.firstShortlist, tab: "strategie",
+    { key: "strategy", label: "Recruitmentstrategie is gegenereerd", ok: !!v.strategy, tab: "plan", detail: "" },
+    { key: "plan", label: "Planning en deadlines zijn ingevuld", ok: !!v.plan.publishDate && !!v.plan.firstShortlist, tab: "plan",
       detail: !v.plan.publishDate ? "Publicatiedatum ontbreekt" : !v.plan.firstShortlist ? "Datum eerste shortlist ontbreekt" : "" },
-    { key: "review", label: "Reviewcriteria voor recruitment staan klaar", ok: v.scorecard.length > 0 || !!v.recruiterScript, tab: "strategie",
+    { key: "review", label: "Reviewcriteria voor recruitment staan klaar", ok: v.scorecard.length > 0 || !!v.recruiterScript, tab: "plan",
       detail: v.recruiterScript ? "" : "Genereer de gespreksleidraad" },
   ];
 }
@@ -165,16 +165,18 @@ function moduleProgress(v) {
   };
   const n = v.need, p = v.profile, a = v.attractiveness;
   return {
-    rol: pct([v.publicTitle, v.practice, v.hiringManagerId, n.location, n.desiredStartDate, n.hires,
-      n.whyNeeded, v.expectations.length, a.differentiator || a.whatToBuild || a.technologies]),
+    aanvraag: pct([v.publicTitle, v.hiringManagerId, n.seniority, n.hires, n.desiredStartDate, n.location,
+      n.whyNeeded, n.clientOrProgramme, v.priority.reason]),
+    rol: pct([v.expectations.length, (v.expectations[0] || {}).successCriteria,
+      a.differentiator, a.whatToBuild, a.technologies || a.clientEnvironment]),
     profiel: pct([p.languages.length, p.mustHaves.length, p.minYearsExperience || p.desiredSectors,
       p.onsitePresenceRequired || p.desiredRegion, p.desiredCurrentTitles]),
     tekst: pct([v.textBlocks.filter((b) => b.lang === "NL" && b.include && (b.content || "").trim()).length,
       v.textBlocks.filter((b) => b.lang === "NL" && b.status === "APPROVED").length,
       v.channelVariants.length]),
-    strategie: pct([v.strategy ? 1 : 0, v.plan.publishDate, v.plan.firstShortlist,
-      Object.keys(v.funnelTargets).length, v.recruiterScript ? 1 : 0, v.interviewStages.length]),
-    linkedin: v.linkedInStrategy ? 100 : (v.search.primaryTitles ? 40 : 0),
+    plan: pct([v.strategy ? 1 : 0, v.plan.publishDate, v.plan.firstShortlist,
+      Object.keys(v.funnelTargets).length, v.recruiterScript ? 1 : 0, v.interviewStages.length,
+      v.search.searchRegions, v.linkedInStrategy ? 1 : 0]),
   };
 }
 
@@ -258,7 +260,7 @@ function publicContext(v, lang) {
   };
   add("vacancy.publicTitle", "Publieke functietitel", v.publicTitle);
   add("need.businessUnit", "Businessunit", v.businessUnit);
-  add("need.practice", "Expertisegebied", v.practice);
+  add("need.clientSegment", "Klantsegment", v.clientSegment);
   add("need.seniority", "Functieniveau", n.seniority ? L.seniority[n.seniority] : "");
   add("need.hires", "Aantal hires", n.hires);
   add("need.location", "Standplaats", n.location);
@@ -341,7 +343,7 @@ const STATUS_ORDER = { HANDOVER: 0, LIVE: 1, IN_INTAKE: 2, CONCEPT: 3, CLOSED: 4
 function vacancyRows() {
   const rows = DB.vacancies.map((v) => ({
     id: v.id, internalId: v.internalId, publicTitle: v.publicTitle, businessUnit: v.businessUnit,
-    status: v.status, priority: v.priority.level, hires: v.need.hires, practice: v.practice,
+    status: v.status, priority: v.priority.level, hires: v.need.hires, clientSegment: v.clientSegment,
     desiredStartDate: v.need.desiredStartDate,
     recruiter: userName(v.recruiterId), recruiterId: v.recruiterId,
     hiringManager: userName(v.hiringManagerId), hiringManagerId: v.hiringManagerId,

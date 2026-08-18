@@ -13,13 +13,14 @@
    Geen dashboard, geen maandagreview, geen weekregistratie.
    ===================================================================== */
 
-/* De businessunit staat vast: alle vacatures in deze tool horen bij
-   Retail & Consumer Services. Het expertisegebied binnen die unit is wel een
-   keuze. */
+/* De afdeling staat vast en blijft vast: alles in deze tool hoort bij
+   Retail & Consumer Services. Er is geen onderverdeling in praktijken. */
 const BUSINESS_UNIT = "Retail & Consumer Services";
 
 const L = {
   role: { HM: "Hiring manager", RECRUITER: "Recruiter" },
+  newOrReplace: { NEW: "Nieuwe positie (uitbreiding)", REPLACEMENT: "Vervanging" },
+  commitment: { SOLD: "Verkocht of gecommitteerd aan een klant", PIPELINE: "Verwacht, nog niet gegund", INTERNAL: "Interne capaciteit of propositie" },
   status: {
     CONCEPT: "Concept",
     IN_INTAKE: "Intake loopt",
@@ -54,7 +55,7 @@ const L = {
     MISSING: "Ontbreekt", GENERATED: "Gegenereerd", EDITED: "Handmatig aangepast",
     STALE: "Opnieuw controleren", APPROVED: "Goedgekeurd", LOCKED: "Vergrendeld",
   },
-  tone: { BUSINESS: "Zakelijk", PERSONAL: "Persoonlijk", ENERGETIC: "Energiek" },
+  tone: { ENERGETIC: "Enthousiast (standaard)", PERSONAL: "Persoonlijk", BUSINESS: "Zakelijk" },
   length: { SHORT: "Kort", NORMAL: "Normaal", EXTENSIVE: "Uitgebreid" },
   outLang: { NL: "Nederlands", EN: "Engels" },
   breadth: { NARROW: "Smal", BALANCED: "Gebalanceerd", BROAD: "Breed" },
@@ -76,9 +77,10 @@ const L = {
     OFFERS: "Aanbiedingen", OFFERS_ACCEPTED: "Geaccepteerde aanbiedingen", HIRES: "Hires",
   },
   block: {
-    CONDITIONAL_NOTICE: "Voorwaardelijke notice", PITCH: "Trigger / pitch",
+    CONDITIONAL_NOTICE: "Goed om te weten (taal en werkrecht)", PITCH: "Openingspitch",
     YOUR_ROLE_IN_OUR_TEAM: "Jouw rol in ons team", HOW_YOU_STRENGTHEN_TEAM: "Hoe jij ons team versterkt",
     WHAT_YOU_BRING: "Dit breng je mee", NICE_TO_HAVE: "Daarnaast zien we graag",
+    /* labels blijven de vaste CGI-koppen; de volgorde is bewust gewijzigd */
     WHAT_WE_OFFER_IN_THIS_ROLE: "Wat bieden wij jou in deze rol?", WHERE_YOU_LAND: "Waar kom je terecht?",
     AI_FUTUREPROOF: "AI & Futureproof", WHY_CGI_RETAIL: "Waarom CGI Retail & Consumer Services?",
     BENEFITS: "Arbeidsvoorwaarden", APPLY_AND_CONTACT: "Solliciteren en contact",
@@ -111,12 +113,16 @@ const CONVERSIONS = [
 /* De vaste vacaturevolgorde uit het CGI-template, met per blok de bronvelden
    die het voeden. Die index bepaalt ook wat "opnieuw controleren" wordt. */
 const BLOCK_SPECS = [
-  { key: "CONDITIONAL_NOTICE", order: 1, source: "STANDARD", std: "CGI-STD-LANGUAGE-NOTICE", fields: ["profile.languages", "profile.sponsorship"] },
-  { key: "PITCH", order: 2, source: "AI", fields: ["need.title", "need.location", "need.workModel", "expectations", "attractiveness"] },
-  { key: "YOUR_ROLE_IN_OUR_TEAM", order: 3, source: "AI", fields: ["expectations", "need.seniority"] },
-  { key: "HOW_YOU_STRENGTHEN_TEAM", order: 4, source: "AI", fields: ["expectations"] },
-  { key: "WHAT_YOU_BRING", order: 5, source: "AI", fields: ["profile.mustHaves", "profile.languages", "profile.education", "profile.experience", "profile.certificates"] },
-  { key: "NICE_TO_HAVE", order: 6, source: "AI", fields: ["profile.preferences", "profile.certificates"] },
+  { key: "PITCH", order: 1, source: "AI", fields: ["need.title", "need.location", "need.workModel", "expectations", "attractiveness"] },
+  { key: "YOUR_ROLE_IN_OUR_TEAM", order: 2, source: "AI", fields: ["expectations", "need.seniority"] },
+  { key: "HOW_YOU_STRENGTHEN_TEAM", order: 3, source: "AI", fields: ["expectations"] },
+  { key: "WHAT_YOU_BRING", order: 4, source: "AI", fields: ["profile.mustHaves", "profile.languages", "profile.education", "profile.experience", "profile.certificates"] },
+  { key: "NICE_TO_HAVE", order: 5, source: "AI", fields: ["profile.preferences", "profile.certificates"] },
+  /* Taal en werkrecht horen bij de eisen, niet bovenaan de vacature. Het blok
+     wordt automatisch opgenomen zodra er een harde taaleis is of sponsoring
+     ontbreekt, en anders weggelaten. */
+  { key: "CONDITIONAL_NOTICE", order: 6, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-LANGUAGE-NOTICE",
+    conditional: true, fields: ["profile.languages", "profile.sponsorship"] },
   { key: "WHAT_WE_OFFER_IN_THIS_ROLE", order: 7, source: "AI", fields: ["attractiveness"] },
   { key: "WHERE_YOU_LAND", order: 8, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-TEAM-RETAIL-CONSULTING", fields: ["need.businessUnit", "attractiveness"] },
   { key: "AI_FUTUREPROOF", order: 9, source: "AI", optional: true, fields: ["attractiveness"] },
@@ -136,19 +142,43 @@ const SOURCE_FIELD_TO_BLOCKS = (() => {
 
 const STANDARD_BLOCKS = [
   {
-    blockId: "CGI-STD-LANGUAGE-NOTICE", name: "Taalnotice", category: "Notice", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Voor deze functie is professionele beheersing van het Nederlands noodzakelijk, omdat je zelfstandig met Nederlandse klanten en stakeholders werkt. Een deel van de gespreksprocedure vindt daarom in het Nederlands plaats.",
-    en: "This role requires professional proficiency in Dutch, as you will work independently with Dutch clients and stakeholders. Part of the interview process will therefore be conducted in Dutch.",
+    blockId: "CGI-STD-LANGUAGE-NOTICE", name: "Goed om te weten (taal en werkrecht)", category: "Notice", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Een paar praktische zaken, zodat je weet waar je aan toe bent:",
+    en: "A few practical things, so you know where you stand:",
   },
   {
     blockId: "CGI-STD-TEAM-RETAIL-CONSULTING", name: "Teamtekst Retail Consulting", category: "Teamtekst", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Je komt terecht in het Retail & Consumer Services consultingteam van CGI Nederland. Wij werken voor toonaangevende retailers en consumentenmerken aan vraagstukken op het snijvlak van commercie, supply chain, data en technologie. Het team combineert domeinkennis met uitvoeringskracht: we adviseren én realiseren.",
-    en: "You will join the Retail & Consumer Services consulting team at CGI Netherlands. We work with leading retailers and consumer brands on questions at the intersection of commerce, supply chain, data and technology. The team combines domain knowledge with delivery power: we advise and we build.",
+    nl: [
+      "Je komt terecht bij **Retail & Consumer Services** van CGI Nederland. Wij werken voor toonaangevende retailers en consumentenmerken aan vraagstukken op het snijvlak van commercie, supply chain, data en technologie.",
+      "Wat het team typeert:",
+      "- we adviseren én bouwen — je ziet je eigen werk in productie gaan;",
+      "- korte lijnen naar de klant, vaak rechtstreeks met de directie;",
+      "- collega's die hun kennis graag delen, van junior tot principal.",
+    ].join("\n"),
+    en: [
+      "You will join **Retail & Consumer Services** at CGI Netherlands. We work with leading retailers and consumer brands on questions at the intersection of commerce, supply chain, data and technology.",
+      "What typifies the team:",
+      "- we advise and we build — you see your own work go live;",
+      "- short lines to the client, often directly with their leadership;",
+      "- colleagues who genuinely share what they know.",
+    ].join("\n"),
   },
   {
     blockId: "CGI-STD-WHY-RCS", name: "Waarom CGI Retail & Consumer Services", category: "Employer branding", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Bij CGI ben je meer dan medewerker: als CGI Partner word je mede-eigenaar via ons aandelenparticipatieplan en deel je in de resultaten die we samen behalen. Binnen Retail & Consumer Services werk je in een team dat groot genoeg is voor complexe internationale programma's en klein genoeg om je te kennen. Je krijgt ruimte om je eigen expertise te ontwikkelen, met een leidinggevende die je loopbaan actief begeleidt.",
-    en: "At CGI you are more than an employee: as a CGI Partner you become a co-owner through our share purchase plan and share in the results we achieve together. Within Retail & Consumer Services you work in a team large enough for complex international programmes and small enough to know you.",
+    nl: [
+      "Bij CGI ben je geen nummer en geen radertje: je bent **CGI Partner**. Dat is meer dan een woord.",
+      "- **Mede-eigenaar.** Via ons aandelenparticipatieplan bouw je mee aan het bedrijf en deel je in het resultaat.",
+      "- **Winstdeling.** Wat we samen presteren, zie je terug.",
+      "- **Groot genoeg, klein genoeg.** Complexe internationale programma's, en een leidinggevende die je naam en je ambitie kent.",
+      "- **Blijven leren.** Een persoonlijk opleidingsbudget en de CGI Academy, plus collega's die je scherp houden.",
+    ].join("\n"),
+    en: [
+      "At CGI you are not a number: you are a **CGI Partner**, and that means something.",
+      "- **Co-owner.** Through our share purchase plan you build the company and share in its results.",
+      "- **Profit participation.** What we achieve together, you see back.",
+      "- **Large enough, small enough.** Complex international programmes, with a manager who knows your name and your ambition.",
+      "- **Keep learning.** A personal training budget, the CGI Academy and colleagues who keep you sharp.",
+    ].join("\n"),
   },
   {
     blockId: "CGI-STD-DIVERSITY", name: "Diversiteit en inclusie", category: "Compliance", version: 1, active: true, owner: "HR / Recruitment",
@@ -185,8 +215,14 @@ const STANDARD_BLOCKS = [
   },
   {
     blockId: "CGI-STD-CONTACT", name: "Contactblok", category: "Proces en contact", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Heb je vragen over deze vacature of over de procedure? Neem dan contact op met de recruiter die bij deze vacature staat vermeld. Wij denken graag met je mee, ook als je nog niet zeker weet of de rol past.",
-    en: "Do you have questions about this vacancy or the procedure? Please contact the recruiter listed with this vacancy.",
+    nl: [
+      "Zin om kennis te maken? Solliciteer via de button — een cv is genoeg om te beginnen.",
+      "Twijfel je of je precies past? Reageer alsnog. Wij kijken graag naar wat je wél meebrengt, en we vertellen je eerlijk of er een match zit. Vragen vooraf mogen ook: neem contact op met de recruiter bij deze vacature.",
+    ].join("\n"),
+    en: [
+      "Curious? Apply via the button — a CV is enough to get started.",
+      "Not sure you tick every box? Apply anyway. We look at what you do bring, and we will tell you honestly whether there is a match.",
+    ].join("\n"),
   },
   {
     blockId: "CGI-STD-ACQUISITION", name: "Acquisitietekst", category: "Compliance", version: 1, active: true, owner: "HR / Recruitment",
@@ -234,7 +270,7 @@ const PRIORITY_DEFAULTS = [
 ];
 
 const PICKLISTS = {
-  practice: ["Data & AI", "Commerce & Supply Chain", "Managed Services", "Retail Consulting", "Consumer Services"],
+  clientSegment: ["Food retail", "Non-food retail", "E-commerce", "Fashion", "Wholesale", "FMCG"],
   location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
   language: ["Nederlands", "Engels", "Duits", "Frans"],
   educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],
@@ -257,25 +293,30 @@ const SETTINGS = {
    bepaalt de aanpak. Rechten blokkeren nooit de voortgang van een intake —
    ze bepalen alleen wie een blok wijzigt. Wissel rechtsboven van persoon om
    het andere perspectief te zien. */
+/* De hiring manager bouwt de hele case: de aanvraag, de rol, het profiel, de
+   vacaturetekst én de opdracht aan recruitment. Recruitment ontvangt die
+   overdracht en kan alles lezen; wil een recruiter iets aanvullen, dan kan dat
+   met één klik, maar het eigendom blijft bij de hiring manager. */
 const PERMISSIONS = {
   "vacancy.create": ["HM", "RECRUITER"],
+  "vacancy.editRequest": ["HM"],
   "vacancy.editRole": ["HM"],
   "vacancy.editProfile": ["HM"],
-  "vacancy.editText": ["HM", "RECRUITER"],
-  "vacancy.approveText": ["HM", "RECRUITER"],
-  "vacancy.lockText": ["HM", "RECRUITER"],
-  "vacancy.editRecruitment": ["RECRUITER"],
+  "vacancy.editText": ["HM"],
+  "vacancy.approveText": ["HM"],
+  "vacancy.lockText": ["HM"],
+  "vacancy.editRecruitment": ["HM"],
   "vacancy.setStatus": ["HM", "RECRUITER"],
-  "library.manage": ["RECRUITER"],
-  "settings.manage": ["RECRUITER"],
+  "library.manage": ["HM", "RECRUITER"],
+  "settings.manage": ["HM", "RECRUITER"],
 };
 
 const OWNER_OF = {
+  "vacancy.editRequest": "de hiring manager",
   "vacancy.editRole": "de hiring manager",
   "vacancy.editProfile": "de hiring manager",
-  "vacancy.editRecruitment": "recruitment",
-  "library.manage": "recruitment",
-  "settings.manage": "recruitment",
+  "vacancy.editText": "de hiring manager",
+  "vacancy.editRecruitment": "de hiring manager",
 };
 
 /* De vacaturetekst is gedeeld werk: de hiring manager kent de inhoud, de

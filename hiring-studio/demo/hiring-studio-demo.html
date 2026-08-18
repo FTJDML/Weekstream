@@ -1,61 +1,61 @@
 <title>CGI Retail Hiring Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 
 <style>
 /* =====================================================================
-   CGI-huisstijl. De merkkleuren staan uitsluitend in dit tokenblok, zodat
-   brand of HR ze op één plek kan vervangen door de exacte waarden uit de
-   CGI-brandguide.
-     --cgi-red     rood van het CGI-woordmerk en van primaire acties
-     --cgi-purple  paars voor accenten, links en selectie
-     --cgi-plum    diepe pruimtint voor donkere vlakken en documentkoppen
+   Huisstijl. Uitgangspunt: veel wit, rustige typografie, één accentkleur.
+   Rood is voor het woordmerk, de actieve stap en de primaire actie — verder
+   niets. Alle merkkleuren staan in dit ene blok, zodat brand ze in één keer
+   kan vervangen door de exacte waarden uit de CGI-brandguide.
    ===================================================================== */
 
 :root {
   --cgi-red: #e31937;
   --cgi-red-deep: #b3122b;
-  --cgi-purple: #5236ab;
-  --cgi-purple-deep: #3d2782;
-  --cgi-plum: #1c1430;
+  --cgi-plum: #2b1a3d;
 
-  --ground: #f4f3f7;
+  --ground: #f6f6f8;
   --surface: #ffffff;
-  --surface-2: #f0eef5;
+  --surface-2: #f1f1f4;
   --header: #ffffff;
-  --ink: #17131f;
-  --ink-muted: #5f5972;
-  --ink-faint: #8b8599;
-  --line: #e3e0ea;
-  --line-strong: #cfcbdb;
+  --ink: #1a1a1f;
+  --ink-2: #3c3c46;
+  --ink-muted: #64646f;
+  --ink-faint: #8d8d99;
+  --line: #e3e3e8;
+  --line-strong: #cbcbd4;
 
-  --accent: var(--cgi-purple);
+  --accent: var(--cgi-red);
   --accent-ink: #ffffff;
-  --accent-soft: #efecf9;
-  --accent-line: #cdc3ec;
+  --accent-soft: #fdeef1;
+  --accent-line: #f4c3cc;
 
   --action: var(--cgi-red);
   --action-hover: var(--cgi-red-deep);
   --action-ink: #ffffff;
 
-  --ok: #0e6f50;
-  --ok-soft: #e4f2ec;
-  --ok-line: #b2d9c8;
+  --info: #33306b;
+  --info-soft: #eeeef7;
+  --info-line: #cfcfe4;
+  --ok: #16674c;
+  --ok-soft: #e8f2ee;
+  --ok-line: #b9d8cc;
   --warn: #8a5300;
-  --warn-soft: #fcf1de;
-  --warn-line: #ebd4a2;
+  --warn-soft: #fbf1e2;
+  --warn-line: #e9d5ae;
   --crit: #b01a2c;
-  --crit-soft: #fbe9eb;
-  --crit-line: #efbfc6;
-  --hold: #565068;
-  --hold-soft: #eeecf2;
-  --hold-line: #d6d2df;
+  --crit-soft: #fbebed;
+  --crit-line: #eec3c9;
+  --hold: #5c5c66;
+  --hold-soft: #eeeef1;
+  --hold-line: #d7d7dd;
 
-  --shadow: 0 1px 2px rgba(28, 20, 48, .07), 0 1px 1px rgba(28, 20, 48, .04);
-  --shadow-lift: 0 6px 20px rgba(28, 20, 48, .10);
-  --radius: 6px;
-  --radius-sm: 4px;
+  --shadow: none;
+  --shadow-lift: 0 8px 28px rgba(26, 26, 31, .12);
+  --radius: 4px;
+  --radius-sm: 3px;
 
   --font-display: "Figtree", "Segoe UI", system-ui, sans-serif;
   --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
@@ -64,78 +64,80 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #110d1c;
-    --surface: #1a1527;
-    --surface-2: #241d34;
-    --header: #1a1527;
-    --ink: #efecf5;
-    --ink-muted: #a9a2bd;
-    --ink-faint: #857e9b;
-    --line: #2b2440;
-    --line-strong: #3d3456;
+    --ground: #131317;
+    --surface: #1c1c21;
+    --surface-2: #25252c;
+    --header: #1c1c21;
+    --ink: #f1f1f4;
+    --ink-2: #d3d3da;
+    --ink-muted: #a2a2ae;
+    --ink-faint: #80808d;
+    --line: #2c2c34;
+    --line-strong: #3d3d47;
 
-    --accent: #b3a2f0;
-    --accent-ink: #17102e;
-    --accent-soft: #251d3d;
-    --accent-line: #453a69;
-
+    --accent: #ff5f74;
+    --accent-ink: #24070d;
+    --accent-soft: #2e161b;
+    --accent-line: #5c2a33;
     --action: #ff5f74;
     --action-hover: #ff8090;
-    --action-ink: #230a10;
+    --action-ink: #24070d;
 
-    --ok: #5ecda3;
-    --ok-soft: #142e26;
-    --ok-line: #2a5544;
-    --warn: #e3b45c;
-    --warn-soft: #2f2513;
-    --warn-line: #57451d;
+    --info: #b9b7ea;
+    --info-soft: #21203a;
+    --info-line: #3b3a62;
+    --ok: #62cba4;
+    --ok-soft: #152c24;
+    --ok-line: #2b5645;
+    --warn: #e0b25c;
+    --warn-soft: #2e2413;
+    --warn-line: #55441f;
     --crit: #ff8b98;
-    --crit-soft: #33161c;
+    --crit-soft: #33161b;
     --crit-line: #5f2b33;
-    --hold: #aaa3bd;
-    --hold-soft: #241f33;
-    --hold-line: #3a3350;
-
-    --shadow: 0 1px 2px rgba(0, 0, 0, .45);
-    --shadow-lift: 0 8px 24px rgba(0, 0, 0, .5);
+    --hold: #a8a8b4;
+    --hold-soft: #24242b;
+    --hold-line: #37373f;
+    --shadow-lift: 0 8px 28px rgba(0, 0, 0, .55);
   }
 }
 
 :root[data-theme="dark"] {
-  --ground: #110d1c;
-  --surface: #1a1527;
-  --surface-2: #241d34;
-  --header: #1a1527;
-  --ink: #efecf5;
-  --ink-muted: #a9a2bd;
-  --ink-faint: #857e9b;
-  --line: #2b2440;
-  --line-strong: #3d3456;
+  --ground: #131317;
+  --surface: #1c1c21;
+  --surface-2: #25252c;
+  --header: #1c1c21;
+  --ink: #f1f1f4;
+  --ink-2: #d3d3da;
+  --ink-muted: #a2a2ae;
+  --ink-faint: #80808d;
+  --line: #2c2c34;
+  --line-strong: #3d3d47;
 
-  --accent: #b3a2f0;
-  --accent-ink: #17102e;
-  --accent-soft: #251d3d;
-  --accent-line: #453a69;
-
+  --accent: #ff5f74;
+  --accent-ink: #24070d;
+  --accent-soft: #2e161b;
+  --accent-line: #5c2a33;
   --action: #ff5f74;
   --action-hover: #ff8090;
-  --action-ink: #230a10;
+  --action-ink: #24070d;
 
-  --ok: #5ecda3;
-  --ok-soft: #142e26;
-  --ok-line: #2a5544;
-  --warn: #e3b45c;
-  --warn-soft: #2f2513;
-  --warn-line: #57451d;
+  --info: #b9b7ea;
+  --info-soft: #21203a;
+  --info-line: #3b3a62;
+  --ok: #62cba4;
+  --ok-soft: #152c24;
+  --ok-line: #2b5645;
+  --warn: #e0b25c;
+  --warn-soft: #2e2413;
+  --warn-line: #55441f;
   --crit: #ff8b98;
-  --crit-soft: #33161c;
+  --crit-soft: #33161b;
   --crit-line: #5f2b33;
-  --hold: #aaa3bd;
-  --hold-soft: #241f33;
-  --hold-line: #3a3350;
-
-  --shadow: 0 1px 2px rgba(0, 0, 0, .45);
-  --shadow-lift: 0 8px 24px rgba(0, 0, 0, .5);
+  --hold: #a8a8b4;
+  --hold-soft: #24242b;
+  --hold-line: #37373f;
+  --shadow-lift: 0 8px 28px rgba(0, 0, 0, .55);
 }
 
 * { box-sizing: border-box; }
@@ -145,270 +147,277 @@ body {
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14.5px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -.015em; }
-h1 { font-size: 25px; font-weight: 700; }
-h2 { font-size: 17px; font-weight: 700; }
-h3 { font-size: 14px; font-weight: 700; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -.02em; }
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; }
+h2 { font-size: 19px; font-weight: 700; }
+h3 { font-size: 15px; font-weight: 700; }
 p { margin: 0; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+a:hover { text-decoration-color: var(--action); }
 hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* ---------- kop en navigatie ---------- */
+/* ---------- kop ---------- */
 
-.appbar {
-  position: sticky; top: 0; z-index: 30;
-  background: var(--header);
-  border-bottom: 1px solid var(--line);
-}
-.appbar-in {
-  max-width: 1440px; margin: 0 auto;
-  padding: 0 24px;
-  display: flex; align-items: center; gap: 18px; min-height: 58px; flex-wrap: wrap;
-}
-.brand { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
-.logo {
-  font-family: var(--font-display); font-weight: 800; font-size: 25px;
-  letter-spacing: -.045em; color: var(--cgi-red); line-height: 1;
-}
+.appbar { position: sticky; top: 0; z-index: 30; background: var(--header); border-bottom: 1px solid var(--line); }
+.appbar-in { max-width: 1260px; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 20px; min-height: 62px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 11px; padding: 10px 0; text-decoration: none; }
+.logo { font-family: var(--font-display); font-weight: 800; font-size: 27px; letter-spacing: -.05em; color: var(--cgi-red); line-height: 1; }
 :root[data-theme="dark"] .logo { color: var(--action); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo { color: var(--action); } }
-.brand .rule { width: 1px; height: 26px; background: var(--line-strong); }
-.brand .name { font-family: var(--font-display); font-weight: 600; font-size: 15px; line-height: 1.15; }
-.brand .name span { display: block; font-family: var(--font-body); font-weight: 400; font-size: 11px; color: var(--ink-faint); letter-spacing: .02em; }
+.brand .name { font-family: var(--font-display); font-weight: 600; font-size: 15.5px; color: var(--ink); }
+.brand .name span { display: block; font-family: var(--font-body); font-weight: 400; font-size: 11.5px; color: var(--ink-faint); letter-spacing: .01em; }
 
-.appnav { display: flex; gap: 2px; flex-wrap: wrap; margin-left: auto; }
-.appnav a {
-  padding: 7px 12px; border-radius: var(--radius-sm);
-  font-size: 13.5px; font-weight: 500; color: var(--ink-muted);
-}
-.appnav a:hover { background: var(--surface-2); color: var(--ink); text-decoration: none; }
-.appnav a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--cgi-red); border-radius: 0; }
-:root[data-theme="dark"] .appnav a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--action); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .appnav a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--action); } }
+.appnav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.appnav a { padding: 8px 12px; font-size: 14px; font-weight: 500; color: var(--ink-muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.appnav a:hover { color: var(--ink); }
+.appnav a[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--cgi-red); }
+:root[data-theme="dark"] .appnav a[aria-current="page"] { border-bottom-color: var(--action); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .appnav a[aria-current="page"] { border-bottom-color: var(--action); } }
 
 .whoami { display: flex; align-items: center; gap: 8px; }
-.whoami select { width: auto; min-width: 190px; font-size: 12.5px; padding: 4px 8px; }
-.whoami .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-faint); font-weight: 600; }
+.whoami select { width: auto; min-width: 200px; font-size: 13px; padding: 5px 8px; }
+.whoami .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-faint); font-weight: 600; }
 
-.main { max-width: 1440px; margin: 0 auto; padding: 24px 24px 72px; }
+.main { max-width: 1260px; margin: 0 auto; padding: 32px 28px 90px; }
 
-@media (max-width: 760px) {
-  .appbar-in { padding: 0 14px; gap: 10px; }
-  .appnav { margin-left: 0; width: 100%; padding-bottom: 6px; }
-  .main { padding: 18px 14px 60px; }
-  h1 { font-size: 21px; }
+@media (max-width: 820px) {
+  .appbar-in { padding: 0 16px; gap: 10px; }
+  .appnav { margin-left: 0; width: 100%; }
+  .main { padding: 20px 16px 64px; }
+  h1 { font-size: 24px; }
 }
 
-/* ---------- primitieven ---------- */
+/* ---------- paginakop ---------- */
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-.card-head { padding: 14px 18px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.card-body { padding: 0 18px 18px; display: flex; flex-direction: column; gap: 16px; }
+.pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; padding-bottom: 18px; border-bottom: 2px solid var(--ink); margin-bottom: 28px; }
+.pagehead .lead { max-width: 62ch; color: var(--ink-muted); font-size: 15px; margin-top: 6px; }
+.pagehead .eyebrow { margin-bottom: 8px; }
+
+/* ---------- stappenrail ---------- */
+
+.stepwrap { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 34px; align-items: start; }
+@media (max-width: 1020px) { .stepwrap { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+
+.steprail { position: sticky; top: 78px; display: flex; flex-direction: column; gap: 2px; }
+@media (max-width: 1020px) { .steprail { position: static; } }
+.steprail a {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 11px;
+  padding: 11px 12px; border-radius: var(--radius); text-decoration: none; color: var(--ink);
+  border-left: 3px solid transparent;
+}
+.steprail a:hover { background: var(--surface-2); }
+.steprail a[aria-current="step"] { background: var(--surface); border-left-color: var(--cgi-red); }
+:root[data-theme="dark"] .steprail a[aria-current="step"] { border-left-color: var(--action); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steprail a[aria-current="step"] { border-left-color: var(--action); } }
+.steprail .num {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 12.5px; font-weight: 700;
+  border: 1px solid var(--line-strong); color: var(--ink-muted); background: var(--surface);
+}
+.steprail a[aria-current="step"] .num { background: var(--cgi-red); border-color: var(--cgi-red); color: #fff; }
+:root[data-theme="dark"] .steprail a[aria-current="step"] .num { background: var(--action); border-color: var(--action); color: var(--action-ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steprail a[aria-current="step"] .num { background: var(--action); border-color: var(--action); color: var(--action-ink); } }
+.steprail .num.done { background: var(--ok-soft); border-color: var(--ok-line); color: var(--ok); }
+.steprail .ttl { display: block; font-family: var(--font-display); font-weight: 600; font-size: 14px; line-height: 1.3; }
+.steprail .sub { display: block; font-size: 11.5px; color: var(--ink-faint); line-height: 1.35; margin-top: 3px; }
+.steprail .railcard a { display: inline; padding: 0; border: 0; }
+.steprail .railcard a:hover { background: none; }
+.railcard { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- secties in plaats van kaartjes op kaartjes ---------- */
+
+.section { display: flex; flex-direction: column; gap: 18px; }
+.section + .section { margin-top: 38px; }
+.section > .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.section > .head .why { font-size: 13.5px; color: var(--ink-muted); max-width: 68ch; margin-top: 4px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.card-head { padding: 16px 20px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.card-body { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 18px; }
 
 .stack { display: flex; flex-direction: column; }
-.stack-6 { gap: 6px; } .stack-10 { gap: 10px; } .stack-14 { gap: 14px; } .stack-20 { gap: 20px; } .stack-26 { gap: 26px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.row-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
-.spread { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.grid { display: grid; gap: 14px; }
-.g2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.stack-6 { gap: 6px; } .stack-10 { gap: 10px; } .stack-14 { gap: 14px; } .stack-20 { gap: 20px; } .stack-26 { gap: 26px; } .stack-34 { gap: 34px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.row-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.spread { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .g3 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-.g4 { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .muted { color: var(--ink-muted); }
 .faint { color: var(--ink-faint); }
-.small { font-size: 13px; }
-.xs { font-size: 11.5px; }
+.small { font-size: 13.5px; }
+.xs { font-size: 12px; }
 .mono { font-family: var(--font-mono); font-size: 12px; }
 .num { font-variant-numeric: tabular-nums; }
 .pre { white-space: pre-wrap; }
-.eyebrow { font-size: 10.5px; text-transform: uppercase; letter-spacing: .11em; font-weight: 700; color: var(--ink-faint); font-family: var(--font-display); }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--ink-faint); font-family: var(--font-display); }
 
 button, .btn {
-  font-family: var(--font-body); font-size: 13.5px; font-weight: 600;
+  font-family: var(--font-body); font-size: 14px; font-weight: 600;
   border-radius: var(--radius-sm); border: 1px solid transparent;
-  padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-  background: var(--action); color: var(--action-ink); transition: background .12s ease, filter .12s ease;
+  padding: 9px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  background: var(--action); color: var(--action-ink); transition: background .12s ease, border-color .12s ease;
 }
 button:hover:not(:disabled) { background: var(--action-hover); }
-button:disabled { opacity: .45; cursor: not-allowed; }
+button:disabled { opacity: .4; cursor: not-allowed; }
 button.ghost { background: transparent; color: var(--ink); }
 button.ghost:hover:not(:disabled) { background: var(--surface-2); }
 button.outline { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
-button.outline:hover:not(:disabled) { background: var(--surface-2); }
-button.quiet { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
-button.quiet:hover:not(:disabled) { background: var(--accent-soft); filter: brightness(.97); }
-button.sm { padding: 5px 10px; font-size: 12.5px; }
+button.outline:hover:not(:disabled) { background: var(--surface); border-color: var(--ink); }
+button.quiet { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+button.quiet:hover:not(:disabled) { background: var(--line); }
+button.sm { padding: 6px 11px; font-size: 13px; }
 button.danger { background: transparent; color: var(--crit); border-color: var(--crit-line); }
 button.danger:hover:not(:disabled) { background: var(--crit-soft); }
 
 input, select, textarea {
-  font-family: var(--font-body); font-size: 13.5px; color: var(--ink);
+  font-family: var(--font-body); font-size: 14.5px; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm); padding: 6px 9px; width: 100%;
+  border-radius: var(--radius-sm); padding: 8px 10px; width: 100%;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-textarea { line-height: 1.5; resize: vertical; }
-input:disabled, select:disabled, textarea:disabled { background: var(--surface-2); color: var(--ink-muted); cursor: not-allowed; }
-label { font-size: 12.5px; font-weight: 600; }
+input:hover, select:hover, textarea:hover { border-color: var(--ink-faint); }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); outline-offset: 1px; }
+textarea { line-height: 1.55; resize: vertical; }
+input:disabled, select:disabled, textarea:disabled { background: var(--surface-2); color: var(--ink-muted); cursor: not-allowed; border-color: var(--line); }
+label { font-size: 13.5px; font-weight: 600; }
 
-.field { display: flex; flex-direction: column; gap: 5px; }
-.field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.checkline { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; font-weight: 400; }
-.checkline input { width: 15px; height: 15px; margin: 3px 0 0; accent-color: var(--accent); flex: 0 0 auto; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; }
+.req { color: var(--cgi-red); font-weight: 700; }
+:root[data-theme="dark"] .req { color: var(--action); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .req { color: var(--action); } }
+.intern { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); font-weight: 600; }
+.checkline { display: flex; align-items: flex-start; gap: 9px; font-size: 14.5px; font-weight: 400; }
+.checkline input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--cgi-red); flex: 0 0 auto; }
 
 .chip {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; font-weight: 600; padding: 2px 7px;
-  border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
-  background: var(--surface-2); color: var(--ink-muted); white-space: nowrap;
+  font-size: 11.5px; font-weight: 600; padding: 2px 8px;
+  border-radius: 99px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink-muted); white-space: nowrap;
 }
-.chip.accent { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.chip.accent { background: var(--accent-soft); border-color: var(--accent-line); color: var(--crit); }
+.chip.info { background: var(--info-soft); border-color: var(--info-line); color: var(--info); }
 .chip.ok { background: var(--ok-soft); border-color: var(--ok-line); color: var(--ok); }
 .chip.warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
 .chip.crit { background: var(--crit-soft); border-color: var(--crit-line); color: var(--crit); }
 .chip.hold { background: var(--hold-soft); border-color: var(--hold-line); color: var(--hold); }
 .chip.plain { background: transparent; }
 
-.note {
-  border-left: 3px solid var(--line-strong); background: var(--surface-2);
-  padding: 10px 13px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font-size: 13px; display: flex; flex-direction: column; gap: 5px;
-}
+.note { border-left: 3px solid var(--line-strong); background: var(--surface-2); padding: 12px 15px; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
 .note.warn { border-left-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
 .note.crit { border-left-color: var(--crit); background: var(--crit-soft); color: var(--crit); }
-.note.info { border-left-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.note.info { border-left-color: var(--info); background: var(--info-soft); color: var(--info); }
 .note.ok { border-left-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
 .note b { font-weight: 700; }
 
-.empty { border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface-2); padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.empty { border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface); padding: 22px; display: flex; flex-direction: column; gap: 7px; }
 
 .tablewrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th {
-  text-align: left; font-family: var(--font-display); font-size: 10.5px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint);
-  padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
-}
-td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-family: var(--font-display); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-faint); padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--surface-2); }
 th.r, td.r { text-align: right; font-variant-numeric: tabular-nums; }
 
-.bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
-.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
-.tabs a {
-  padding: 9px 13px; font-size: 13.5px; font-weight: 500; color: var(--ink-muted);
-  display: inline-flex; align-items: center; gap: 7px; border-bottom: 2px solid transparent; margin-bottom: -1px;
-}
-.tabs a:hover { color: var(--ink); text-decoration: none; }
-.tabs a[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--cgi-red); }
-:root[data-theme="dark"] .tabs a[aria-current="page"] { border-bottom-color: var(--action); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tabs a[aria-current="page"] { border-bottom-color: var(--action); } }
-.tabs .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--line-strong); }
-.tabs .dot.on { background: var(--ok); }
-
-.detail { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
-.detail > aside { position: sticky; top: 78px; display: flex; flex-direction: column; gap: 14px; }
-@media (max-width: 1240px) { .detail { grid-template-columns: minmax(0, 1fr); } .detail > aside { position: static; } }
-
-.editor { display: grid; grid-template-columns: 220px minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
-.editor > .col-a, .editor > .col-c { position: sticky; top: 78px; }
-@media (max-width: 1400px) { .editor { grid-template-columns: minmax(0, 1fr); } .editor > .col-a, .editor > .col-c { position: static; } }
-
-.blocklist { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
-.blocklist a { display: block; padding: 7px 9px; border-radius: var(--radius-sm); color: var(--ink); font-size: 12.5px; }
-.blocklist a:hover { background: var(--surface-2); text-decoration: none; }
-.blocklist a[aria-current="true"] { background: var(--accent-soft); }
-.blocklist a.off { opacity: .5; }
-.blocklist .bl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; line-height: 1.3; }
-.blocklist .idx { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-faint); }
-
-.subcard { border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); }
+.subcard { border: 1px solid var(--line); border-radius: var(--radius); padding: 17px; display: flex; flex-direction: column; gap: 14px; background: var(--surface); }
 .subcard.tint { background: var(--surface-2); }
-.subcard-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.subcard-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 
-.vacancytext { display: flex; flex-direction: column; gap: 18px; }
-.vacancytext section { display: flex; flex-direction: column; gap: 6px; }
-.vacancytext h4 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-faint); font-weight: 700; }
-.vacancytext .body { white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; max-width: 66ch; }
+details.disclose { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--surface); }
+details.disclose summary { cursor: pointer; font-weight: 700; font-size: 14.5px; font-family: var(--font-display); }
+details.disclose[open] summary { margin-bottom: 4px; }
+details.disclose > div { margin-top: 16px; display: flex; flex-direction: column; gap: 18px; }
 
-.boolean {
-  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6;
-  background: var(--surface-2); border: 1px solid var(--line);
-  border-radius: var(--radius-sm); padding: 10px 11px; overflow-x: auto;
-  white-space: pre-wrap; word-break: break-word;
-}
+/* ---------- vacaturetekst met echte opmaak ---------- */
 
-dl.facts { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
-dl.facts dt { color: var(--ink-faint); font-size: 11.5px; }
+.jobtext { max-width: 68ch; }
+.jobtext h2 { font-size: 21px; margin-bottom: 4px; }
+.jobtext h3 { font-family: var(--font-display); font-size: 16.5px; font-weight: 700; margin: 26px 0 6px; }
+.jobtext h3:first-child { margin-top: 0; }
+.jobtext p { margin: 0 0 12px; }
+.jobtext ul { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.jobtext li { padding-left: 2px; }
+.jobtext li::marker { color: var(--cgi-red); }
+:root[data-theme="dark"] .jobtext li::marker { color: var(--action); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .jobtext li::marker { color: var(--action); } }
+.jobtext strong { font-weight: 700; }
+.jobtext .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-faint); font-weight: 700; font-family: var(--font-display); }
+
+.blocklist { display: flex; flex-direction: column; gap: 1px; }
+.blocklist a { display: block; padding: 9px 11px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; font-size: 13.5px; border-left: 3px solid transparent; }
+.blocklist a:hover { background: var(--surface-2); }
+.blocklist a[aria-current="true"] { background: var(--surface-2); border-left-color: var(--cgi-red); }
+:root[data-theme="dark"] .blocklist a[aria-current="true"] { border-left-color: var(--action); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .blocklist a[aria-current="true"] { border-left-color: var(--action); } }
+.blocklist a.off { opacity: .5; }
+.blocklist .bl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; line-height: 1.3; }
+.blocklist .idx { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+
+.editor { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 26px; align-items: start; }
+@media (max-width: 1180px) { .editor { grid-template-columns: minmax(0, 1fr); } }
+
+.boolean { font-family: var(--font-mono); font-size: 12px; line-height: 1.65; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 11px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+
+dl.facts { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); gap: 7px 14px; margin: 0; font-size: 13.5px; }
+dl.facts dt { color: var(--ink-faint); font-size: 12px; }
 dl.facts dd { margin: 0; }
 
-details.disclose { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--surface); }
-details.disclose summary { cursor: pointer; font-weight: 700; font-size: 13.5px; font-family: var(--font-display); }
-details.disclose > div { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
-
-.wizsteps { display: flex; flex-wrap: wrap; gap: 4px; }
-.wizsteps button { background: transparent; color: var(--ink-muted); font-size: 12.5px; padding: 5px 9px; font-weight: 500; }
-.wizsteps button[aria-current="step"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.wizsteps { display: flex; flex-wrap: wrap; gap: 6px; }
+.wizsteps button { background: transparent; color: var(--ink-muted); font-size: 13px; padding: 6px 10px; font-weight: 500; border-color: transparent; }
+.wizsteps button[aria-current="step"] { background: var(--accent-soft); color: var(--crit); font-weight: 700; }
 .wizsteps button.done { color: var(--ok); }
 
-#toasts {
-  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-  z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 8px;
-  pointer-events: none;
-}
-.toast {
-  background: var(--cgi-plum); color: #fff; padding: 10px 16px;
-  border-radius: var(--radius); font-size: 13px; font-weight: 500;
-  box-shadow: var(--shadow-lift); max-width: min(92vw, 640px);
-  animation: rise .18s ease-out;
-}
+#toasts { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { background: var(--cgi-plum); color: #fff; padding: 11px 17px; border-radius: var(--radius); font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow-lift); max-width: min(92vw, 660px); animation: rise .18s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---------- documenten: op het scherm als papier, en printbaar ---------- */
+/* ---------- documenten ---------- */
 
-.paper {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 34px 38px; max-width: 860px;
-}
-.paper .dochead { border-bottom: 3px solid var(--cgi-red); padding-bottom: 14px; margin-bottom: 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.paper { background: var(--surface); border: 1px solid var(--line); padding: 44px 48px; max-width: 900px; }
+.paper .dochead { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 3px solid var(--cgi-red); margin-bottom: 26px; }
 :root[data-theme="dark"] .paper .dochead { border-bottom-color: var(--action); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .paper .dochead { border-bottom-color: var(--action); } }
-.paper .dochead .logo { font-size: 21px; }
-.paper h1 { font-size: 23px; }
-.paper h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-muted); margin-top: 26px; }
-.paper h3 { font-size: 14px; margin-top: 16px; }
-.paper p, .paper li { font-size: 13.5px; line-height: 1.62; max-width: 74ch; }
-.paper ul, .paper ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-.paper .kv { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 5px 14px; font-size: 13px; margin-top: 10px; }
+.paper .dochead .logo { font-size: 23px; }
+.paper h1 { font-size: 26px; }
+.paper h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .11em; color: var(--ink-muted); margin-top: 30px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.paper h3 { font-size: 15px; margin-top: 18px; }
+.paper p, .paper li { font-size: 14px; line-height: 1.62; max-width: 76ch; }
+.paper ul, .paper ol { margin: 9px 0 0; padding-left: 21px; display: flex; flex-direction: column; gap: 5px; }
+.paper .kv { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 6px 16px; font-size: 13.5px; margin-top: 12px; }
 .paper .kv dt { color: var(--ink-faint); }
 .paper .kv dd { margin: 0; }
-.paper .stripe { border-left: 3px solid var(--accent-line); padding-left: 14px; margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.paper table { margin-top: 10px; font-size: 12.5px; }
-.paper .docfoot { max-width: none; margin-top: 30px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-faint); }
+.paper .stripe { border-left: 3px solid var(--cgi-red); padding-left: 15px; margin-top: 14px; display: flex; flex-direction: column; gap: 7px; }
+.paper table { margin-top: 12px; font-size: 13px; }
+.paper .docfoot { max-width: none; margin-top: 34px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-faint); }
+.paper .jobtext { max-width: 76ch; }
+.paper .jobtext h3 { font-size: 16px; margin-top: 22px; }
 
 @media print {
-  :root { --ground: #fff; --surface: #fff; --surface-2: #fff; --ink: #000; --ink-muted: #333; --ink-faint: #555; --line: #ccc; --line-strong: #999; }
+  :root { --ground: #fff; --surface: #fff; --surface-2: #fff; --ink: #000; --ink-2: #222; --ink-muted: #333; --ink-faint: #555; --line: #ccc; --line-strong: #999; }
   body { background: #fff; color: #000; font-size: 10.5pt; }
-  .appbar, .noprint, .tabs, .toast { display: none !important; }
+  .appbar, .noprint, .steprail, .toast { display: none !important; }
   .main { padding: 0; max-width: none; }
-  .paper { border: 0; box-shadow: none; padding: 0; max-width: none; }
+  .stepwrap { display: block; }
+  .paper { border: 0; padding: 0; max-width: none; }
   .paper h2 { break-after: avoid; }
   .subcard, .card { break-inside: avoid; }
 }
@@ -428,13 +437,14 @@ details.disclose > div { margin-top: 14px; display: flex; flex-direction: column
    Geen dashboard, geen maandagreview, geen weekregistratie.
    ===================================================================== */
 
-/* De businessunit staat vast: alle vacatures in deze tool horen bij
-   Retail & Consumer Services. Het expertisegebied binnen die unit is wel een
-   keuze. */
+/* De afdeling staat vast en blijft vast: alles in deze tool hoort bij
+   Retail & Consumer Services. Er is geen onderverdeling in praktijken. */
 const BUSINESS_UNIT = "Retail & Consumer Services";
 
 const L = {
   role: { HM: "Hiring manager", RECRUITER: "Recruiter" },
+  newOrReplace: { NEW: "Nieuwe positie (uitbreiding)", REPLACEMENT: "Vervanging" },
+  commitment: { SOLD: "Verkocht of gecommitteerd aan een klant", PIPELINE: "Verwacht, nog niet gegund", INTERNAL: "Interne capaciteit of propositie" },
   status: {
     CONCEPT: "Concept",
     IN_INTAKE: "Intake loopt",
@@ -469,7 +479,7 @@ const L = {
     MISSING: "Ontbreekt", GENERATED: "Gegenereerd", EDITED: "Handmatig aangepast",
     STALE: "Opnieuw controleren", APPROVED: "Goedgekeurd", LOCKED: "Vergrendeld",
   },
-  tone: { BUSINESS: "Zakelijk", PERSONAL: "Persoonlijk", ENERGETIC: "Energiek" },
+  tone: { ENERGETIC: "Enthousiast (standaard)", PERSONAL: "Persoonlijk", BUSINESS: "Zakelijk" },
   length: { SHORT: "Kort", NORMAL: "Normaal", EXTENSIVE: "Uitgebreid" },
   outLang: { NL: "Nederlands", EN: "Engels" },
   breadth: { NARROW: "Smal", BALANCED: "Gebalanceerd", BROAD: "Breed" },
@@ -491,9 +501,10 @@ const L = {
     OFFERS: "Aanbiedingen", OFFERS_ACCEPTED: "Geaccepteerde aanbiedingen", HIRES: "Hires",
   },
   block: {
-    CONDITIONAL_NOTICE: "Voorwaardelijke notice", PITCH: "Trigger / pitch",
+    CONDITIONAL_NOTICE: "Goed om te weten (taal en werkrecht)", PITCH: "Openingspitch",
     YOUR_ROLE_IN_OUR_TEAM: "Jouw rol in ons team", HOW_YOU_STRENGTHEN_TEAM: "Hoe jij ons team versterkt",
     WHAT_YOU_BRING: "Dit breng je mee", NICE_TO_HAVE: "Daarnaast zien we graag",
+    /* labels blijven de vaste CGI-koppen; de volgorde is bewust gewijzigd */
     WHAT_WE_OFFER_IN_THIS_ROLE: "Wat bieden wij jou in deze rol?", WHERE_YOU_LAND: "Waar kom je terecht?",
     AI_FUTUREPROOF: "AI & Futureproof", WHY_CGI_RETAIL: "Waarom CGI Retail & Consumer Services?",
     BENEFITS: "Arbeidsvoorwaarden", APPLY_AND_CONTACT: "Solliciteren en contact",
@@ -526,12 +537,16 @@ const CONVERSIONS = [
 /* De vaste vacaturevolgorde uit het CGI-template, met per blok de bronvelden
    die het voeden. Die index bepaalt ook wat "opnieuw controleren" wordt. */
 const BLOCK_SPECS = [
-  { key: "CONDITIONAL_NOTICE", order: 1, source: "STANDARD", std: "CGI-STD-LANGUAGE-NOTICE", fields: ["profile.languages", "profile.sponsorship"] },
-  { key: "PITCH", order: 2, source: "AI", fields: ["need.title", "need.location", "need.workModel", "expectations", "attractiveness"] },
-  { key: "YOUR_ROLE_IN_OUR_TEAM", order: 3, source: "AI", fields: ["expectations", "need.seniority"] },
-  { key: "HOW_YOU_STRENGTHEN_TEAM", order: 4, source: "AI", fields: ["expectations"] },
-  { key: "WHAT_YOU_BRING", order: 5, source: "AI", fields: ["profile.mustHaves", "profile.languages", "profile.education", "profile.experience", "profile.certificates"] },
-  { key: "NICE_TO_HAVE", order: 6, source: "AI", fields: ["profile.preferences", "profile.certificates"] },
+  { key: "PITCH", order: 1, source: "AI", fields: ["need.title", "need.location", "need.workModel", "expectations", "attractiveness"] },
+  { key: "YOUR_ROLE_IN_OUR_TEAM", order: 2, source: "AI", fields: ["expectations", "need.seniority"] },
+  { key: "HOW_YOU_STRENGTHEN_TEAM", order: 3, source: "AI", fields: ["expectations"] },
+  { key: "WHAT_YOU_BRING", order: 4, source: "AI", fields: ["profile.mustHaves", "profile.languages", "profile.education", "profile.experience", "profile.certificates"] },
+  { key: "NICE_TO_HAVE", order: 5, source: "AI", fields: ["profile.preferences", "profile.certificates"] },
+  /* Taal en werkrecht horen bij de eisen, niet bovenaan de vacature. Het blok
+     wordt automatisch opgenomen zodra er een harde taaleis is of sponsoring
+     ontbreekt, en anders weggelaten. */
+  { key: "CONDITIONAL_NOTICE", order: 6, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-LANGUAGE-NOTICE",
+    conditional: true, fields: ["profile.languages", "profile.sponsorship"] },
   { key: "WHAT_WE_OFFER_IN_THIS_ROLE", order: 7, source: "AI", fields: ["attractiveness"] },
   { key: "WHERE_YOU_LAND", order: 8, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-TEAM-RETAIL-CONSULTING", fields: ["need.businessUnit", "attractiveness"] },
   { key: "AI_FUTUREPROOF", order: 9, source: "AI", optional: true, fields: ["attractiveness"] },
@@ -551,19 +566,43 @@ const SOURCE_FIELD_TO_BLOCKS = (() => {
 
 const STANDARD_BLOCKS = [
   {
-    blockId: "CGI-STD-LANGUAGE-NOTICE", name: "Taalnotice", category: "Notice", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Voor deze functie is professionele beheersing van het Nederlands noodzakelijk, omdat je zelfstandig met Nederlandse klanten en stakeholders werkt. Een deel van de gespreksprocedure vindt daarom in het Nederlands plaats.",
-    en: "This role requires professional proficiency in Dutch, as you will work independently with Dutch clients and stakeholders. Part of the interview process will therefore be conducted in Dutch.",
+    blockId: "CGI-STD-LANGUAGE-NOTICE", name: "Goed om te weten (taal en werkrecht)", category: "Notice", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Een paar praktische zaken, zodat je weet waar je aan toe bent:",
+    en: "A few practical things, so you know where you stand:",
   },
   {
     blockId: "CGI-STD-TEAM-RETAIL-CONSULTING", name: "Teamtekst Retail Consulting", category: "Teamtekst", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Je komt terecht in het Retail & Consumer Services consultingteam van CGI Nederland. Wij werken voor toonaangevende retailers en consumentenmerken aan vraagstukken op het snijvlak van commercie, supply chain, data en technologie. Het team combineert domeinkennis met uitvoeringskracht: we adviseren én realiseren.",
-    en: "You will join the Retail & Consumer Services consulting team at CGI Netherlands. We work with leading retailers and consumer brands on questions at the intersection of commerce, supply chain, data and technology. The team combines domain knowledge with delivery power: we advise and we build.",
+    nl: [
+      "Je komt terecht bij **Retail & Consumer Services** van CGI Nederland. Wij werken voor toonaangevende retailers en consumentenmerken aan vraagstukken op het snijvlak van commercie, supply chain, data en technologie.",
+      "Wat het team typeert:",
+      "- we adviseren én bouwen — je ziet je eigen werk in productie gaan;",
+      "- korte lijnen naar de klant, vaak rechtstreeks met de directie;",
+      "- collega's die hun kennis graag delen, van junior tot principal.",
+    ].join("\n"),
+    en: [
+      "You will join **Retail & Consumer Services** at CGI Netherlands. We work with leading retailers and consumer brands on questions at the intersection of commerce, supply chain, data and technology.",
+      "What typifies the team:",
+      "- we advise and we build — you see your own work go live;",
+      "- short lines to the client, often directly with their leadership;",
+      "- colleagues who genuinely share what they know.",
+    ].join("\n"),
   },
   {
     blockId: "CGI-STD-WHY-RCS", name: "Waarom CGI Retail & Consumer Services", category: "Employer branding", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Bij CGI ben je meer dan medewerker: als CGI Partner word je mede-eigenaar via ons aandelenparticipatieplan en deel je in de resultaten die we samen behalen. Binnen Retail & Consumer Services werk je in een team dat groot genoeg is voor complexe internationale programma's en klein genoeg om je te kennen. Je krijgt ruimte om je eigen expertise te ontwikkelen, met een leidinggevende die je loopbaan actief begeleidt.",
-    en: "At CGI you are more than an employee: as a CGI Partner you become a co-owner through our share purchase plan and share in the results we achieve together. Within Retail & Consumer Services you work in a team large enough for complex international programmes and small enough to know you.",
+    nl: [
+      "Bij CGI ben je geen nummer en geen radertje: je bent **CGI Partner**. Dat is meer dan een woord.",
+      "- **Mede-eigenaar.** Via ons aandelenparticipatieplan bouw je mee aan het bedrijf en deel je in het resultaat.",
+      "- **Winstdeling.** Wat we samen presteren, zie je terug.",
+      "- **Groot genoeg, klein genoeg.** Complexe internationale programma's, en een leidinggevende die je naam en je ambitie kent.",
+      "- **Blijven leren.** Een persoonlijk opleidingsbudget en de CGI Academy, plus collega's die je scherp houden.",
+    ].join("\n"),
+    en: [
+      "At CGI you are not a number: you are a **CGI Partner**, and that means something.",
+      "- **Co-owner.** Through our share purchase plan you build the company and share in its results.",
+      "- **Profit participation.** What we achieve together, you see back.",
+      "- **Large enough, small enough.** Complex international programmes, with a manager who knows your name and your ambition.",
+      "- **Keep learning.** A personal training budget, the CGI Academy and colleagues who keep you sharp.",
+    ].join("\n"),
   },
   {
     blockId: "CGI-STD-DIVERSITY", name: "Diversiteit en inclusie", category: "Compliance", version: 1, active: true, owner: "HR / Recruitment",
@@ -600,8 +639,14 @@ const STANDARD_BLOCKS = [
   },
   {
     blockId: "CGI-STD-CONTACT", name: "Contactblok", category: "Proces en contact", version: 1, active: true, owner: "HR / Recruitment",
-    nl: "Heb je vragen over deze vacature of over de procedure? Neem dan contact op met de recruiter die bij deze vacature staat vermeld. Wij denken graag met je mee, ook als je nog niet zeker weet of de rol past.",
-    en: "Do you have questions about this vacancy or the procedure? Please contact the recruiter listed with this vacancy.",
+    nl: [
+      "Zin om kennis te maken? Solliciteer via de button — een cv is genoeg om te beginnen.",
+      "Twijfel je of je precies past? Reageer alsnog. Wij kijken graag naar wat je wél meebrengt, en we vertellen je eerlijk of er een match zit. Vragen vooraf mogen ook: neem contact op met de recruiter bij deze vacature.",
+    ].join("\n"),
+    en: [
+      "Curious? Apply via the button — a CV is enough to get started.",
+      "Not sure you tick every box? Apply anyway. We look at what you do bring, and we will tell you honestly whether there is a match.",
+    ].join("\n"),
   },
   {
     blockId: "CGI-STD-ACQUISITION", name: "Acquisitietekst", category: "Compliance", version: 1, active: true, owner: "HR / Recruitment",
@@ -649,7 +694,7 @@ const PRIORITY_DEFAULTS = [
 ];
 
 const PICKLISTS = {
-  practice: ["Data & AI", "Commerce & Supply Chain", "Managed Services", "Retail Consulting", "Consumer Services"],
+  clientSegment: ["Food retail", "Non-food retail", "E-commerce", "Fashion", "Wholesale", "FMCG"],
   location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
   language: ["Nederlands", "Engels", "Duits", "Frans"],
   educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],
@@ -672,25 +717,30 @@ const SETTINGS = {
    bepaalt de aanpak. Rechten blokkeren nooit de voortgang van een intake —
    ze bepalen alleen wie een blok wijzigt. Wissel rechtsboven van persoon om
    het andere perspectief te zien. */
+/* De hiring manager bouwt de hele case: de aanvraag, de rol, het profiel, de
+   vacaturetekst én de opdracht aan recruitment. Recruitment ontvangt die
+   overdracht en kan alles lezen; wil een recruiter iets aanvullen, dan kan dat
+   met één klik, maar het eigendom blijft bij de hiring manager. */
 const PERMISSIONS = {
   "vacancy.create": ["HM", "RECRUITER"],
+  "vacancy.editRequest": ["HM"],
   "vacancy.editRole": ["HM"],
   "vacancy.editProfile": ["HM"],
-  "vacancy.editText": ["HM", "RECRUITER"],
-  "vacancy.approveText": ["HM", "RECRUITER"],
-  "vacancy.lockText": ["HM", "RECRUITER"],
-  "vacancy.editRecruitment": ["RECRUITER"],
+  "vacancy.editText": ["HM"],
+  "vacancy.approveText": ["HM"],
+  "vacancy.lockText": ["HM"],
+  "vacancy.editRecruitment": ["HM"],
   "vacancy.setStatus": ["HM", "RECRUITER"],
-  "library.manage": ["RECRUITER"],
-  "settings.manage": ["RECRUITER"],
+  "library.manage": ["HM", "RECRUITER"],
+  "settings.manage": ["HM", "RECRUITER"],
 };
 
 const OWNER_OF = {
+  "vacancy.editRequest": "de hiring manager",
   "vacancy.editRole": "de hiring manager",
   "vacancy.editProfile": "de hiring manager",
-  "vacancy.editRecruitment": "recruitment",
-  "library.manage": "recruitment",
-  "settings.manage": "recruitment",
+  "vacancy.editText": "de hiring manager",
+  "vacancy.editRecruitment": "de hiring manager",
 };
 
 /* De vacaturetekst is gedeeld werk: de hiring manager kent de inhoud, de
@@ -793,7 +843,7 @@ DB.vacancies.push({
   internalId: "CGI-RCS-2026-014",
   publicTitle: "Senior Data & AI Consultant Retail",
   internalRole: "Consultant — Senior Consultant (Data & AI)",
-  businessUnit: BUSINESS_UNIT, practice: "Data & AI",
+  businessUnit: BUSINESS_UNIT, clientSegment: "Data & AI",
   hiringManagerId: "u-mirjam", recruiterId: "u-kimberley",
   status: "HANDOVER",
   createdAt: inDays(-21),
@@ -801,7 +851,8 @@ DB.vacancies.push({
   atsVacancyUrl: "https://ats.example.com/req/REQ-2026-1148",
   linkedInJobUrl: "https://www.linkedin.com/jobs/view/0000000000",
   need: {
-    hires: 2, seniority: "SENIOR",
+    hires: 2, seniority: "SENIOR", newOrReplace: "NEW", commitment: "SOLD",
+    clientOrProgramme: "Twee retailprogramma's: een food retailer (omnichannel) en een non-food retailer (datafundament).",
     desiredStartDate: inDays(75), latestStartDate: inDays(135),
     salaryMin: 5800, salaryMax: 7400, contractType: "FULL_TIME", hoursPerWeek: 40,
     location: "Amsterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
@@ -1050,11 +1101,12 @@ function blankVacancy(over) {
   const year = new Date().getFullYear();
   const v = {
     id: uid("v"), internalId: "CGI-RCS-" + year + "-" + String(DB.seq).padStart(3, "0"),
-    publicTitle: "", internalRole: "", businessUnit: BUSINESS_UNIT, practice: "",
+    publicTitle: "", internalRole: "", businessUnit: BUSINESS_UNIT, clientSegment: "",
     hiringManagerId: null, recruiterId: null,
     status: "CONCEPT", createdAt: new Date().toISOString(),
     atsVacancyId: "", atsVacancyUrl: "", linkedInJobUrl: "",
-    need: { hires: 1, seniority: "SENIOR", desiredStartDate: null, latestStartDate: null,
+    need: { hires: 1, seniority: "SENIOR", newOrReplace: "NEW", commitment: "PIPELINE",
+      clientOrProgramme: "", desiredStartDate: null, latestStartDate: null,
       salaryMin: null, salaryMax: null, contractType: "FULL_TIME", hoursPerWeek: 40,
       location: "", workModel: "HYBRID", onsiteDays: null, travelRequired: false, travelNotes: "",
       whyNeeded: "", impactIfUnfilled: "" },
@@ -1101,11 +1153,13 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
   id: "v-architect", internalId: "CGI-RCS-2026-021",
   publicTitle: "Lead Solution Architect Omnichannel Commerce",
   internalRole: "Solution Architect — Lead",
-  businessUnit: BUSINESS_UNIT, practice: "Commerce & Supply Chain",
+  businessUnit: BUSINESS_UNIT, clientSegment: "Commerce & Supply Chain",
   hiringManagerId: "u-jk", recruiterId: "u-natrah",
   status: "IN_INTAKE", createdAt: inDays(-11),
   need: {
-    hires: 1, seniority: "LEAD", desiredStartDate: inDays(28), latestStartDate: inDays(60),
+    hires: 1, seniority: "LEAD", newOrReplace: "NEW", commitment: "SOLD",
+    clientOrProgramme: "Verlengd omnichannel-programma bij een bestaande retailklant.",
+    desiredStartDate: inDays(28), latestStartDate: inDays(60),
     salaryMin: 7200, salaryMax: 9100, contractType: "FULL_TIME", hoursPerWeek: 40,
     location: "Rotterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
     travelNotes: "Klantlocaties in Rotterdam en Utrecht.",
@@ -1190,11 +1244,13 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
 DB.vacancies.push(Object.assign(blankVacancy(), {
   id: "v-managed", internalId: "CGI-RCS-2026-030",
   publicTitle: "Managed Services Engineer Retail Platforms",
-  businessUnit: BUSINESS_UNIT, practice: "Managed Services",
+  businessUnit: BUSINESS_UNIT, clientSegment: "Managed Services",
   hiringManagerId: "u-chris", recruiterId: null,
   status: "CONCEPT", createdAt: inDays(-3),
   need: Object.assign(blankVacancy().need, {
-    hires: 3, seniority: "MEDIOR", desiredStartDate: inDays(150),
+    hires: 3, seniority: "MEDIOR", newOrReplace: "NEW", commitment: "PIPELINE",
+    clientOrProgramme: "Verwachte uitbreiding van het managed-servicescontract.",
+    desiredStartDate: inDays(150),
     location: "Eindhoven", workModel: "HYBRID", onsiteDays: 2,
     whyNeeded: "Verwachte groei van het managed-servicescontract per volgend kwartaal.",
   }),
@@ -1250,7 +1306,7 @@ DB.vacancies[0].funnelTargets = backCalculateFunnel(2, DB.settings.conversions, 
    ingesloten weergave mag soms niet bij de opslag — dan werkt alles nog, maar
    waarschuwen we dat wijzigingen bij herladen verdwijnen. */
 
-const STORE_KEY = "cgi-retail-hiring-studio-v1";
+const STORE_KEY = "cgi-retail-hiring-studio-v2";
 
 const STORE = (function () {
   try {
@@ -1363,11 +1419,11 @@ function readiness(v) {
   const nlBlocks = v.textBlocks.filter((b) => b.lang === "NL" && b.include);
   const filled = nlBlocks.filter((b) => (b.content || "").trim());
   return [
-    { key: "owner", label: "Hiring manager en recruiter zijn bekend", ok: !!v.hiringManagerId && !!v.recruiterId, tab: "rol",
+    { key: "owner", label: "Hiring manager en recruiter zijn bekend", ok: !!v.hiringManagerId && !!v.recruiterId, tab: "aanvraag",
       detail: !v.hiringManagerId ? "Hiring manager ontbreekt" : !v.recruiterId ? "Nog geen recruiter toegewezen" : "" },
-    { key: "basics", label: "Standplaats, startdatum en aantal hires staan vast", ok: !!n.location && !!n.desiredStartDate && n.hires > 0, tab: "rol",
+    { key: "basics", label: "Standplaats, startdatum en aantal hires staan vast", ok: !!n.location && !!n.desiredStartDate && n.hires > 0, tab: "aanvraag",
       detail: !n.location ? "Standplaats ontbreekt" : !n.desiredStartDate ? "Startdatum ontbreekt" : "" },
-    { key: "why", label: "De onderbouwing van de vacature is ingevuld", ok: !!n.whyNeeded, tab: "rol", detail: "" },
+    { key: "why", label: "De onderbouwing van de vacature is ingevuld", ok: !!n.whyNeeded, tab: "aanvraag", detail: "" },
     { key: "expect", label: "Er is minimaal één functieverwachting", ok: v.expectations.length > 0, tab: "rol", detail: "" },
     { key: "attract", label: "Er staat iets over wat déze rol interessant maakt", ok: !!v.attractiveness.differentiator ||
       !!v.attractiveness.whatToBuild || !!v.attractiveness.technologies || !!v.attractiveness.clientEnvironment,
@@ -1378,10 +1434,10 @@ function readiness(v) {
       detail: p.languages.length ? "" : "Geen taalvereiste vastgelegd" },
     { key: "text", label: "De vacaturetekst is gevuld", ok: nlBlocks.length > 0 && filled.length === nlBlocks.length, tab: "tekst",
       detail: filled.length === nlBlocks.length ? "" : (nlBlocks.length - filled.length) + " blok(ken) nog leeg" },
-    { key: "strategy", label: "Recruitmentstrategie is gegenereerd", ok: !!v.strategy, tab: "strategie", detail: "" },
-    { key: "plan", label: "Planning en deadlines zijn ingevuld", ok: !!v.plan.publishDate && !!v.plan.firstShortlist, tab: "strategie",
+    { key: "strategy", label: "Recruitmentstrategie is gegenereerd", ok: !!v.strategy, tab: "plan", detail: "" },
+    { key: "plan", label: "Planning en deadlines zijn ingevuld", ok: !!v.plan.publishDate && !!v.plan.firstShortlist, tab: "plan",
       detail: !v.plan.publishDate ? "Publicatiedatum ontbreekt" : !v.plan.firstShortlist ? "Datum eerste shortlist ontbreekt" : "" },
-    { key: "review", label: "Reviewcriteria voor recruitment staan klaar", ok: v.scorecard.length > 0 || !!v.recruiterScript, tab: "strategie",
+    { key: "review", label: "Reviewcriteria voor recruitment staan klaar", ok: v.scorecard.length > 0 || !!v.recruiterScript, tab: "plan",
       detail: v.recruiterScript ? "" : "Genereer de gespreksleidraad" },
   ];
 }
@@ -1402,16 +1458,18 @@ function moduleProgress(v) {
   };
   const n = v.need, p = v.profile, a = v.attractiveness;
   return {
-    rol: pct([v.publicTitle, v.practice, v.hiringManagerId, n.location, n.desiredStartDate, n.hires,
-      n.whyNeeded, v.expectations.length, a.differentiator || a.whatToBuild || a.technologies]),
+    aanvraag: pct([v.publicTitle, v.hiringManagerId, n.seniority, n.hires, n.desiredStartDate, n.location,
+      n.whyNeeded, n.clientOrProgramme, v.priority.reason]),
+    rol: pct([v.expectations.length, (v.expectations[0] || {}).successCriteria,
+      a.differentiator, a.whatToBuild, a.technologies || a.clientEnvironment]),
     profiel: pct([p.languages.length, p.mustHaves.length, p.minYearsExperience || p.desiredSectors,
       p.onsitePresenceRequired || p.desiredRegion, p.desiredCurrentTitles]),
     tekst: pct([v.textBlocks.filter((b) => b.lang === "NL" && b.include && (b.content || "").trim()).length,
       v.textBlocks.filter((b) => b.lang === "NL" && b.status === "APPROVED").length,
       v.channelVariants.length]),
-    strategie: pct([v.strategy ? 1 : 0, v.plan.publishDate, v.plan.firstShortlist,
-      Object.keys(v.funnelTargets).length, v.recruiterScript ? 1 : 0, v.interviewStages.length]),
-    linkedin: v.linkedInStrategy ? 100 : (v.search.primaryTitles ? 40 : 0),
+    plan: pct([v.strategy ? 1 : 0, v.plan.publishDate, v.plan.firstShortlist,
+      Object.keys(v.funnelTargets).length, v.recruiterScript ? 1 : 0, v.interviewStages.length,
+      v.search.searchRegions, v.linkedInStrategy ? 1 : 0]),
   };
 }
 
@@ -1495,7 +1553,7 @@ function publicContext(v, lang) {
   };
   add("vacancy.publicTitle", "Publieke functietitel", v.publicTitle);
   add("need.businessUnit", "Businessunit", v.businessUnit);
-  add("need.practice", "Expertisegebied", v.practice);
+  add("need.clientSegment", "Klantsegment", v.clientSegment);
   add("need.seniority", "Functieniveau", n.seniority ? L.seniority[n.seniority] : "");
   add("need.hires", "Aantal hires", n.hires);
   add("need.location", "Standplaats", n.location);
@@ -1578,7 +1636,7 @@ const STATUS_ORDER = { HANDOVER: 0, LIVE: 1, IN_INTAKE: 2, CONCEPT: 3, CLOSED: 4
 function vacancyRows() {
   const rows = DB.vacancies.map((v) => ({
     id: v.id, internalId: v.internalId, publicTitle: v.publicTitle, businessUnit: v.businessUnit,
-    status: v.status, priority: v.priority.level, hires: v.need.hires, practice: v.practice,
+    status: v.status, priority: v.priority.level, hires: v.need.hires, clientSegment: v.clientSegment,
     desiredStartDate: v.need.desiredStartDate,
     recruiter: userName(v.recruiterId), recruiterId: v.recruiterId,
     hiringManager: userName(v.hiringManagerId), hiringManagerId: v.hiringManagerId,
@@ -1603,15 +1661,37 @@ function vacancyRows() {
    prompt naar de provider.
    ===================================================================== */
 
+/* Toon: enthousiast maar niet schreeuwend. Je-vorm, actief, concreet.
+   Opmaak in de tekst: **vet** voor een aanloop, "- " voor een opsomming.
+   De weergave en de documenten renderen dat als echte kopjes en lijstjes. */
+
 const T = {
-  NL: { intro: "Wij zoeken", art: "een", at: "bij CGI Retail & Consumer Services", inRole: "In deze rol", bring: "Wat je meeneemt", nice: "Daarnaast zien we graag", offer: "Wat deze rol je biedt", apply: "Solliciteren" },
-  EN: { intro: "We are looking for", art: "a", at: "at CGI Retail & Consumer Services", inRole: "In this role", bring: "What you bring", nice: "In addition, we would like to see", offer: "What this role offers you", apply: "Applying" },
+  NL: {
+    at: "bij CGI Retail & Consumer Services",
+    role: "Wat ga je doen?",
+    impact: "Waar je het verschil maakt",
+    bring: "Dit breng je mee",
+    nice: "Mooi als je dit ook hebt",
+    offer: "Wat deze rol jou biedt",
+    good: "Goed om te weten",
+  },
+  EN: {
+    at: "at CGI Retail & Consumer Services",
+    role: "What will you do?",
+    impact: "Where you make the difference",
+    bring: "What you bring",
+    nice: "Nice to have as well",
+    offer: "What this role offers you",
+    good: "Good to know",
+  },
 };
 
-function bullets(items) { return items.map((i) => "- " + i).join("\n"); }
+function bullets(items) { return items.filter(Boolean).map((i) => "- " + i).join("\n"); }
+function lead(label, text) { return "**" + label + ":** " + clause(text); }
 
 function generateBlock(key, ctx, lang) {
   const t = T[lang];
+  const nl = lang === "NL";
   const get = (id) => { const f = ctx.fields.find((x) => x.id === id); return f ? f.value : ""; };
   const used = [];
   const warnings = [];
@@ -1619,155 +1699,184 @@ function generateBlock(key, ctx, lang) {
 
   const location = pick("need.location");
   const workModel = pick("need.workModel");
-  const unit = pick("need.practice") || pick("need.businessUnit") || "Retail & Consumer Services";
   const seniority = pick("need.seniority");
   const attr = (id) => { const a = ctx.attractiveness.find((x) => x.id === id); return a ? a.value : ""; };
-
   const done = (content) => ({ key, content, sourceFieldIds: used, warnings });
 
   switch (key) {
     case "PITCH": {
       const diff = attr("attractiveness.differentiator");
       if (diff) used.push("attractiveness.differentiator");
+      const build = attr("attractiveness.whatToBuild");
+      if (build) used.push("attractiveness.whatToBuild");
       const first = ctx.expectations[0];
       if (first) used.push(first.id);
-      if (!location) warnings.push("Standplaats ontbreekt in de intake.");
-      if (!first) warnings.push("Er zijn geen publieke functieverwachtingen ingevuld; de pitch blijft daardoor algemeen.");
-      const parts = [
-        t.intro + " " + t.art + " " + ctx.title + (seniority ? " (" + seniority + ")" : "") + " " + t.at + (location ? " in " + location : "") + ".",
-        first ? (lang === "NL"
-          ? sentence("Je werkt aan " + clause(first.outcome || first.title) + (first.stakeholder ? " voor " + clause(first.stakeholder) : ""))
-          : sentence("You will work on " + clause(first.outcome || first.title) + (first.stakeholder ? " for " + clause(first.stakeholder) : ""))) : "",
+      if (!location) warnings.push("Standplaats ontbreekt; de pitch noemt daarom geen plaats.");
+      if (!first && !diff && !build) warnings.push("Nog geen functieverwachting of onderscheidend punt ingevuld; de pitch blijft daardoor algemeen.");
+
+      const doel = first ? clause(lowerFirst(first.outcome || first.title)) : "";
+      const voor = first && first.stakeholder && !/klant|retailer|directie/i.test(doel)
+        ? (nl ? " voor " : " for ") + clause(first.stakeholder) : "";
+      const opener = doel
+        ? (nl ? "Wil jij " + doel + voor + "?" : "Do you want to " + doel + voor + "?")
+        : (nl ? "Wil jij werken aan de retailvraagstukken waar je 's avonds nog over doorpraat?"
+              : "Do you want to work on retail questions that stay with you after hours?");
+
+      const line2 = nl
+        ? "Wij zoeken een " + ctx.title + (seniority ? " op " + String(seniority).toLowerCase() + "niveau" : "") + " " + t.at
+          + (location ? ", met " + location + " als standplaats" : "") + "."
+        : "We are looking for a " + ctx.title + " " + t.at + (location ? ", based in " + location : "") + ".";
+
+      return done([
+        opener,
+        line2,
+        build ? sentence(build) : "",
         diff ? sentence(diff) : "",
-        workModel ? (lang === "NL"
-          ? "Werkmodel: " + workModel + (get("need.onsiteDays") ? ", gemiddeld " + get("need.onsiteDays") + " dagen per week op locatie" : "") + "."
-          : "Working model: " + workModel + (get("need.onsiteDays") ? ", on average " + get("need.onsiteDays") + " days a week on site" : "") + ".") : "",
-      ].filter(Boolean);
-      return done(parts.join("\n\n"));
+        workModel ? (nl
+          ? "Werkmodel: " + String(workModel).toLowerCase() + (get("need.onsiteDays") ? ", gemiddeld " + get("need.onsiteDays") + " dagen per week op locatie" : "") + "."
+          : "Working model: " + String(workModel).toLowerCase() + (get("need.onsiteDays") ? ", on average " + get("need.onsiteDays") + " days a week on site" : "") + ".") : "",
+      ].filter(Boolean).join("\n\n"));
     }
 
     case "YOUR_ROLE_IN_OUR_TEAM": {
       if (!ctx.expectations.length) {
-        warnings.push("Geen publieke functieverwachtingen beschikbaar; dit blok kan niet inhoudelijk worden gevuld.");
-        return done(lang === "NL"
-          ? "(Nog niet te genereren: vul eerst minimaal één publieke functieverwachting in.)"
-          : "(Cannot be generated yet: add at least one public role expectation first.)");
+        warnings.push("Geen publieke functieverwachtingen ingevuld; dit blok kan nog niet gevuld worden.");
+        return done("");
       }
       ctx.expectations.forEach((e) => used.push(e.id));
-      const e0 = ctx.expectations[0];
-      const intro = lang === "NL"
-        ? "Als " + ctx.title + " binnen " + unit + " ben je verantwoordelijk voor " + clause(e0.outcome || e0.title) + "."
-        : "As " + ctx.title + " within " + unit + " you are responsible for " + clause(e0.outcome || e0.title) + ".";
-      const lines = ctx.expectations.map((x) => [
-        x.title,
-        x.activities ? (lang === "NL" ? "je " : "you ") + clause(x.activities) : "",
-        x.stakeholder ? (lang === "NL" ? "voor " : "for ") + clause(x.stakeholder) : "",
-        x.timeframe ? "(" + x.timeframe + ")" : "",
-      ].filter(Boolean).join(" — "));
+      const items = ctx.expectations.map((x) => {
+        const body = [x.activities ? (nl ? "je " : "you ") + clause(x.activities) : "",
+          x.stakeholder ? (nl ? "voor " : "for ") + clause(x.stakeholder) : "",
+          x.timeframe ? "(" + x.timeframe + ")" : ""].filter(Boolean).join(" ");
+        return "**" + x.title + "**" + (body ? " — " + body : "");
+      });
       const level = (ctx.expectations.find((x) => x.responsibilityLevel) || {}).responsibilityLevel;
-      return done([intro, t.inRole + ":", bullets(lines),
-        level ? (lang === "NL" ? "Verantwoordelijkheidsniveau: " : "Level of responsibility: ") + clause(level) + "." : ""].filter(Boolean).join("\n\n"));
+      return done([
+        t.role,
+        bullets(items),
+        level ? (nl ? "Je verantwoordelijkheid: " : "Your level of responsibility: ") + sentence(level) : "",
+      ].filter(Boolean).join("\n\n"));
     }
 
     case "HOW_YOU_STRENGTHEN_TEAM": {
       ctx.expectations.forEach((e) => used.push(e.id));
       const items = ctx.expectations.filter((e) => e.successCriteria || e.outcome)
-        .map((e) => sentence(e.title + ": " + clause(e.successCriteria || e.outcome)));
+        .map((e) => lead(e.title, e.successCriteria || e.outcome));
       if (!items.length) {
-        warnings.push("Geen succescriteria ingevuld bij de functieverwachtingen; dit blok is daardoor beperkt.");
-        return done(lang === "NL"
-          ? "(Nog niet te genereren: vul succescriteria in bij de functieverwachtingen.)"
-          : "(Cannot be generated yet: add success criteria to the role expectations.)");
+        warnings.push("Vul succescriteria in bij de functieverwachtingen; dan kan dit blok concreet worden.");
+        return done("");
       }
-      return done([lang === "NL" ? "Jij versterkt ons team doordat je concreet resultaat neerzet:" : "You strengthen our team by delivering concrete results:", bullets(items)].join("\n\n"));
+      return done([t.impact,
+        nl ? "Na een jaar kijken we hiernaar terug:" : "A year from now, this is what we look back on:",
+        bullets(items)].join("\n\n"));
     }
 
     case "WHAT_YOU_BRING": {
       const items = [];
       const years = get("profile.minYearsExperience");
-      if (years) { used.push("profile.minYearsExperience"); items.push(lang === "NL" ? "Minimaal " + years + " jaar relevante werkervaring." : "At least " + years + " years of relevant work experience."); }
+      if (years) {
+        used.push("profile.minYearsExperience");
+        items.push(lead(nl ? "Ervaring" : "Experience", (nl ? "minimaal " + years + " jaar in vergelijkbaar werk" : "at least " + years + " years in comparable work")));
+      }
+      const retail = get("profile.retailExperience");
+      if (retail) { used.push("profile.retailExperience"); items.push(lead(nl ? "Retail" : "Retail", retail)); }
+      if (get("profile.consultancyExperience") === "ja") {
+        used.push("profile.consultancyExperience");
+        items.push(lead(nl ? "Advieskracht" : "Advisory", nl ? "je hebt eerder in een advies- of consultancyrol gewerkt" : "you have worked in an advisory or consultancy role"));
+      }
       const eduLevel = get("profile.educationLevel"), eduField = get("profile.educationField");
       if (eduLevel || eduField) {
         if (eduLevel) used.push("profile.educationLevel");
         if (eduField) used.push("profile.educationField");
         const alt = get("profile.equivalentExperience") === "ja";
-        items.push(lang === "NL"
-          ? "Een afgeronde opleiding" + (eduLevel ? " op " + clause(eduLevel) + "-niveau" : "") + (eduField ? ", bij voorkeur in de richting " + clause(eduField) : "") + (alt ? ", of vergelijkbare ervaring" : "") + "."
-          : "A completed degree" + (eduLevel ? " at " + clause(eduLevel) + " level" : "") + (eduField ? ", preferably in " + clause(eduField) : "") + (alt ? ", or comparable experience" : "") + ".");
+        items.push(lead(nl ? "Opleiding" : "Education",
+          (eduLevel ? (nl ? "afgerond op " + clause(eduLevel) + "-niveau" : "completed at " + clause(eduLevel) + " level") : "")
+          + (eduField ? (nl ? ", bij voorkeur richting " : ", preferably in ") + clause(eduField) : "")
+          + (alt ? (nl ? " — vergelijkbare ervaring is net zo goed" : " — comparable experience counts too") : "")));
       }
-      const retail = get("profile.retailExperience");
-      if (retail) { used.push("profile.retailExperience"); items.push(sentence((lang === "NL" ? "Ervaring in retail: " : "Retail experience: ") + clause(retail))); }
-      if (get("profile.consultancyExperience") === "ja") {
-        used.push("profile.consultancyExperience");
-        items.push(lang === "NL" ? "Ervaring in een consultancy- of adviesrol." : "Experience in a consultancy or advisory role.");
-      }
-      ctx.languages.filter((l) => l.importance === "MUST_HAVE").forEach((l) => {
-        used.push(l.id);
-        const why = l.reason ? clause(lowerFirst(l.reason))
-          : (l.neededFor ? (lang === "NL" ? "je dit nodig hebt voor " : "you need this for ") + clause(lowerFirst(l.neededFor)) : "");
-        items.push(sentence(l.language + (lang === "NL" ? " (" : " (") + l.levels + ")" +
-          (why ? (lang === "NL" ? ", omdat " : ", because ") + why : "")));
-      });
+      ctx.mustHaves.forEach((m) => { used.push(m.id); items.push(clause(m.description)); });
       ctx.certificates.filter((c) => c.importance === "MUST_HAVE").forEach((c) => {
         used.push(c.id);
-        items.push(sentence(c.name + (c.alternatives ? " (" + (lang === "NL" ? "of vergelijkbaar" : "or comparable") + ": " + clause(c.alternatives) + ")" : "")));
+        items.push(lead(nl ? "Certificering" : "Certification", c.name + (c.alternatives ? (nl ? " (of vergelijkbaar: " : " (or comparable: ") + clause(c.alternatives) + ")" : "")));
       });
-      ctx.mustHaves.forEach((m) => { used.push(m.id); items.push(sentence(m.description)); });
-      if (get("profile.workRight") === "ja") {
-        used.push("profile.workRight");
-        items.push(lang === "NL" ? "Je mag op de startdatum zelfstandig in Nederland werken." : "You are permitted to work in the Netherlands independently on the start date.");
-      }
       if (!items.length) {
-        warnings.push("Geen publieke must-haves of vereisten ingevuld.");
-        return done(lang === "NL" ? "(Nog niet te genereren: vul must-haves in op het tabblad Kandidaatprofiel.)" : "(Cannot be generated yet: add must-haves in the Candidate profile tab.)");
+        warnings.push("Nog geen must-haves of ervaringseisen ingevuld op stap 3.");
+        return done("");
       }
-      return done([t.bring + ":", bullets(items)].join("\n\n"));
+      return done([t.bring, bullets(items),
+        nl ? "Herken je je hierin voor het grootste deel? Dan horen we graag van je."
+           : "Recognise most of this? Then we would like to hear from you."].join("\n\n"));
     }
 
     case "NICE_TO_HAVE": {
       const items = [];
-      ctx.preferences.forEach((p) => { used.push(p.id); items.push(p.description); });
+      ctx.preferences.forEach((p) => { used.push(p.id); items.push(clause(p.description)); });
       ctx.certificates.filter((c) => c.importance !== "MUST_HAVE").forEach((c) => { used.push(c.id); items.push(c.name); });
       ctx.languages.filter((l) => l.importance !== "MUST_HAVE").forEach((l) => { used.push(l.id); items.push(l.language + " (" + l.levels + ")"); });
       if (!items.length) { warnings.push("Geen publieke voorkeuren ingevuld; dit blok kan uit."); return done(""); }
-      return done([t.nice + ":", bullets(items),
-        lang === "NL" ? "Dit zijn voorkeuren, geen harde eisen." : "These are preferences, not hard requirements."].join("\n\n"));
+      return done([t.nice, bullets(items),
+        nl ? "Dit zijn voorkeuren. Ze maken je verhaal sterker, maar ze zijn geen eis."
+           : "These are preferences, not requirements."].join("\n\n"));
+    }
+
+    case "CONDITIONAL_NOTICE": {
+      const items = [];
+      const langMust = ctx.languages.filter((l) => l.importance === "MUST_HAVE");
+      langMust.forEach((l) => {
+        used.push(l.id);
+        const why = l.reason ? clause(lowerFirst(l.reason)) : (l.neededFor ? (nl ? "je dit nodig hebt voor " : "you need it for ") + clause(lowerFirst(l.neededFor)) : "");
+        items.push(lead(l.language, (l.levels ? l.levels : (nl ? "professioneel niveau" : "professional level")) + (why ? (nl ? ", omdat " : ", because ") + why : "")));
+      });
+      const sponsor = get("profile.sponsorship") === "ja";
+      const right = get("profile.workRight") === "ja";
+      if (right || !sponsor) {
+        used.push("profile.workRight");
+        used.push("profile.sponsorship");
+        items.push(lead(nl ? "Werken in Nederland" : "Right to work",
+          sponsor ? (nl ? "voor deze vacature is visumsponsoring mogelijk; we bespreken dit vroeg in het proces"
+                        : "visa sponsorship is possible for this role; we discuss this early in the process")
+                  : (nl ? "je mag op de startdatum zelfstandig in Nederland werken. Voor deze vacature is geen visumsponsoring beschikbaar — bij andere CGI-vacatures kan dat anders zijn"
+                        : "you are permitted to work in the Netherlands independently on the start date. No visa sponsorship is available for this role")));
+      }
+      if (!items.length) { warnings.push("Geen harde taaleis en sponsoring beschikbaar; dit blok is niet nodig."); return done(""); }
+      items.push(nl ? "Een deel van het gesprek voeren we in de taal die je in het werk gebruikt. Geen test, gewoon een vakgesprek."
+                    : "Part of the conversation is held in the language you will use at work. Not a test, just a professional conversation.");
+      return done([t.good, bullets(items)].join("\n\n"));
     }
 
     case "WHAT_WE_OFFER_IN_THIS_ROLE": {
       if (!ctx.attractiveness.length) {
-        warnings.push("Functiespecifieke aantrekkelijkheid is niet ingevuld; er is geen inhoud om dit blok te vullen.");
-        return done(lang === "NL" ? "(Nog niet te genereren: vul functiespecifieke aantrekkelijkheid in.)" : "(Cannot be generated yet: fill in role-specific attractiveness.)");
+        warnings.push("Vul op stap 2 in wat deze rol interessant maakt; dan wordt dit blok specifiek.");
+        return done("");
       }
       ctx.attractiveness.forEach((a) => used.push(a.id));
-      return done([t.offer + ":", bullets(ctx.attractiveness.map((a) => sentence(a.label + ": " + clause(a.value)))),
-        lang === "NL" ? "De volledige arbeidsvoorwaarden staan verder in deze vacature." : "Full terms of employment are listed further down in this vacancy."].join("\n\n"));
+      return done([t.offer, bullets(ctx.attractiveness.map((a) => lead(a.label, a.value))),
+        nl ? "De volledige arbeidsvoorwaarden staan verder in deze vacature."
+           : "Full terms of employment are listed further down."].join("\n\n"));
     }
 
     case "WHERE_YOU_LAND": {
       const env = attr("attractiveness.clientEnvironment");
       if (env) used.push("attractiveness.clientEnvironment");
       used.push("need.businessUnit");
-      if (get("need.practice")) used.push("need.practice");
       const availability = get("profile.availability");
-      if (!env) warnings.push("Klantomgeving is niet ingevuld; het standaard teamblok wordt aangevuld met alleen businessunit en standplaats.");
-      return done([
-        lang === "NL"
-          ? "Je komt terecht binnen " + unit + (location ? " met standplaats " + location : "") + "."
-          : "You will join " + unit + (location ? ", based in " + location : "") + ".",
-        env ? sentence(env) : "",
-        availability ? sentence(availability) : "",
-      ].filter(Boolean).join("\n\n"));
+      const parts = [];
+      if (env) parts.push(nl ? "**Jouw klantomgeving:** " + clause(env) + "." : "**Your client environment:** " + clause(env) + ".");
+      if (location) parts.push(nl ? "**Standplaats:** " + location + (availability ? ". " + sentence(availability) : ".")
+                                  : "**Location:** " + location + (availability ? ". " + sentence(availability) : "."));
+      if (!env) warnings.push("Klantomgeving is niet ingevuld; dit blok bevat alleen de vaste teamtekst en de standplaats.");
+      return done(parts.join("\n\n"));
     }
 
     case "AI_FUTUREPROOF": {
       const tech = attr("attractiveness.technologies");
-      if (!tech) { warnings.push("Geen technologieën of methoden ingevuld; blok kan uit."); return done(""); }
+      if (!tech) { warnings.push("Geen technologieën of methoden ingevuld; dit blok kan uit."); return done(""); }
       used.push("attractiveness.technologies");
       const growth = attr("attractiveness.professionalGrowth");
       if (growth) used.push("attractiveness.professionalGrowth");
       return done([
-        sentence((lang === "NL" ? "In deze rol werk je met " : "In this role you work with ") + clause(tech)),
+        nl ? "**Waarmee je werkt**" : "**What you work with**",
+        sentence((nl ? "In deze rol werk je met " : "In this role you work with ") + clause(tech)),
         growth ? sentence(growth) : "",
       ].filter(Boolean).join("\n\n"));
     }
@@ -1778,19 +1887,17 @@ function generateBlock(key, ctx, lang) {
       if (rec) used.push("publication.recruiter");
       if (hm) used.push("publication.hiringManager");
       if (close) used.push("publication.closingDate");
-      if (!rec && !hm) warnings.push("Er is geen contactpersoon gemarkeerd als publiek; het contactblok blijft algemeen.");
-      return done([
-        lang === "NL"
-          ? t.apply + " kan via de sollicitatiebutton" + (docs ? ". Stuur in ieder geval mee: " + docs : "") + "."
-          : t.apply + " is possible via the application button" + (docs ? ". Please include: " + docs : "") + ".",
-        close ? (lang === "NL" ? "Reageren kan tot en met " + close + "." : "You can apply up to and including " + close + ".") : "",
-        rec ? (lang === "NL" ? "Vragen over deze vacature? Neem contact op met " + rec + "." : "Questions about this vacancy? Please contact " + rec + ".") : "",
-        hm ? (lang === "NL" ? "Inhoudelijke vragen over de rol kun je stellen aan " + hm + "." : "For questions about the content of the role, contact " + hm + ".") : "",
-      ].filter(Boolean).join("\n\n"));
+      const items = [];
+      if (docs) items.push(lead(nl ? "Stuur mee" : "Please include", docs));
+      if (close) items.push(lead(nl ? "Reageren kan tot" : "Apply before", close));
+      if (rec) items.push(lead(nl ? "Vragen over het proces" : "Questions about the process", rec));
+      if (hm) items.push(lead(nl ? "Vragen over de rol" : "Questions about the role", hm));
+      if (!rec && !hm) warnings.push("Geen contactpersoon gemarkeerd als publiek; het contactblok blijft algemeen.");
+      return done(items.length ? bullets(items) : "");
     }
 
     default:
-      warnings.push("Blok " + key + " wordt niet door AI gegenereerd (beheerd standaardtekstblok).");
+      warnings.push("Blok " + key + " is een vaste tekst en wordt niet door AI geschreven.");
       return done("");
   }
 }
@@ -1913,7 +2020,7 @@ function generateStrategy(v) {
 
   const card = {
     roleCore: e0 ? v.publicTitle + ": " + clause(e0.outcome || e0.title) + (e0.stakeholder ? " voor " + clause(e0.stakeholder) : "") + "."
-      : v.publicTitle + " binnen " + (v.practice || v.businessUnit) + ".",
+      : v.publicTitle + " binnen " + (v.clientSegment || v.businessUnit) + ".",
     idealCandidate: [
       primary.length ? "Nu actief als " + primary.slice(0, 3).join(" / ") : "",
       p.minYearsExperience ? p.minYearsExperience + "+ jaar relevante ervaring" : "",
@@ -2249,7 +2356,7 @@ const BASE_SUGGESTIONS = {
 const SENIORITY_YEARS = { JUNIOR: 1, MEDIOR: 3, SENIOR: 6, LEAD: 8, PRINCIPAL: 10, MANAGER: 8 };
 
 function roleText(v) {
-  return [v.publicTitle, v.internalRole, v.practice, v.need.whyNeeded,
+  return [v.publicTitle, v.internalRole, v.clientSegment, v.need.whyNeeded,
     v.profile.desiredCurrentTitles, v.profile.alternativeTitles].filter(Boolean).join(" ");
 }
 
@@ -2783,33 +2890,34 @@ const NAV = [
   { href: "#/beheer", label: "Beheer" },
 ];
 
-/* Vaste, complete route van intake naar overdracht. De nummering is de
-   bedoelde volgorde; je mag altijd vooruit- en terugspringen. */
+/* De route bouwt de case op in de volgorde waarin je hem ook zou uitleggen:
+   waarom deze vacature bestaat, wat de rol is, wie je zoekt, hoe de tekst
+   luidt, wat recruitment moet doen, en dan de overdracht. */
 const TABS = [
-  { id: "rol", label: "1. Rol & kaders", short: "Rol & kaders", pk: "rol",
-    goal: "Wat is de rol, binnen welke kaders, en waarom is hij nodig?" },
-  { id: "profiel", label: "2. Kandidaatprofiel", short: "Kandidaatprofiel", pk: "profiel",
-    goal: "Wie zoeken we precies, en waar let recruitment op?" },
-  { id: "tekst", label: "3. Vacaturetekst", short: "Vacaturetekst", pk: "tekst",
-    goal: "De publieke tekst, opgebouwd uit stap 1 en 2." },
-  { id: "strategie", label: "4. Recruitmentplan", short: "Recruitmentplan", pk: "strategie",
-    goal: "Aanpak, waar we wel en niet zoeken, planning en reviewcriteria." },
-  { id: "linkedin", label: "5. LinkedIn-sourcing", short: "LinkedIn-sourcing", pk: "linkedin",
-    goal: "Zoekopdrachten en outreach voor LinkedIn Recruiter." },
-  { id: "documenten", label: "6. Documenten", short: "Documenten",
-    goal: "De drie uitvoerdocumenten voor de overdracht." },
+  { id: "aanvraag", label: "De aanvraag", short: "Aanvraag", pk: "aanvraag",
+    goal: "Waarom bestaat deze vacature, voor welke klant, en binnen welke kaders?" },
+  { id: "rol", label: "De rol", short: "Rol", pk: "rol",
+    goal: "Wat gaat iemand doen, en wat maakt juist deze rol aantrekkelijk?" },
+  { id: "profiel", label: "Het profiel", short: "Profiel", pk: "profiel",
+    goal: "Wie zoeken we, en waar moet recruitment op letten?" },
+  { id: "tekst", label: "De vacaturetekst", short: "Vacaturetekst", pk: "tekst",
+    goal: "De publieke tekst, opgebouwd uit de eerste drie stappen." },
+  { id: "plan", label: "De opdracht aan recruitment", short: "Opdracht", pk: "plan",
+    goal: "Wat recruitment gaat doen: kanalen, zoekgebied, planning en reviewcriteria." },
+  { id: "overdracht", label: "De overdracht", short: "Overdracht",
+    goal: "De drie documenten waarmee recruitment aan de slag kan." },
 ];
 
-let route = { page: "vacatures", id: null, tab: "rol", lang: "NL", block: null, doc: null, filters: {} };
+let route = { page: "vacatures", id: null, tab: "aanvraag", lang: "NL", block: null, doc: null, filters: {} };
 
 function parseHash() {
   const raw = (location.hash || "#/vacatures").replace(/^#\/?/, "");
   const [pathPart, queryPart] = raw.split("?");
   const seg = pathPart.split("/").filter(Boolean);
   const qs = new URLSearchParams(queryPart || "");
-  const r = { page: seg[0] || "vacatures", id: null, tab: "rol",
+  const r = { page: seg[0] || "vacatures", id: null, tab: "aanvraag",
     lang: qs.get("lang") === "EN" ? "EN" : "NL", block: qs.get("block"), doc: qs.get("doc"), filters: {} };
-  if (r.page === "vacature") { r.id = seg[1] || null; r.tab = seg[2] || "rol"; }
+  if (r.page === "vacature") { r.id = seg[1] || null; r.tab = seg[2] || "aanvraag"; }
   ["status", "priority", "recruiter", "q"].forEach((k) => { const val = qs.get(k); if (val) r.filters[k] = val; });
   return r;
 }
@@ -2845,15 +2953,23 @@ function card(title, bodyHtml, headExtra, cls) {
     '<div class="card-body">' + bodyHtml + "</div></section>";
 }
 
+/* Zo rustig als het kan: een rood sterretje bij wat echt nodig is en een klein
+   "intern" bij wat nooit in de vacaturetekst komt. Publiek is de normale
+   situatie en krijgt dus geen label. */
 function field(label, controlHtml, opts) {
   opts = opts || {};
   const meta = [];
-  if (opts.required === true) meta.push('<span class="chip plain" title="Verplicht veld">verplicht</span>');
-  if (opts.required === false) meta.push('<span class="xs faint">optioneel</span>');
-  if (opts.visibility) meta.push(chip(opts.visibility === "PUBLIC" ? "Publiek" : "Intern", opts.visibility === "PUBLIC" ? "accent" : ""));
-  if (opts.importance) meta.push(chip(L.importance[opts.importance], opts.importance === "MUST_HAVE" ? "crit" : opts.importance === "PREFERENCE" ? "warn" : "accent"));
+  if (opts.required === true) meta.push('<span class="req" title="Nodig om verder te kunnen">*</span>');
+  if (opts.visibility === "INTERNAL") meta.push('<span class="intern" title="Komt nooit in de publieke vacaturetekst">intern</span>');
+  if (opts.importance) meta.push(chip(L.importance[opts.importance], opts.importance === "MUST_HAVE" ? "crit" : opts.importance === "PREFERENCE" ? "warn" : ""));
   return '<div class="field"><div class="field-head"><label>' + esc(label) + "</label>" + meta.join("") + "</div>" +
     controlHtml + (opts.hint ? '<p class="xs faint">' + esc(opts.hint) + "</p>" : "") + "</div>";
+}
+
+/* Een sectiekop met de reden erbij: waarom vragen we dit hier? */
+function section(title, why, bodyHtml, extra) {
+  return '<section class="section"><div class="head"><div><h2>' + esc(title) + "</h2>" +
+    (why ? '<p class="why">' + esc(why) + "</p>" : "") + "</div>" + (extra || "") + "</div>" + bodyHtml + "</section>";
 }
 
 function inp(bind, value, opts) {
@@ -2922,6 +3038,45 @@ function suggestBlock(v, cfg) {
   "</div>";
 }
 
+/* ---------- opmaak in de vacaturetekst ----------
+   De generator levert platte tekst met een simpele opmaaktaal: een regel die
+   met "- " begint is een opsommingsregel, **vet** is vet, en een losse regel
+   boven een opsomming is een tussenkop. Dat renderen we hier als echte
+   HTML-koppen en lijstjes — en bij export gaat dezelfde platte tekst mee. */
+
+function inlineRich(t) {
+  return esc(t).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderRich(text, headingTag) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  const h = headingTag || "h3";
+  const out = [];
+  raw.split(/\n{2,}/).forEach((para) => {
+    const lines = para.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    let i = 0;
+    /* Een enkele korte regel vóór een opsomming is een tussenkop. */
+    if (lines.length > 1 && !/^- /.test(lines[0]) && /^- /.test(lines[1]) && lines[0].length < 90) {
+      out.push("<" + h + ">" + inlineRich(lines[0].replace(/:$/, "")) + "</" + h + ">");
+      i = 1;
+    }
+    const rest = lines.slice(i);
+    let buf = [];
+    const flushText = () => { if (buf.length) { out.push("<p>" + inlineRich(buf.join(" ")) + "</p>"); buf = []; } };
+    let list = [];
+    const flushList = () => { if (list.length) { out.push("<ul>" + list.map((x) => "<li>" + inlineRich(x) + "</li>").join("") + "</ul>"); list = []; } };
+    rest.forEach((line) => {
+      if (/^- /.test(line)) { flushText(); list.push(line.slice(2)); }
+      else { flushList(); buf.push(line); }
+    });
+    flushList();
+    flushText();
+  });
+  return out.join("");
+}
+
 function note(html, tone) { return '<div class="note ' + (tone || "") + '">' + html + "</div>"; }
 function empty(title, desc) { return '<div class="empty"><p><b>' + esc(title) + "</b></p>" + (desc ? '<p class="small muted">' + esc(desc) + "</p>" : "") + "</div>"; }
 function bar(pct) { return '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>'; }
@@ -2951,25 +3106,22 @@ function renderShell() {
 /* ---------- introductie ---------- */
 
 function demoNotice() {
-  return '<section class="card" style="border-color:var(--accent-line)">' +
-    '<div class="card-head"><h2>Klikbare demo</h2>' +
-    '<div class="row">' + chip("Mock-AI", "warn") + chip("Geen server", "") + "</div></div>" +
+  return '<section class="card">' +
+    '<div class="card-head"><h2>Hoe deze tool werkt</h2>' +
+    '<div class="row">' + chip("Klikbare demo", "info") + chip("Mock-AI", "warn") + "</div></div>" +
     '<div class="card-body">' +
-    '<p class="small muted">De tool doet drie dingen: een scherp gewenst profiel vastleggen, daaruit een vacaturetekst genereren, ' +
-    "en recruitment een overdracht geven met planning en reviewcriteria. De voorbeeldvacature is volledig ingevuld; " +
-    "wijzigingen leven in je browsergeheugen en verdwijnen als je de pagina herlaadt.</p>" +
+    '<p>Jij bouwt de case, in zes stappen die op elkaar voortbouwen. Recruitment krijgt aan het eind een overdracht ' +
+    "met een complete vacaturetekst, een profielprofiel en een plan met planning en reviewcriteria — en hoeft niets opnieuw uit te vragen.</p>" +
     '<div class="grid g2">' +
-    '<div class="subcard tint"><p class="eyebrow">Probeer dit</p><ol class="stack" style="gap:5px;padding-left:18px;margin:8px 0 0">' +
-    ['Open <b>Senior Data &amp; AI Consultant Retail</b> → <b>Vacaturetekst</b> en klik <b>Alle AI-blokken genereren</b>. Rechts zie je welke bronvelden zijn gebruikt.',
-     "Pas één blok aan, vergrendel het, en genereer opnieuw: het vergrendelde blok blijft staan.",
-     "Ga naar <b>Recruitmentplan</b>, genereer de strategie en de gespreksleidraad, en laat de planning voorstellen.",
-     "Ga naar <b>Documenten</b> en print of kopieer de drie uitvoerdocumenten.",
-     "Wijzig iets bij <b>Functiespecifieke aantrekkelijkheid</b>: gekoppelde tekstblokken gaan op “opnieuw controleren”."]
-      .map((x) => "<li>" + x + "</li>").join("") + "</ol></div>" +
-    '<div class="subcard tint"><p class="eyebrow">Twee harde grenzen</p>' +
-    '<div class="stack stack-10" style="margin-top:8px">' +
-    '<p class="small">Interne informatie komt <b>nooit</b> in publieke output. Salarisrange, interne motivatie en interne rolnaam zitten niet in de context die de tekstgeneratie krijgt. Zet bij Publicatie-instellingen “Salaris opnemen” aan en genereer opnieuw om te zien dat het alleen dán meekomt.</p>' +
-    '<p class="small">Er is <b>geen</b> automatische kandidaatbeslissing. Geen cv-screening, geen ranking, geen score. De reviewcriteria zijn een checklist voor de recruiter; de weging blijft mensenwerk.</p>' +
+    '<div class="subcard tint"><p class="eyebrow">De route</p><ol class="stack" style="gap:6px;padding-left:20px;margin:10px 0 0">' +
+    TABS.map((t) => "<li><b>" + esc(t.label) + "</b> — " + esc(t.goal) + "</li>").join("") + "</ol></div>" +
+    '<div class="subcard tint"><p class="eyebrow">Wat de tool voor je doet</p>' +
+    '<div class="stack stack-10" style="margin-top:10px">' +
+    "<p>Uit je functietitel en onderbouwing stelt de tool must-haves, taaleisen, certificaten en zoektermen voor. Je vinkt aan wat past; " +
+    "niets wordt automatisch overgenomen en je eigen tekst gaat altijd voor.</p>" +
+    "<p>De vacaturetekst vult zich uit de eerste drie stappen, in de vaste CGI-blokopbouw. Interne informatie — salarisrange, " +
+    "klantnaam, interne motivatie — komt daar <b>nooit</b> in terecht.</p>" +
+    "<p>Geen cv-screening, geen ranking, geen score. De reviewcriteria zijn een checklist voor het gesprek; de weging blijft mensenwerk.</p>" +
     "</div></div></div></div></section>";
 }
 
@@ -2982,7 +3134,7 @@ function filterRows(rows, f) {
     if (f.recruiter) { if (f.recruiter === "NONE" ? !!r.recruiterId : r.recruiterId !== f.recruiter) return false; }
     if (f.q) {
       const q = f.q.toLowerCase();
-      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.practice || "").toLowerCase().includes(q))) return false;
+      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q))) return false;
     }
     return true;
   });
@@ -2991,14 +3143,13 @@ function filterRows(rows, f) {
 function vacancyTable(rows) {
   if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
   return '<div class="tablewrap"><table><thead><tr>' +
-    ["Vacature", "Expertisegebied", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
+    ["Vacature", "Prioriteit", "Fase", "Aangevraagd door", "Overdracht aan", "Hires", "Startdatum", "Gereed"]
       .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows.map((r) => {
       const dtd = daysUntil(r.desiredStartDate);
       return "<tr>" +
-        '<td style="min-width:220px"><a href="#/vacature/' + r.id + '/rol"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
-        "<td>" + esc(r.practice || "—") + "</td>" +
+        '<td style="min-width:250px"><a href="#/vacature/' + r.id + '/aanvraag"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
         "<td>" + prioChip(r.priority, true) + "</td>" +
         "<td>" + statusChip(r.status) + "</td>" +
         "<td>" + esc(r.hiringManager || "—") + "</td>" +
@@ -3015,9 +3166,11 @@ function viewVacancies() {
   const rows = filterRows(all, route.filters);
   const f = route.filters;
   const recruiters = DB.users.filter((u) => u.role === "RECRUITER");
-  return '<div class="stack stack-20">' +
-    '<div class="spread"><div><h1>Vacatures</h1><p class="small muted">' + rows.length + " van " + all.length +
-      " vacatures. Gesorteerd op fase en prioriteit.</p></div>" +
+  return '<div class="stack stack-26">' +
+    '<div class="pagehead"><div><p class="eyebrow">Retail &amp; Consumer Services</p><h1>Vacatures</h1>' +
+      '<p class="lead">Je bouwt hier de volledige case: waarom de vacature bestaat, wat de rol is, wie je zoekt, ' +
+      "de vacaturetekst, en de opdracht waarmee recruitment aan de slag gaat. " + rows.length + " van " + all.length +
+      " vacatures zichtbaar.</p></div>" +
       btn("Nieuwe vacature", "newVacancy") + "</div>" +
     demoNotice() +
     '<section class="card"><div class="card-body" style="padding-top:16px"><div class="grid g4">' +
@@ -3034,79 +3187,46 @@ function viewVacancies() {
 <script>
 "use strict";
 
-/* ---------- vacaturedetail: schil en samenvatting ---------- */
+/* ---------- vacaturedetail: schil, stappenrail en de eerste twee stappen ---------- */
 
 function vLink(v, tab, extra) { return "#/vacature/" + v.id + "/" + tab + (extra || ""); }
 function bindPath(v, path) { return "vac." + v.id + "." + path; }
 
-function tabNav(v) {
+function stepRail(v) {
   const p = moduleProgress(v);
-  const now = TABS.find((t) => t.id === route.tab) || TABS[0];
-  return '<nav class="tabs">' + TABS.map((t) =>
-    '<a href="' + vLink(v, t.id) + '"' + (t.id === route.tab ? ' aria-current="page"' : "") + ">" + esc(t.label) +
-    (t.pk ? '<span class="dot' + (p[t.pk] >= 100 ? " on" : "") + '" aria-hidden="true"></span>' : "") + "</a>").join("") + "</nav>" +
-    '<p class="small muted">' + esc(now.goal) + "</p>";
+  const items = TABS.map((t, i) => {
+    const pct = t.pk ? p[t.pk] : (v.strategy ? 100 : 0);
+    const done = pct >= 100 && t.id !== route.tab;
+    return '<a href="' + vLink(v, t.id) + '"' + (t.id === route.tab ? ' aria-current="step"' : "") + ">" +
+      '<span class="num' + (done ? " done" : "") + '" aria-hidden="true">' + (done ? "&check;" : i + 1) + "</span>" +
+      '<span><span class="ttl">' + esc(t.label) + '</span><span class="sub">' + esc(t.goal) + "</span></span></a>";
+  }).join("");
+
+  const checks = readiness(v);
+  const open = checks.filter((x) => !x.ok);
+  const rail = '<div class="railcard">' +
+    '<p class="eyebrow">Gereed voor overdracht</p>' + bar(readyPct(v)) +
+    '<p class="xs faint">' + (checks.length - open.length) + " van " + checks.length + " punten afgerond. Dit is een checklist, geen slot.</p>" +
+    (open.length ? '<ul class="xs" style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:5px">' +
+      open.slice(0, 4).map((x) => '<li><a href="' + vLink(v, x.tab) + '">' + esc(x.label) + "</a></li>").join("") +
+      (open.length > 4 ? '<li class="faint">en ' + (open.length - 4) + " meer</li>" : "") + "</ul>" : "") +
+    "</div>";
+
+  return '<nav class="steprail noprint" aria-label="Stappen">' + items + rail + "</nav>";
 }
 
-/* Onderaan elke stap staat waar je heen gaat, zodat de route van intake naar
-   overdracht compleet en zichtbaar is. */
 function stepFooter(v) {
   const i = TABS.findIndex((t) => t.id === route.tab);
   const prev = i > 0 ? TABS[i - 1] : null;
   const next = i >= 0 && i < TABS.length - 1 ? TABS[i + 1] : null;
-  return '<section class="card noprint"><div class="card-body" style="padding-top:16px">' +
-    '<div class="row" style="justify-content:space-between">' +
-    '<span class="row">' + (prev ? btn("Terug: " + prev.short, "goto", { href: vLink(v, prev.id) }, { variant: "outline" }) : "") + "</span>" +
+  return '<div class="noprint" style="margin-top:38px;padding-top:20px;border-top:1px solid var(--line)">' +
+    '<div class="spread">' +
+    "<span>" + (prev ? btn("Terug: " + prev.short, "goto", { href: vLink(v, prev.id) }, { variant: "outline" }) : "") + "</span>" +
     '<span class="row">' + (next
-      ? '<span class="xs faint">' + esc(next.goal) + "</span>" + btn("Volgende: " + next.short, "goto", { href: vLink(v, next.id) })
-      : '<span class="xs faint">Laatste stap. Print of kopieer de documenten voor de overdracht.</span>') + "</span>" +
-    "</div></div></section>";
-}
-
-function summaryPanel(v) {
-  const items = readiness(v);
-  const open = items.filter((i) => !i.ok);
-  const n = v.need, p = v.profile;
-  const dtd = daysUntil(n.desiredStartDate);
-  const langMust = p.languages.filter((l) => l.importance === "MUST_HAVE");
-
-  const summary = card("Samenvatting",
-    '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
-      '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
-    facts([
-      ["Expertisegebied", v.practice],
-      ["Niveau", n.seniority ? L.seniority[n.seniority] : "—"],
-      ["Aantal hires", String(n.hires)],
-      ["Startdatum", fmtDate(n.desiredStartDate) + (dtd === null ? "" : dtd >= 0 ? " (over " + dtd + " dagen)" : " (" + Math.abs(dtd) + " dagen te laat)")],
-      ["Standplaats", [n.location, n.workModel ? L.workModel[n.workModel] : "", n.onsiteDays ? n.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
-      ["Salaris (intern)", n.salaryMin && n.salaryMax ? euro(n.salaryMin) + " – " + euro(n.salaryMax) : "—"],
-      ["Hiring manager", userName(v.hiringManagerId)],
-      ["Recruiter", userName(v.recruiterId) || "Niet toegewezen"],
-      ["Sponsorship", p.sponsorshipAvailable ? "Mogelijk" : "Niet beschikbaar"],
-      ["Taaleis", langMust.length ? langMust.map((l) => (l.language + " " + (L.langLevel[l.speaking] || "")).trim()).join(", ") : "Geen harde eis"],
-      ["Must-haves", p.mustHaves.length + " van maximaal 5"],
-      ["Prioriteit", L.priority[v.priority.level] + (v.priority.revenueCritical ? " · omzetkritisch" : "")],
-    ]));
-
-  const ready = card("Gereed voor recruitment — " + (items.length - open.length) + "/" + items.length,
-    bar(readyPct(v)) +
-    (open.length === 0
-      ? note("<p><b>Compleet.</b> Recruitment kan hiermee aan de slag: profiel, tekst, planning en reviewcriteria staan klaar.</p>", "ok")
-      : '<div class="stack stack-6 small">' +
-        '<p class="xs faint">Dit is een checklist, geen slot. Je kunt alles altijd invullen en genereren.</p>' +
-        open.map((i) => '<p>· <a href="' + vLink(v, i.tab) + '">' + esc(i.label) + "</a>" +
-          (i.detail ? '<span class="xs faint"> — ' + esc(i.detail) + "</span>" : "") + "</p>").join("") + "</div>"));
-
-  const docs = card("Uitvoer",
-    '<div class="stack stack-6 small">' +
-    [["Vacaturetekst", v.textBlocks.some((b) => b.lang === "NL" && (b.content || "").trim())],
-     ["Profielprofiel voor recruitment", !!v.strategy],
-     ["Recruitmentplan en deadlines", !!v.strategy && !!v.plan.publishDate]]
-      .map(([label, ok]) => '<div class="row" style="justify-content:space-between"><span>' + esc(label) + "</span>" +
-        chip(ok ? "Klaar" : "Nog niet", ok ? "ok" : "") + "</div>").join("") + "</div>",
-    btn("Naar documenten", "goto", { href: vLink(v, "documenten") }, { variant: "outline", sm: true }));
-
-  return summary + ready + docs;
+      ? '<span class="xs faint" style="max-width:36ch;text-align:right">' + esc(next.goal) + "</span>" +
+        btn("Volgende: " + next.short, "goto", { href: vLink(v, next.id) })
+      : '<span class="xs faint">Klaar. Print of kopieer de documenten en zet de fase op “Overgedragen”.</span>') + "</span>" +
+    "</div></div>";
 }
 
 function viewVacancy() {
@@ -3120,178 +3240,197 @@ function viewVacancy() {
       card("Beschikbare vacatures",
         DB.vacancies.length
           ? '<div class="stack stack-6">' + DB.vacancies.map((x) =>
-              '<p>· <a href="#/vacature/' + x.id + '/rol">' + esc(x.publicTitle || "(geen titel)") + "</a>" +
+              '<p>· <a href="#/vacature/' + x.id + '/aanvraag">' + esc(x.publicTitle || "(geen titel)") + "</a>" +
               ' <span class="mono xs faint">' + esc(x.internalId) + "</span></p>").join("") + "</div>"
           : '<p class="small muted">Er staan geen vacatures in deze browser.</p>',
         btn("Naar het overzicht", "goto", { href: "#/vacatures" }, { variant: "outline", sm: true })) + "</div>";
   }
-  const meta = [v.practice || v.businessUnit, v.need.location,
-    userName(v.hiringManagerId) ? "Aangevraagd door " + userName(v.hiringManagerId) : "",
-    userName(v.recruiterId) ? "Recruiter: " + userName(v.recruiterId) : "Geen recruiter toegewezen"].filter(Boolean).join(" · ");
 
   let body = "";
   switch (route.tab) {
+    case "rol": body = tabRole(v); break;
     case "profiel": body = tabProfile(v); break;
     case "tekst": body = tabText(v); break;
-    case "strategie": body = tabStrategy(v); break;
-    case "linkedin": body = tabLinkedIn(v); break;
-    case "documenten": body = tabDocs(v); break;
-    default: body = tabRole(v);
+    case "plan": body = tabPlan(v); break;
+    case "overdracht": body = tabDocs(v); break;
+    default: body = tabRequest(v);
   }
 
-  if (route.tab === "documenten") {
-    return '<div class="stack stack-20">' +
-      '<div class="noprint stack stack-14">' +
-        '<div class="spread"><div style="min-width:0">' +
-          '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
-            '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
-          '<h1 style="margin-top:8px">' + esc(v.publicTitle || "(geen titel)") + "</h1>" +
-          '<p class="small muted">' + esc(meta) + "</p></div></div>" +
-        tabNav(v) + "</div>" + body + "</div>";
-  }
+  const meta = [BUSINESS_UNIT, v.need.location,
+    userName(v.hiringManagerId) ? "aangevraagd door " + userName(v.hiringManagerId) : "",
+    userName(v.recruiterId) ? "overdracht aan " + userName(v.recruiterId) : "nog geen recruiter toegewezen"].filter(Boolean).join(" · ");
 
-  return '<div class="stack stack-20">' +
-    '<div class="stack stack-14">' +
-      '<div class="spread"><div style="min-width:0">' +
-        '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
-          '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
-        '<h1 style="margin-top:8px">' + esc(v.publicTitle || "(geen titel)") + "</h1>" +
-        '<p class="small muted">' + esc(meta) + "</p></div>" +
-        '<div class="row-end">' +
-          (v.atsVacancyUrl ? '<a class="small" href="' + esc(v.atsVacancyUrl) + '" target="_blank" rel="noreferrer">ATS ↗</a>' : "") +
-          (v.linkedInJobUrl ? '<a class="small" href="' + esc(v.linkedInJobUrl) + '" target="_blank" rel="noreferrer">LinkedIn ↗</a>' : "") +
-          '<div class="field" style="width:230px"><div class="field-head"><label>Fase</label></div>' +
-          sel(bindPath(v, "status"), v.status, L.status, { disabled: !can("vacancy.setStatus") }) + "</div>" +
-        "</div></div>" +
-      tabNav(v) +
-    "</div>" +
-    '<div class="detail"><div style="min-width:0" class="stack stack-20">' + body + stepFooter(v) + "</div>" +
-      "<aside>" + summaryPanel(v) + "</aside></div>" +
-  "</div>";
+  return '<div class="stack">' +
+    '<div class="pagehead noprint"><div style="min-width:0">' +
+      '<div class="row" style="gap:8px">' + prioChip(v.priority.level, true) + statusChip(v.status) +
+        '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
+      '<h1 style="margin-top:10px">' + esc(v.publicTitle || "(nog geen titel)") + "</h1>" +
+      '<p class="lead">' + esc(meta) + "</p></div>" +
+      '<div class="row-end">' +
+        (v.atsVacancyUrl ? '<a class="small" href="' + esc(v.atsVacancyUrl) + '" target="_blank" rel="noreferrer">ATS &#8599;</a>' : "") +
+        '<div class="field" style="width:240px"><div class="field-head"><label>Fase</label></div>' +
+        sel(bindPath(v, "status"), v.status, L.status, { disabled: !can("vacancy.setStatus") }) + "</div>" +
+      "</div></div>" +
+    '<div class="stepwrap">' + stepRail(v) +
+      '<div style="min-width:0">' + body + stepFooter(v) + "</div>" +
+    "</div></div>";
 }
 
-/* ---------- tab: rol & context ----------
-   Alles wat de hiring manager over de rol vastlegt, inclusief de publieke
-   inhoud die de tekstgenerator gebruikt. Eén keer invullen, overal hergebruikt. */
+/* ---------- stap 1: de aanvraag ----------
+   Alles wat de rest van de case bepaalt staat vooraan: voor wie is dit, waarom
+   nu, wat gebeurt er als het niet lukt, en binnen welke kaders. */
 
-function tabRole(v) {
-  const n = v.need, a = v.attractiveness, pr = v.priority;
-  const ed = can("vacancy.editRole");
+function tabRequest(v) {
+  const n = v.need, pr = v.priority;
+  const ed = can("vacancy.editRequest");
   const dis = { disabled: !ed };
   const b = (path) => bindPath(v, path);
-  const practices = DB.picklists.practice.map((x) => ({ value: x, label: x }));
-  if (v.practice && !practices.some((o) => o.value === v.practice)) practices.unshift({ value: v.practice, label: v.practice });
+  const segments = DB.picklists.clientSegment.map((x) => ({ value: x, label: x }));
+  if (v.clientSegment && !segments.some((o) => o.value === v.clientSegment)) segments.unshift({ value: v.clientSegment, label: v.clientSegment });
   const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   if (n.location && !locs.some((o) => o.value === n.location)) locs.unshift({ value: n.location, label: n.location });
 
-  return '<div class="stack stack-20">' +
-    ownerNote("vacancy.editRole") +
-    card("Basisgegevens",
+  return '<div class="stack">' + ownerNote("vacancy.editRequest") +
+    section("Om welke rol gaat het?",
+      "De publieke titel is waar kandidaten op zoeken en waar de tool op meedenkt. Hou hem herkenbaar in de markt.",
       '<div class="grid g2">' +
-      field("Publieke functietitel", inp(b("publicTitle"), v.publicTitle, dis), { required: true, visibility: "PUBLIC" }) +
-      field("Interne CGI-rolnaam", inp(b("internalRole"), v.internalRole, dis), { required: false, visibility: "INTERNAL",
-        hint: "Komt nooit in de publieke vacaturetekst." }) +
-      "</div>" +
-      '<div class="grid g4">' +
-      field("Businessunit", '<input value="' + esc(BUSINESS_UNIT) + '" disabled>', { visibility: "PUBLIC",
-        hint: "Staat vast voor alle vacatures in deze tool." }) +
-      field("Expertisegebied", sel(b("practice"), v.practice, practices, { placeholder: "Kies", disabled: !ed }), { required: false, visibility: "PUBLIC",
-        hint: "Het team binnen Retail & Consumer Services." }) +
-      field("Hiring manager", sel(b("hiringManagerId"), v.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "INTERNAL" }) +
-      field("Recruiter", sel(b("recruiterId"), v.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
-      "</div>") +
-    card("Omvang, timing en voorwaarden",
-      '<div class="grid g4">' +
-      field("Aantal hires", inp(b("need.hires"), n.hires, { type: "number", min: 1, disabled: !ed }), { required: true }) +
-      field("Functieniveau", sel(b("need.seniority"), n.seniority, L.seniority, { disabled: !ed }), { required: true }) +
-      field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract, { disabled: !ed }), { required: false }) +
-      field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number", disabled: !ed }), { required: false }) +
-      "</div>" +
-      '<div class="grid g4">' +
-      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date", disabled: !ed }), { required: true }) +
-      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date", disabled: !ed }), { required: false }) +
-      field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
-      field("Salarisrange maximum", inp(b("need.salaryMax"), n.salaryMax, { type: "number", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
-      "</div>" +
-      '<div class="grid g4">' +
-      field("Standplaats", sel(b("need.location"), n.location, locs, { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "PUBLIC" }) +
-      field("Werkmodel", sel(b("need.workModel"), n.workModel, L.workModel, { disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
-      field("Dagen op locatie", inp(b("need.onsiteDays"), n.onsiteDays, { type: "number", min: 0, max: 5, disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
-      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("need.travelRequired"), n.travelRequired, "Reisbereidheid vereist", dis) + "</div>" +
-      "</div>" +
-      (n.travelRequired ? field("Toelichting reisbereidheid", area(b("need.travelNotes"), n.travelNotes, 2, dis), { required: false, visibility: "PUBLIC" }) : "")) +
-    card("Waarom deze vacature",
-      '<div class="grid g2">' +
-      field("Waarom is deze vacature nodig?", area(b("need.whyNeeded"), n.whyNeeded, 3, dis), { required: true, visibility: "INTERNAL",
-        hint: "Voedt het recruitmentplan en de overdracht. Komt niet in de publieke vacaturetekst." }) +
-      field("Wat is de impact als de vacature niet tijdig wordt ingevuld?", area(b("need.impactIfUnfilled"), n.impactIfUnfilled, 3, dis), { required: false, visibility: "INTERNAL" }) +
+      field("Publieke functietitel", inp(b("publicTitle"), v.publicTitle, dis), { required: true,
+        hint: "Zoals kandidaten hem zien, bijvoorbeeld “Senior Data & AI Consultant Retail”." }) +
+      field("Interne CGI-rolnaam", inp(b("internalRole"), v.internalRole, dis), { visibility: "INTERNAL",
+        hint: "Bijvoorbeeld “Consultant — Senior Consultant”. Komt nooit in de vacaturetekst." }) +
       "</div>" +
       '<div class="grid g3">' +
-      field("Prioriteit", sel(b("priority.level"), pr.level, L.priority, { disabled: !ed }), { required: true,
-        hint: "P1 is voor vacatures met een klantcommitment of harde deadline. Het niveau bepaalt de standaard sourcinginzet per week, de feedbacktermijn en het evaluatiemoment." }) +
-      field("Klant- of businessdeadline", inp(b("priority.businessDeadline"), inputDate(pr.businessDeadline), { type: "date", disabled: !ed }), { required: false }) +
+      field("Afdeling", '<input value="' + esc(BUSINESS_UNIT) + '" disabled>', {
+        hint: "Staat vast: alles in deze tool valt onder Retail & Consumer Services." }) +
+      field("Klantsegment", sel(b("clientSegment"), v.clientSegment, segments, { placeholder: "Niet van toepassing", disabled: !ed }), {
+        hint: "Optioneel, alleen als de rol duidelijk in één segment zit." }) +
+      field("Functieniveau", sel(b("need.seniority"), n.seniority, L.seniority, { disabled: !ed }), { required: true }) +
+      "</div>") +
+
+    section("Waarom bestaat deze vacature?",
+      "Dit is de kern van je case. Recruitment weegt hierop, en de tool leidt hieruit de sourcinginzet en de feedbacktermijn af. Niets hiervan komt in de publieke tekst.",
+      '<div class="grid g3">' +
+      field("Nieuw of vervanging", sel(b("need.newOrReplace"), n.newOrReplace, L.newOrReplace, { disabled: !ed }), { required: true, visibility: "INTERNAL" }) +
+      field("Commerciële status", sel(b("need.commitment"), n.commitment, L.commitment, { disabled: !ed }), { required: true, visibility: "INTERNAL",
+        hint: "Is het werk al gegund? Dat bepaalt hoe hard de deadline is." }) +
+      field("Prioriteit", sel(b("priority.level"), pr.level, L.priority, { disabled: !ed }), { required: true, visibility: "INTERNAL",
+        hint: "P1 alleen bij een klantcommitment of harde deadline." }) +
+      "</div>" +
+      field("Voor welke klant of welk programma?", area(b("need.clientOrProgramme"), n.clientOrProgramme, 2, dis), { visibility: "INTERNAL",
+        hint: "Klantnamen blijven intern en komen niet in de vacaturetekst." }) +
+      '<div class="grid g2">' +
+      field("Waarom is deze vacature nodig?", area(b("need.whyNeeded"), n.whyNeeded, 3, dis), { required: true, visibility: "INTERNAL" }) +
+      field("Wat gebeurt er als hij niet tijdig gevuld is?", area(b("need.impactIfUnfilled"), n.impactIfUnfilled, 3, dis), { visibility: "INTERNAL",
+        hint: "Maakt duidelijk hoeveel inzet gerechtvaardigd is." }) +
+      "</div>" +
+      field("Reden voor deze prioriteit", area(b("priority.reason"), pr.reason, 2, dis), { visibility: "INTERNAL" }) +
+      '<div class="grid g2">' +
+      field("Klant- of businessdeadline", inp(b("priority.businessDeadline"), inputDate(pr.businessDeadline), { type: "date", disabled: !ed }), { visibility: "INTERNAL" }) +
       '<div class="stack stack-6" style="justify-content:flex-end">' +
         check(b("priority.revenueCritical"), pr.revenueCritical, "Omzet- of klantkritisch", dis) + "</div>" +
       "</div>" +
-      field("Reden voor prioriteit", area(b("priority.reason"), pr.reason, 2, dis), { required: true, visibility: "INTERNAL",
-        hint: "Waarom dit niveau? Voorkomt dat elke vacature P1 wordt." }) +
       '<div class="subcard tint">' + facts([
         ["Vastgesteld door", (pr.setByName || "—") + (pr.setAt ? " · " + fmtDate(pr.setAt) : "")],
         ["Standaardinzet", priorityDefaults(v).description],
-        ["Feedbacktermijn", priorityDefaults(v).slaHours + " uur bij de hiring manager"],
+        ["Feedbacktermijn", priorityDefaults(v).slaHours + " uur op doorgezette kandidaten"],
         ["Evaluatiemoment", "elke " + priorityDefaults(v).evalDays + " werkdagen"],
-        ["Minimale pipeline", priorityDefaults(v).minPipelinePerHire + " gekwalificeerde kandidaten per hire"],
       ]) + "</div>") +
-    (ed && suggestFor(v).expectations.length
-      ? card("Voorbeeldverwachtingen bij deze rol",
-          note("<p>Op basis van de functietitel. Vink aan wat past; daarna pas je de tekst aan op jouw situatie. " +
-            "Deze kaarten voeden de vacaturetekst, de interviewvragen en het profielprofiel voor recruitment.</p>", "info") +
-          suggestBlock(v, { kind: "expectations", title: "Functieverwachtingen", items: suggestFor(v).expectations,
-            label: (x) => "<b>" + esc(x.title) + "</b> — " + esc(x.outcome) }))
-      : "") +
-    card("Functieverwachtingen (maximaal 5)",
-      '<p class="small muted">Deze kaarten worden hergebruikt in de pitch, &ldquo;Jouw rol in ons team&rdquo;, de verantwoordelijkheden, ' +
-      "het profielprofiel voor recruitment en de interviewvragen. Je voert ze dus één keer in.</p>" +
+
+    section("Omvang, timing en voorwaarden",
+      "De harde kaders. De planning in de opdracht aan recruitment rekent terug vanaf de startdatum.",
+      '<div class="grid g4">' +
+      field("Aantal hires", inp(b("need.hires"), n.hires, { type: "number", min: 1, disabled: !ed }), { required: true }) +
+      field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract, { disabled: !ed }), {}) +
+      field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number", disabled: !ed }), {}) +
+      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date", disabled: !ed }), { required: true }) +
+      "</div>" +
+      '<div class="grid g3">' +
+      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date", disabled: !ed }), {}) +
+      field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number", disabled: !ed }), { visibility: "INTERNAL" }) +
+      field("Salarisrange maximum", inp(b("need.salaryMax"), n.salaryMax, { type: "number", disabled: !ed }), { visibility: "INTERNAL",
+        hint: "Blijft intern, tenzij je bij de tekst kiest om een indicatie te publiceren." }) +
+      "</div>") +
+
+    section("Waar werkt iemand?",
+      "Bepaalt zowel de vacaturetekst als het zoekgebied van recruitment.",
+      '<div class="grid g4">' +
+      field("Standplaats", sel(b("need.location"), n.location, locs, { placeholder: "Kies", disabled: !ed }), { required: true }) +
+      field("Werkmodel", sel(b("need.workModel"), n.workModel, L.workModel, { disabled: !ed }), {}) +
+      field("Dagen op locatie", inp(b("need.onsiteDays"), n.onsiteDays, { type: "number", min: 0, max: 5, disabled: !ed }), {}) +
+      '<div class="stack stack-6" style="justify-content:flex-end">' +
+        check(b("need.travelRequired"), n.travelRequired, "Reisbereidheid vereist", dis) + "</div>" +
+      "</div>" +
+      (n.travelRequired ? field("Toelichting reisbereidheid", area(b("need.travelNotes"), n.travelNotes, 2, dis), {}) : "")) +
+
+    section("Wie zijn betrokken?",
+      "Jij bouwt de case; recruitment ontvangt de overdracht en voert uit.",
+      '<div class="grid g2">' +
+      field("Hiring manager (eigenaar)", sel(b("hiringManagerId"), v.hiringManagerId,
+        DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies", disabled: !ed }),
+        { required: true, visibility: "INTERNAL" }) +
+      field("Recruiter die de overdracht krijgt", sel(b("recruiterId"), v.recruiterId,
+        DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen", disabled: !ed }),
+        { visibility: "INTERNAL" }) +
+      "</div>" +
+      '<details class="disclose"><summary>Externe referenties</summary><div>' +
+      '<p class="small muted">Er is geen ATS-koppeling. Deze velden zijn er alleen om terug te vinden waar de vacature verder leeft.</p>' +
+      '<div class="grid g3">' +
+      field("ATS-vacature-ID", inp(b("atsVacancyId"), v.atsVacancyId, dis), { visibility: "INTERNAL" }) +
+      field("ATS-vacaturelink", inp(b("atsVacancyUrl"), v.atsVacancyUrl, dis), { visibility: "INTERNAL" }) +
+      field("LinkedIn-vacaturelink", inp(b("linkedInJobUrl"), v.linkedInJobUrl, dis), { visibility: "INTERNAL" }) +
+      "</div></div></details>") +
+  "</div>";
+}
+
+/* ---------- stap 2: de rol ----------
+   Wat gaat iemand doen, en waarom is juist deze rol interessant. Dit is de
+   publieke inhoud waaruit de vacaturetekst wordt opgebouwd. */
+
+function tabRole(v) {
+  const a = v.attractiveness;
+  const ed = can("vacancy.editRole");
+  const dis = { disabled: !ed };
+  const b = (path) => bindPath(v, path);
+  const sug = suggestFor(v);
+
+  return '<div class="stack">' + ownerNote("vacancy.editRole") +
+    section("Wat gaat iemand doen?",
+      "Maximaal vijf verwachtingen. Ze worden hergebruikt in de vacaturetekst, de interviewvragen en het profielprofiel voor recruitment — je voert ze dus één keer in.",
+      (ed && sug.expectations.length
+        ? note("<p>Op basis van de functietitel kan ik een paar verwachtingen voorstellen. Vink aan wat past en pas de tekst daarna aan.</p>", "info") +
+          suggestBlock(v, { kind: "expectations", title: "Voorstellen", items: sug.expectations,
+            label: (x) => "<b>" + esc(x.title) + "</b> — " + esc(x.outcome) })
+        : "") +
       repeat(v, "expectations", v.expectations, {
         cardLabel: "Verwachting", addLabel: "Verwachting toevoegen", max: 5, editable: ed,
         fields: [
-          { name: "title", label: "Titel", required: true, visibility: "PUBLIC", span: 6 },
-          { name: "outcome", label: "Wat moet de persoon bereiken?", kind: "area", visibility: "PUBLIC", span: 3, required: false },
-          { name: "activities", label: "Welke werkzaamheden horen hierbij?", kind: "area", visibility: "PUBLIC", span: 3, required: false },
-          { name: "stakeholder", label: "Voor welke klant of stakeholder?", visibility: "PUBLIC", span: 3, required: false },
-          { name: "timeframe", label: "Binnen welke periode?", visibility: "PUBLIC", span: 3, required: false },
-          { name: "successCriteria", label: "Wanneer is het succesvol?", kind: "area", visibility: "PUBLIC", span: 6, required: false,
+          { name: "title", label: "Waar is deze persoon verantwoordelijk voor?", required: true, span: 6 },
+          { name: "outcome", label: "Wat moet er aan het eind staan?", kind: "area", span: 3 },
+          { name: "activities", label: "Welke werkzaamheden horen daarbij?", kind: "area", span: 3 },
+          { name: "stakeholder", label: "Voor welke klant of stakeholder?", span: 3 },
+          { name: "timeframe", label: "Binnen welke periode?", span: 3 },
+          { name: "successCriteria", label: "Wanneer is het gelukt?", kind: "area", span: 6,
             hint: "Voedt het blok “Hoe jij ons team versterkt” en de interviewvragen." },
-          { name: "responsibilityLevel", label: "Verantwoordelijkheidsniveau", visibility: "PUBLIC", span: 3, required: false },
+          { name: "responsibilityLevel", label: "Mate van verantwoordelijkheid", span: 3 },
           { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 3 },
         ],
       })) +
-    card("Wat maakt déze functie interessant",
-      note("<p>Het algemene CGI-verhaal — CGI Partner worden, het aandelenparticipatieplan, winstdeling, " +
-        "pensioen, opleidingsbudget en de CGI Academy — staat al in de vaste tekstblokken en hoeft hier " +
-        "<b>niet</b> herhaald te worden. Deze kaart gaat alleen over wat aan <b>deze rol</b> anders is dan " +
-        "aan een willekeurige andere CGI-vacature.</p>", "info") +
-      '<p class="small muted">Alles hier is optioneel. Vul in wat je weet; wat leeg blijft, komt niet in de tekst en ' +
-      "levert een waarschuwing op in plaats van verzonnen tekst.</p>" +
+
+    section("Wat maakt juist deze rol aantrekkelijk?",
+      "Het algemene CGI-verhaal — CGI Partner, aandelenparticipatie, winstdeling, pensioen, opleidingsbudget, CGI Academy — staat al in de vaste tekstblokken. Hier gaat het alleen om wat aan déze rol anders is. Alles is optioneel; wat leeg blijft wordt niet verzonnen.",
       '<div class="grid g2">' +
-      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2, dis), { required: false, visibility: "PUBLIC",
-        hint: "Bijvoorbeeld: meerjarig programma met eindverantwoordelijkheid in plaats van losse analyses." }) +
-      field("Wat kan iemand in deze rol opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2, dis), { required: false, visibility: "PUBLIC",
-        hint: "Wat staat er na een jaar dat er nu niet is? Iets van deze rol, niet van CGI in het algemeen." }) +
-      field("Welke autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2, dis), { required: false, visibility: "PUBLIC" }) +
-      field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2, dis), { required: false, visibility: "PUBLIC" }) +
-      field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2, dis), { required: false, visibility: "PUBLIC" }) +
-      field("Welke bijzondere klantomgeving is relevant?", area(b("attractiveness.clientEnvironment"), a.clientEnvironment, 2, dis), { required: false, visibility: "PUBLIC" }) +
-      field("Welke doorgroeimogelijkheden bestaan?", area(b("attractiveness.careerPath"), a.careerPath, 2, dis), { required: false, visibility: "PUBLIC" }) +
-      field("Wat mag niet publiek?", area(b("attractiveness.publicNotes"), a.publicNotes, 2, dis), { required: false, visibility: "INTERNAL",
-        hint: "Bijvoorbeeld: klantnamen niet noemen in de vacature." }) +
-      "</div>") +
-    card("Externe referenties",
-      '<p class="small muted">Er is geen ATS-koppeling. Deze velden zijn er alleen om terug te kunnen vinden waar de vacature verder leeft.</p>' +
-      '<div class="grid g3">' +
-      field("ATS-vacature-ID", inp(b("atsVacancyId"), v.atsVacancyId, dis), { required: false, visibility: "INTERNAL" }) +
-      field("ATS-vacaturelink", inp(b("atsVacancyUrl"), v.atsVacancyUrl, dis), { required: false, visibility: "INTERNAL" }) +
-      field("LinkedIn-vacaturelink", inp(b("linkedInJobUrl"), v.linkedInJobUrl, dis), { required: false, visibility: "INTERNAL" }) +
+      field("Wat onderscheidt deze rol van een vergelijkbare baan elders?", area(b("attractiveness.differentiator"), a.differentiator, 3, dis), {
+        hint: "Bijvoorbeeld: een meerjarig programma met eindverantwoordelijkheid, geen losse analyses." }) +
+      field("Wat kan iemand hier opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 3, dis), {
+        hint: "Wat staat er na een jaar dat er nu niet is?" }) +
+      field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2, dis), {}) +
+      field("In welke klantomgeving landt iemand?", area(b("attractiveness.clientEnvironment"), a.clientEnvironment, 2, dis), {
+        hint: "Beschrijf het type organisatie; klantnamen blijven intern." }) +
+      field("Hoeveel autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2, dis), {}) +
+      field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2, dis), {}) +
+      field("Welke doorgroeimogelijkheden zijn er?", area(b("attractiveness.careerPath"), a.careerPath, 2, dis), {}) +
+      field("Wat mag níet publiek?", area(b("attractiveness.publicNotes"), a.publicNotes, 2, dis), { visibility: "INTERNAL",
+        hint: "Bijvoorbeeld: klantnamen niet noemen." }) +
       "</div>") +
   "</div>";
 }
@@ -3563,13 +3702,15 @@ function tabText(v) {
     (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
     (ed && v.textBlocks.some((x) => x.lang === lang && x.status === "STALE")
       ? btn("Verouderde blokken bijwerken", "genStale", { vid: v.id, lang }, { variant: "quiet" }) : "") +
+    (ed && v.textBlocks.some((x) => x.lang === lang && x.include && (x.content || "").trim() && x.status !== "APPROVED" && x.status !== "LOCKED")
+      ? btn("Alle blokken goedkeuren", "approveAll", { vid: v.id, lang }, { variant: "outline" }) : "") +
     (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
     chip("Mock-AI — geen key geconfigureerd", "warn") +
     '<span class="xs faint">De vaste CGI-blokken zijn voorbeeldteksten; HR vervangt die door de officiële versie.</span>' +
     "</div></div></section>";
 
   /* --- linkerkolom --- */
-  const colA = '<div class="col-a"><section class="card"><div class="card-head"><h2>Vacatureblokken</h2></div>' +
+  const colA = '<div><section class="card"><div class="card-head"><h2>Blokken</h2></div>' +
     '<div class="blocklist">' + blocks.map((x) =>
       '<a href="' + base + "&block=" + x.key + '"' + (selected && x.key === selected.key ? ' aria-current="true"' : "") +
       (x.include ? "" : ' class="off"') + '><span class="bl-top"><span><span class="idx">' + x.order + ".</span> " + esc(L.block[x.key]) + "</span>" +
@@ -3581,15 +3722,18 @@ function tabText(v) {
 
   /* --- middenkolom: preview + blokbewerking --- */
   const previewWarn = (rendered.missing.length || rendered.unapproved.length)
-    ? note((rendered.missing.length ? "<p>Nog leeg: " + esc(rendered.missing.join(", ")) + ". Deze blokken staan niet in de preview.</p>" : "") +
-        (rendered.unapproved.length ? "<p>Nog niet goedgekeurd: " + esc(rendered.unapproved.join(", ")) + ".</p>" : ""), "warn")
-    : "";
+    ? note((rendered.missing.length
+        ? "<p><b>" + rendered.missing.length + " blok(ken) nog leeg.</b> Ze staan niet in de tekst hieronder. Links zie je per blok waarom.</p>" : "") +
+      (rendered.unapproved.length
+        ? "<p>" + rendered.unapproved.length + " blok(ken) nog niet goedgekeurd. Lees ze na en keur ze goed, of laat het staan — het blokkeert niets.</p>" : ""), "warn")
+    : note("<p><b>Compleet en goedgekeurd.</b> Deze tekst kan naar het vacaturesysteem.</p>", "ok");
 
-  const preview = card("Live preview — volledige vacaturetekst",
+  const preview = card("De vacaturetekst zoals kandidaten hem zien",
     previewWarn +
     (rendered.blocks.length
-      ? '<article class="vacancytext"><h2>' + esc(v.publicTitle) + "</h2>" +
-        rendered.blocks.map((r) => "<section><h4>" + esc(r.label) + '</h4><p class="body">' + esc(r.content) + "</p></section>").join("") + "</article>"
+      ? '<article class="jobtext"><h2>' + esc(v.publicTitle) + "</h2>" +
+        '<p class="kicker">' + esc([BUSINESS_UNIT, v.need.location, v.need.workModel ? L.workModel[v.need.workModel] : ""].filter(Boolean).join(" · ")) + "</p>" +
+        rendered.blocks.map((r) => renderRich(r.content)).join("") + "</article>"
       : empty("Nog geen tekst", "Genereer de AI-blokken of voeg de standaard CGI-teksten in om te beginnen.")),
     copyBtn(buildMaster(v, lang, true).master, "Vacature kopiëren"));
 
@@ -3622,7 +3766,7 @@ function tabText(v) {
   }
 
   /* --- rechterkolom: herkomst --- */
-  const colC = '<div class="col-c">' + card("Herkomst van dit blok", !selected
+  const colC = '<div>' + card("Waar komt dit blok vandaan?", !selected
     ? '<p class="small muted">Geen blok geselecteerd.</p>'
     : '<div class="stack stack-14 small">' +
       '<div><p class="xs faint">Gebruikte bronvelden</p>' +
@@ -3673,8 +3817,8 @@ function tabText(v) {
         : empty("Nog geen kanaalvarianten", "Genereer eerst de mastervacature en maak daarna de website-, LinkedIn-, post- en referralversie.")),
       ed ? btn("Varianten genereren", "genVariants", { vid: v.id, lang }) : "");
 
-  return '<div class="stack stack-20">' + toolbar +
-    '<div class="editor">' + colA + '<div style="min-width:0" class="stack stack-14">' + preview + blockEditor + "</div>" + colC + "</div>" +
+  return '<div class="stack stack-26">' + toolbar +
+    '<div class="editor">' + colA + '<div style="min-width:0" class="stack stack-20">' + preview + blockEditor + colC + "</div></div>" +
     modules + "</div>";
 }
 
@@ -3696,7 +3840,7 @@ function missingReason(block) {
 
 /* ---------- tab: recruitmentstrategie ---------- */
 
-function tabStrategy(v) {
+function tabPlan(v) {
   const ed = can("vacancy.editRecruitment");
   const s = v.strategy;
   const b = (path) => bindPath(v, path);
@@ -3843,7 +3987,16 @@ function tabStrategy(v) {
       : '<p class="small muted">Genereer de gespreksleidraad om de scorecardcriteria te vullen.</p>'));
 
   return '<div class="stack stack-20">' + ownerNote("vacancy.editRecruitment") + bar1 + inputSection(v) + planCard(v) + cardPart + personas +
-    channelStrategy + activities + funnelCard(v, ed, conv) + stages + script + scorecard + "</div>";
+    channelStrategy + activities + funnelCard(v, ed, conv) + stages + script + scorecard +
+    linkedInSection(v) + "</div>";
+}
+
+/* De LinkedIn-uitwerking hoort bij de opdracht: het is de concrete zoekopdracht
+   die recruitment uitvoert. Ingeklapt, want je hebt hem niet altijd nodig. */
+function linkedInSection(v) {
+  return '<details class="disclose"><summary>LinkedIn Recruiter-uitwerking' +
+    (v.linkedInStrategy ? "" : " — nog niet gegenereerd") + "</summary><div>" +
+    tabLinkedIn(v) + "</div></details>";
 }
 
 /* ---------- input voor recruitment ----------
@@ -3990,7 +4143,7 @@ function tabLinkedIn(v) {
     btn(d ? "Strategie opnieuw genereren" : "LinkedIn-strategie genereren", "genLinkedIn", { vid: v.id }) +
     (d && d.generatedAt ? '<span class="xs faint">Gegenereerd: ' + esc(fmtDateTime(d.generatedAt)) + "</span>" : "") +
     (d ? copyBtn(renderLinkedInText(d), "Volledige strategie kopiëren") : "") +
-    btn("Zoektermen aanpassen", "goto", { href: vLink(v, "strategie") }, { variant: "ghost" }) +
+    btn("Zoektermen aanpassen", "goto", { href: vLink(v, "plan") }, { variant: "ghost" }) +
     "</div></div></section>";
 
   if (!d) {
@@ -4113,8 +4266,8 @@ function docVacancyText(v, lang) {
         v.need.onsiteDays ? v.need.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
       ["Contractvorm", v.need.contractType ? L.contract[v.need.contractType] : ""],
       ["Uren per week", v.need.hoursPerWeek ? String(v.need.hoursPerWeek) : ""],
-      ["Businessunit", v.businessUnit], ["Expertisegebied", v.practice]]) +
-    rendered.blocks.map((r) => "<h2>" + esc(r.label) + '</h2><p class="pre">' + esc(r.content) + "</p>").join("") +
+      ["Businessunit", v.businessUnit], ["Klantsegment", v.clientSegment]]) +
+    '<div class="jobtext">' + rendered.blocks.map((r) => renderRich(r.content)).join("") + "</div>" +
     '<p class="docfoot">Publieke vacaturetekst. Interne informatie — salarisrange, interne rolnaam en de interne motivatie — ' +
     "is bewust niet in deze tekst opgenomen" + (v.publication.includeSalary ? ", met uitzondering van de salarisindicatie die expliciet is vrijgegeven" : "") + ".</p>";
 }
@@ -4323,7 +4476,7 @@ function docPlanPlain(v) {
 function tabDocs(v) {
   const which = DOCS.some((d) => d.id === route.doc) ? route.doc : "vacaturetekst";
   const lang = route.lang;
-  const base = vLink(v, "documenten");
+  const base = vLink(v, "overdracht");
   const body = which === "profiel" ? docProfile(v) : which === "plan" ? docPlan(v) : docVacancyText(v, lang);
   const plain = which === "profiel" ? docProfilePlain(v) : which === "plan" ? docPlanPlain(v) : docVacancyTextPlain(v, lang);
   const langs = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
@@ -4422,7 +4575,8 @@ function viewBeheer() {
     card("Keuzelijsten",
       '<div class="grid g2">' + Object.entries(DB.picklists).map(([key, list]) =>
         '<div class="subcard"><h3>' + esc({ businessUnit: "Businessunits", location: "Standplaatsen", language: "Talen",
-          educationLevel: "Opleidingsniveaus", sector: "Sectoren", interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
+          educationLevel: "Opleidingsniveaus", sector: "Sectoren", clientSegment: "Klantsegmenten",
+          interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
         '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
         '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +
         btn("Toevoegen", "addPicklist", { list: key }, { variant: "outline", sm: true }) + "</div></div>").join("") + "</div>") +
@@ -4675,6 +4829,14 @@ function doGenerate(v, keys, lang, opts) {
     const placeholder = /^\(/.test((content || "").trim());
     blk.sourceFieldIds = Array.from(new Set(res.sourceFieldIds));
     blk.warnings = warnings;
+    /* Een voorwaardelijk blok (taal en werkrecht) valt weg zodra er niets te
+       melden is: geen harde taaleis en sponsoring beschikbaar. */
+    const spec = BLOCK_SPECS.find((x) => x.key === blk.key);
+    if (spec && spec.conditional) {
+      const relevant = !!(res.content || "").trim();
+      blk.include = relevant;
+      if (!relevant) { blk.content = null; blk.status = "MISSING"; return; }
+    }
     if (opts.auto && (placeholder || !(content || "").trim())) {
       blk.content = null;
       blk.status = "MISSING";
@@ -4733,6 +4895,17 @@ const ACTIONS = {
 
   genBlock: (d) => { const v = vacancy(d.vid); if (doGenerate(v, [d.key], d.lang)) toast("Blok gegenereerd. Andere blokken zijn niet aangeraakt."); },
   genAll: (d) => { const v = vacancy(d.vid); const n = doGenerate(v, [], d.lang); if (n) toast(n + " blokken gegenereerd. Vergrendelde blokken zijn overgeslagen."); },
+  approveAll: (d) => {
+    const v = vacancy(d.vid);
+    let n = 0;
+    v.textBlocks.forEach((b) => {
+      if (b.lang !== d.lang || !b.include || b.locked) return;
+      if (!(b.content || "").trim() || b.status === "APPROVED") return;
+      b.status = "APPROVED"; b.approvedAt = new Date().toISOString(); n++;
+    });
+    logChange(v, "APPROVE", "VacancyTextBlock", n + " tekstblok(ken) goedgekeurd.");
+    toast(n + " blok(ken) goedgekeurd. Lege en vergrendelde blokken zijn overgeslagen.");
+  },
   approveBlock: (d) => {
     const v = vacancy(d.vid);
     const blk = v.textBlocks.find((b) => b.key === d.key && b.lang === d.lang);
@@ -5064,7 +5237,7 @@ function newItemFor(list, v) {
 const WIZ = {
   step: 0,
   data: {
-    publicTitle: "", internalRole: "", practice: "", hiringManagerId: "", recruiterId: "",
+    publicTitle: "", internalRole: "", clientSegment: "", hiringManagerId: "", recruiterId: "",
     hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "",
@@ -5083,7 +5256,7 @@ function viewWizard() {
   const step = WIZ_STEPS[WIZ.step];
   const pct = Math.round(((WIZ.step + 1) / WIZ_STEPS.length) * 100);
   const w = (k) => "wiz." + k;
-  const practices = DB.picklists.practice.map((x) => ({ value: x, label: x }));
+  const segments = DB.picklists.clientSegment.map((x) => ({ value: x, label: x }));
   const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   const blocking = wizBlocking();
   const advice = wizAdvice();
@@ -5096,7 +5269,7 @@ function viewWizard() {
         hint: "Komt nooit in de vacaturetekst." }) +
       "</div>" +
       '<div class="grid g3">' +
-      field("Expertisegebied", sel(w("practice"), d.practice, practices, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC",
+      field("Klantsegment", sel(w("clientSegment"), d.clientSegment, segments, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC",
         hint: "Het team binnen Retail & Consumer Services. De businessunit staat vast." }) +
       field("Hiring manager", sel(w("hiringManagerId"), d.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies" }), { required: true, visibility: "INTERNAL" }) +
       field("Recruiter", sel(w("recruiterId"), d.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen" }), { required: false, visibility: "INTERNAL",
@@ -5132,7 +5305,7 @@ function viewWizard() {
         : "") +
       '<div class="subcard">' + facts([
         ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole],
-        ["Businessunit", BUSINESS_UNIT], ["Expertisegebied", d.practice],
+        ["Businessunit", BUSINESS_UNIT], ["Klantsegment", d.clientSegment],
         ["Hiring manager", userName(d.hiringManagerId)], ["Recruiter", userName(d.recruiterId) || "Nog niet toegewezen"],
         ["Aantal hires", String(d.hires)], ["Niveau", L.seniority[d.seniority]],
         ["Startdatum", fmtDate(d.desiredStartDate)],
@@ -5162,13 +5335,14 @@ function viewWizard() {
     "</div>" +
     "<aside>" + card("Wat gebeurt hierna?",
       '<div class="stack stack-10 small muted">' +
-      "<p>Na het aanmaken opent <b>Rol &amp; context</b>. De vacature krijgt de fase <b>Concept</b>.</p>" +
+      "<p>Na het aanmaken opent <b>De aanvraag</b>. De vacature krijgt de fase <b>Concept</b>.</p>" +
       '<ol class="stack" style="gap:4px;padding-left:18px;margin:0">' +
-      ["Rol & context afmaken: functieverwachtingen en aantrekkelijkheid",
-       "Kandidaatprofiel: must-haves, taal en praktische voorwaarden",
-       "Vacaturetekst per blok genereren en goedkeuren",
-       "Recruitmentplan: strategie, planning en reviewcriteria",
-       "Documenten printen of kopiëren voor de overdracht"]
+      ["De aanvraag afmaken: waarom, kaders en betrokkenen",
+       "De rol: wat gaat iemand doen en wat maakt het aantrekkelijk",
+       "Het profiel: must-haves, taal en praktische voorwaarden",
+       "De vacaturetekst, die zich uit de vorige stappen vult",
+       "De opdracht aan recruitment: kanalen, zoekgebied, planning",
+       "De overdracht: drie documenten printen of kopiëren"]
         .map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>" +
       "<p>Wat je invult wordt hergebruikt in alle uitvoer; je voert niets twee keer in.</p></div>") + "</aside>" +
     "</div></div>";
@@ -5185,7 +5359,7 @@ function wizBlocking() {
 function wizAdvice() {
   const d = WIZ.data;
   const out = [];
-  if (!d.practice) out.push("Expertisegebied.");
+  if (!d.clientSegment) out.push("Klantsegment.");
   if (!d.recruiterId) out.push("Recruiter is nog niet toegewezen.");
   if (!d.desiredStartDate) out.push("Gewenste startdatum.");
   if (!d.location) out.push("Standplaats.");
@@ -5202,7 +5376,7 @@ function createVacancy() {
   const v = blankVacancy();
   v.publicTitle = d.publicTitle;
   v.internalRole = d.internalRole;
-  v.practice = d.practice;
+  v.clientSegment = d.clientSegment;
   v.hiringManagerId = d.hiringManagerId;
   v.recruiterId = d.recruiterId || null;
   Object.assign(v.need, {
@@ -5216,14 +5390,14 @@ function createVacancy() {
   DB.vacancies.push(v);
 
   WIZ.step = 0;
-  const fresh = { publicTitle: "", internalRole: "", practice: "", hiringManagerId: "", recruiterId: "",
+  const fresh = { publicTitle: "", internalRole: "", clientSegment: "", hiringManagerId: "", recruiterId: "",
     hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "", priorityLevel: "NORMAL", priorityReason: "" };
   Object.keys(fresh).forEach((k) => { WIZ.data[k] = fresh[k]; });
 
   toast("Vacature " + v.internalId + " aangemaakt. Maak Rol & context af.");
-  go("#/vacature/" + v.id + "/rol");
+  go("#/vacature/" + v.id + "/aanvraag");
 }
 
 Object.assign(ACTIONS, {

@@ -34,38 +34,40 @@ De delen zijn functioneel gescheiden:
 | `n8-ui` … `n14-pages` | weergavelaag per pagina en tabblad |
 | `n15-actions`, `n16-boot` | bindingen, acties, intakewizard, routing |
 
-## Vaste route door de tool
+## De route: de hiring manager bouwt de case
 
-1. **Rol & kaders** — titel, expertisegebied, omvang, timing, standplaats, salarisrange, prioriteit,
-   onderbouwing, functieverwachtingen en wat déze rol interessant maakt.
-2. **Kandidaatprofiel** — must-haves, taal, certificaten, ervaring, waar het profiel te vinden is,
+De hiring manager is eigenaar van de hele case. Recruitment ontvangt aan het eind een overdracht en
+hoeft niets opnieuw uit te vragen. Wie niet de eigenaar is ziet elk blok op lezen, met één knop om
+het alsnog aan te passen.
+
+1. **De aanvraag** — waarom bestaat deze vacature, voor welke klant of welk programma, nieuw of
+   vervanging, commercieel gegund of niet, prioriteit, omvang, timing, salarisrange, standplaats en
+   betrokkenen. Alles wat de rest bepaalt staat vooraan.
+2. **De rol** — wat gaat iemand doen (maximaal vijf verwachtingen met succescriteria) en wat maakt
+   juist deze rol aantrekkelijk. Het algemene CGI-verhaal zit al in de vaste tekstblokken en hoeft
+   hier niet herhaald te worden.
+3. **Het profiel** — must-haves, taal, certificaten, ervaring, waar het profiel te vinden is,
    praktische voorwaarden, voorkeuren en aandachtspunten voor de screen.
-3. **Vacaturetekst** — driekolomseditor per blok, met herkomst van bronvelden en kanaalvarianten.
-4. **Recruitmentplan** — kanalen, targetbedrijven, zoektermen, **waar we wel en niet zoeken**,
-   planning met deadlines, funneldoelen, gespreksleidraad en reviewcriteria.
-5. **LinkedIn-sourcing** — drie zoekvarianten met Boolean strings, outreach en follow-ups.
-6. **Documenten** — de drie printbare uitvoerdocumenten.
+4. **De vacaturetekst** — vult zich uit de eerste drie stappen, in de vaste CGI-blokopbouw, met
+   echte opmaak: tussenkoppen, opsommingen en vette aanlopen.
+5. **De opdracht aan recruitment** — kanalen, targetbedrijven, zoektermen, waar wel en niet wordt
+   gezocht, planning met deadlines, funneldoelen, interviewproces, gespreksleidraad, reviewcriteria
+   en de LinkedIn Recruiter-uitwerking.
+6. **De overdracht** — drie printbare documenten.
 
-Onder elke stap staat waar je heen gaat, zodat de route van intake naar overdracht compleet is.
+De stappenrail links laat zien waar je bent, wat elke stap oplevert en welke punten nog open staan.
 
-## Meedenken
+## Opmaak in de vacaturetekst
 
-`n6b-suggest.html` bevat een beheerde suggestiebibliotheek per rolfamilie (data & analytics,
-architectuur & platform, managed services, consulting) plus suggesties die altijd gelden binnen
-Retail & Consumer Services. Uit de functietitel, het expertisegebied en de onderbouwing leidt de
-tool de rolfamilie af, plus het aantal jaren ervaring (ook uit uitgeschreven getallen: "drie jaar")
-en of er retailcontext is. Daarop volgen voorstellen voor must-haves, taaleisen, certificaten,
-voorkeuren, aandachtspunten voor de screen, functieverwachtingen en zoektermen.
+De generatoren leveren platte tekst met een kleine opmaaktaal: een regel die met `- ` begint is een
+opsommingsregel, `**vet**` is vet, en een losse korte regel boven een opsomming is een tussenkop.
+`renderRich()` in `n8-ui.html` maakt daar echte koppen en lijstjes van, op het scherm en in de
+documenten. Bij kopiëren gaat dezelfde platte tekst mee, zodat die in een mail of het
+vacaturesysteem bruikbaar blijft.
 
-Niets wordt automatisch toegepast: je vinkt aan wat je wil overnemen. Een overgenomen suggestie
-krijgt het label "Overgenomen suggestie", dat verdwijnt zodra je de tekst zelf aanpast.
-Certificaten kunnen ook los uit een dropdown worden gekozen, met de certificaten van de herkende
-rolfamilie bovenaan. Elke suggestie staat letterlijk in de bibliotheek en is dus na te lezen en
-aan te passen; met een echte AI-provider vult het model dezelfde categorieën.
-
-Stap 3 vult zichzelf één keer per vacature en taal uit de voorgaande stappen. Blokken die nog niet
-gevuld kunnen worden blijven leeg, met de reden eronder in de blokkenlijst ("wordt gevuld uit …"),
-in plaats van een tekst die zegt dat er nog niets is.
+De toon is standaard enthousiast: je-vorm, actief, een openingsvraag, en concrete beloftes in plaats
+van functie-eisenproza. De taal- en werkrechteis staat niet meer bovenaan de vacature maar bij de
+eisen, in een blok "Goed om te weten" dat automatisch wegvalt zodra er niets te melden is.
 
 ## Opslag
 
