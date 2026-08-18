@@ -6,29 +6,30 @@
    item in de state; toevoegen en verwijderen gaan via de actielaag. */
 
 function repeat(v, listPath, items, cfg) {
+  const ed = cfg.editable !== false;
   const atMax = cfg.max !== undefined && items.length >= cfg.max;
   const cards = items.map((item, i) => {
     const base = bindPath(v, listPath + "#" + item.id + ".");
     const controls = cfg.fields.map((f) => {
       const val = item[f.name];
-      if (f.kind === "check") return '<div style="grid-column:span ' + (f.span || 3) + '">' + check(base + f.name, !!val, f.label) + "</div>";
+      if (f.kind === "check") return '<div style="grid-column:span ' + (f.span || 3) + '">' + check(base + f.name, !!val, f.label, { disabled: !ed }) + "</div>";
       let ctl;
-      if (f.kind === "area") ctl = area(base + f.name, val, f.rows || 2, { placeholder: f.placeholder });
-      else if (f.kind === "select") ctl = sel(base + f.name, val, f.options, { placeholder: f.placeholder });
-      else ctl = inp(base + f.name, val, { type: f.kind === "number" ? "number" : f.kind === "date" ? "date" : "text", placeholder: f.placeholder });
+      if (f.kind === "area") ctl = area(base + f.name, val, f.rows || 2, { disabled: !ed, placeholder: f.placeholder });
+      else if (f.kind === "select") ctl = sel(base + f.name, val, f.options, { disabled: !ed, placeholder: f.placeholder });
+      else ctl = inp(base + f.name, val, { type: f.kind === "number" ? "number" : f.kind === "date" ? "date" : "text", disabled: !ed, placeholder: f.placeholder });
       return '<div style="grid-column:span ' + (f.span || 6) + '">' +
         field(f.label, ctl, { required: f.required, visibility: f.visibility, importance: f.importance, hint: f.hint }) + "</div>";
     }).join("");
     return '<div class="subcard"><div class="subcard-head"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
-      btn("Verwijderen", "removeItem", { vid: v.id, list: listPath, item: item.id }, { variant: "danger", sm: true }) + "</div>" +
+      (ed ? btn("Verwijderen", "removeItem", { vid: v.id, list: listPath, item: item.id }, { variant: "danger", sm: true }) : "") + "</div>" +
       '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">' + controls + "</div></div>";
   }).join("");
 
   return '<div class="stack stack-14">' +
     (items.length ? cards : '<p class="small muted">Nog geen ' + esc(cfg.cardLabel.toLowerCase()) + " toegevoegd.</p>") +
-    '<div class="row">' + btn(cfg.addLabel, "addItem", { vid: v.id, list: listPath }, { variant: "outline", sm: true, disabled: atMax }) +
+    (ed ? '<div class="row">' + btn(cfg.addLabel, "addItem", { vid: v.id, list: listPath }, { variant: "outline", sm: true, disabled: atMax }) +
       (cfg.max !== undefined ? '<span class="xs ' + (atMax ? "" : "faint") + '"' + (atMax ? ' style="color:var(--warn);font-weight:600"' : "") + ">" +
-        items.length + " van maximaal " + cfg.max + (atMax ? " — maximum bereikt" : "") + "</span>" : "") + "</div>" +
+        items.length + " van maximaal " + cfg.max + (atMax ? " — maximum bereikt" : "") + "</span>" : "") + "</div>" : "") +
   "</div>";
 }
 
@@ -36,20 +37,24 @@ function repeat(v, listPath, items, cfg) {
 
 function tabProfile(v) {
   const p = v.profile;
+  const ed = can("vacancy.editProfile");
   const b = (path) => bindPath(v, path);
   const LEVELS = Object.entries(L.langLevel).map(([value, label]) => ({ value, label }));
+  const dis = { disabled: !ed };
 
   return '<div class="stack stack-20">' +
+    ownerNote("vacancy.editProfile") +
     card("Must-haves (maximaal 5)",
       '<p class="small muted">Must-haves worden in de vacaturetekst als eis geformuleerd en vormen de basis voor de interviewvragen ' +
       "en de reviewcriteria voor recruitment. Hou het bij vijf: elke extra eis maakt de pool kleiner.</p>" +
       repeat(v, "profile.mustHaves", p.mustHaves, {
-        cardLabel: "Must-have", addLabel: "Must-have toevoegen", max: 5,
+        cardLabel: "Must-have", addLabel: "Must-have toevoegen", max: 5, editable: ed,
         fields: [
           { name: "description", label: "Omschrijving", kind: "area", required: true, importance: "MUST_HAVE", visibility: "PUBLIC", span: 6 },
           { name: "whyNecessary", label: "Waarom noodzakelijk?", kind: "area", visibility: "INTERNAL", span: 3, required: false },
           { name: "howVerified", label: "Waar let recruitment op?", kind: "area", visibility: "INTERNAL", span: 3, required: false,
             hint: "Komt letterlijk in de reviewcriteria en de gespreksleidraad." },
+          { name: "exceptionApprover", label: "Wie mag een uitzondering goedkeuren?", visibility: "INTERNAL", span: 3, required: false },
           { name: "altEvidence", label: "Alternatief bewijs toegestaan", kind: "check", span: 3 },
           { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 3 },
         ],
@@ -58,7 +63,7 @@ function tabProfile(v) {
       '<p class="small muted">Alleen het niveau dat de werkpraktijk echt vraagt. &ldquo;Native&rdquo; is bewust een aparte optie, ' +
       "maar gebruik het alleen wanneer moedertaalniveau daadwerkelijk nodig is.</p>" +
       repeat(v, "profile.languages", p.languages, {
-        cardLabel: "Taal", addLabel: "Taal toevoegen",
+        cardLabel: "Taal", addLabel: "Taal toevoegen", editable: ed,
         fields: [
           { name: "language", label: "Taal", kind: "select", options: DB.picklists.language.map((x) => ({ value: x, label: x })), placeholder: "Kies een taal", required: true, span: 2 },
           { name: "importance", label: "Must-have of voorkeur", kind: "select", options: { MUST_HAVE: "Must-have", PREFERENCE: "Voorkeur" }, required: true, span: 2 },
@@ -67,57 +72,93 @@ function tabProfile(v) {
           { name: "neededFor", label: "Voor welke werkzaamheden is de taal nodig?", kind: "area", visibility: "PUBLIC", span: 3, required: false,
             hint: "Wordt gebruikt om de eis in de vacaturetekst uit te leggen." },
           { name: "businessReason", label: "Zakelijke reden", kind: "area", visibility: "PUBLIC", span: 3, required: false },
+          { name: "howAssessed", label: "Hoe bespreekt of toetst recruitment dit?", kind: "area", visibility: "INTERNAL", span: 6, required: false,
+            hint: "Komt in de gespreksleidraad en de reviewcriteria." },
           { name: "isPublic", label: "Publiek opnemen in de vacaturetekst", kind: "check", span: 3 },
+        ],
+      })) +
+    card("Certificaten",
+      '<p class="small muted">Vermeld alleen wat de werkpraktijk vraagt, met een alternatief waar dat kan. ' +
+      "De verificatiemethode komt in de reviewcriteria voor recruitment.</p>" +
+      repeat(v, "profile.certificates", p.certificates, {
+        cardLabel: "Certificaat", addLabel: "Certificaat toevoegen", editable: ed,
+        fields: [
+          { name: "name", label: "Naam", required: true, span: 3 },
+          { name: "importance", label: "Verplicht of gewenst", kind: "select", options: { MUST_HAVE: "Verplicht", PREFERENCE: "Gewenst" }, span: 3 },
+          { name: "alternatives", label: "Mogelijke alternatieven", span: 3, required: false },
+          { name: "verification", label: "Hoe verifieert recruitment dit?", visibility: "INTERNAL", span: 3, required: false },
+          { name: "alternativeAllowed", label: "Alternatief toegestaan", kind: "check", span: 3 },
+          { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 3 },
         ],
       })) +
     card("Ervaring en achtergrond",
       '<div class="grid g4">' +
-      field("Minimum relevante ervaring (jaren)", inp(b("profile.minYearsExperience"), p.minYearsExperience, { type: "number", min: 0 }), { required: false, visibility: "PUBLIC" }) +
-      field("Opleidingsniveau", sel(b("profile.educationLevel"), p.educationLevel, DB.picklists.educationLevel.map((x) => ({ value: x, label: x })), { placeholder: "Geen minimum" }), { required: false, visibility: "PUBLIC" }) +
-      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.retailExperienceRequired"), p.retailExperienceRequired, "Retailervaring vereist") + "</div>" +
-      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.consultancyExperienceRequired"), p.consultancyExperienceRequired, "Consultancyervaring vereist") + "</div>" +
+      field("Minimum relevante ervaring (jaren)", inp(b("profile.minYearsExperience"), p.minYearsExperience, { type: "number", min: 0, disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
+      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.yearsIsHardRequirement"), p.yearsIsHardRequirement, "Aantal jaren is een harde eis", dis) + "</div>" +
+      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.retailExperienceRequired"), p.retailExperienceRequired, "Retailervaring vereist", dis) + "</div>" +
+      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.consultancyExperienceRequired"), p.consultancyExperienceRequired, "Consultancyervaring vereist", dis) + "</div>" +
       "</div>" +
-      field("Opleidingsrichting", inp(b("profile.educationField"), p.educationField), { required: false, visibility: "PUBLIC" }) +
       (p.retailExperienceRequired
-        ? field("Type retailervaring", area(b("profile.retailExperienceType"), p.retailExperienceType, 2), { required: false, visibility: "PUBLIC" })
+        ? field("Type retailervaring", area(b("profile.retailExperienceType"), p.retailExperienceType, 2, dis), { required: false, visibility: "PUBLIC" })
         : "") +
-      field("Eerder behaalde relevante resultaten", area(b("profile.achievedResults"), p.achievedResults, 2), { required: false, visibility: "INTERNAL",
+      field("Eerder behaalde relevante resultaten", area(b("profile.achievedResults"), p.achievedResults, 2, dis), { required: false, visibility: "INTERNAL",
         hint: "Wordt gebruikt om interviewvragen te genereren." }) +
+      '<details class="disclose"><summary>Opleiding</summary><div>' +
       '<div class="row" style="gap:20px">' +
-      check(b("profile.equivalentExperienceAllowed"), p.equivalentExperienceAllowed, "Vergelijkbare ervaring toegestaan in plaats van diploma") +
-      check(b("profile.experiencePublic"), p.experiencePublic, "Ervaringseisen publiek opnemen") + "</div>") +
+      check(b("profile.educationRequired"), p.educationRequired, "Specifieke opleiding vereist", dis) +
+      check(b("profile.equivalentExperienceAllowed"), p.equivalentExperienceAllowed, "Vergelijkbare ervaring toegestaan", dis) +
+      check(b("profile.educationPublic"), p.educationPublic, "Publiek opnemen", dis) + "</div>" +
+      '<div class="grid g4">' +
+      field("Minimaal niveau", sel(b("profile.educationLevel"), p.educationLevel, DB.picklists.educationLevel.map((x) => ({ value: x, label: x })), { placeholder: "Geen minimum", disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
+      field("Opleidingsrichting", inp(b("profile.educationField"), p.educationField, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Andere toegestane richtingen", inp(b("profile.educationAltFields"), p.educationAltFields, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Must-have of voorkeur", sel(b("profile.educationImportance"), p.educationImportance, { MUST_HAVE: "Must-have", PREFERENCE: "Voorkeur" }, { disabled: !ed }), { required: false }) +
+      "</div></div></details>" +
+      '<details class="disclose"><summary>Verdieping voor de gespreksleidraad</summary><div>' +
+      field("Gewenste project-, team- of klantcomplexiteit", area(b("profile.desiredComplexity"), p.desiredComplexity, 2, dis), { required: false, visibility: "INTERNAL",
+        hint: "Bijvoorbeeld: programma's met meerdere stakeholders en een team van vijf tot vijftien mensen." }) +
+      check(b("profile.experiencePublic"), p.experiencePublic, "Ervaringseisen publiek opnemen", dis) +
+      "</div></details>") +
     card("Waar vinden we dit profiel?",
       '<p class="small muted">Sourcinghints, geen eisen. Deze velden vullen automatisch de LinkedIn-search en de talentpersona&rsquo;s.</p>' +
       '<div class="grid g2">' +
-      field("Huidige functietitels", inp(b("profile.desiredCurrentTitles"), p.desiredCurrentTitles), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
-      field("Alternatieve functietitels", inp(b("profile.alternativeTitles"), p.alternativeTitles), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
-      field("Sectoren", inp(b("profile.desiredSectors"), p.desiredSectors), { required: false, visibility: "PUBLIC", hint: "Komma-gescheiden." }) +
-      field("Alternatieve sectoren", inp(b("profile.alternativeSectors"), p.alternativeSectors), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
-      field("Interessante werkgevers", inp(b("profile.desiredEmployers"), p.desiredEmployers), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
-      field("Gewenste regio", inp(b("profile.desiredRegion"), p.desiredRegion), { required: false, visibility: "PUBLIC" }) +
+      field("Huidige functietitels", inp(b("profile.desiredCurrentTitles"), p.desiredCurrentTitles, dis), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
+      field("Alternatieve functietitels", inp(b("profile.alternativeTitles"), p.alternativeTitles, dis), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
+      field("Sectoren", inp(b("profile.desiredSectors"), p.desiredSectors, dis), { required: false, visibility: "PUBLIC", hint: "Komma-gescheiden." }) +
+      field("Alternatieve sectoren", inp(b("profile.alternativeSectors"), p.alternativeSectors, dis), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
+      field("Eerdere functietitels", inp(b("profile.desiredPreviousTitles"), p.desiredPreviousTitles, dis), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
+      field("Interessante werkgevers", inp(b("profile.desiredEmployers"), p.desiredEmployers, dis), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
+      field("Gewenste regio", inp(b("profile.desiredRegion"), p.desiredRegion, dis), { required: false, visibility: "PUBLIC" }) +
       "</div>") +
     card("Praktische voorwaarden",
       note("<p>Deze voorwaarden worden door de recruiter besproken tijdens de normale review of screen. " +
         "De applicatie past ze nooit automatisch toe op een kandidaat en wijst niemand af.</p>", "info") +
       '<div class="grid g2">' +
       '<div class="subcard tint">' +
-        check(b("profile.sponsorshipAvailable"), p.sponsorshipAvailable, "Visumsponsoring is mogelijk voor deze vacature") +
-        check(b("profile.workRightRequiredAtStart"), p.workRightRequiredAtStart, "Kandidaat moet op de startdatum zelfstandig in Nederland mogen werken") +
-        check(b("profile.mustBeBasedInNL"), p.mustBeBasedInNL, "Kandidaat moet in Nederland gevestigd of praktisch inzetbaar zijn") +
+        check(b("profile.sponsorshipAvailable"), p.sponsorshipAvailable, "Visumsponsoring is mogelijk voor deze vacature", dis) +
+        check(b("profile.workRightRequiredAtStart"), p.workRightRequiredAtStart, "Kandidaat moet op de startdatum zelfstandig in Nederland mogen werken", dis) +
+        check(b("profile.mustBeBasedInNL"), p.mustBeBasedInNL, "Kandidaat moet in Nederland gevestigd of praktisch inzetbaar zijn", dis) +
       "</div>" +
-      field("Toelichting sponsorshipbeleid", area(b("profile.sponsorshipNotes"), p.sponsorshipNotes, 4), { required: false, visibility: "INTERNAL",
+      field("Toelichting sponsorshipbeleid", area(b("profile.sponsorshipNotes"), p.sponsorshipNotes, 4, dis), { required: false, visibility: "INTERNAL",
         hint: "Wordt gebruikt in de overdracht aan recruitment, bijvoorbeeld om uit te leggen dat het per vacature verschilt." }) +
       "</div>" +
       '<div class="grid g2">' +
-      field("Vereiste aanwezigheid op kantoor of klantlocatie", area(b("profile.onsitePresenceRequired"), p.onsitePresenceRequired, 2), { required: false, visibility: "PUBLIC",
+      field("Vereiste aanwezigheid op kantoor of klantlocatie", area(b("profile.onsitePresenceRequired"), p.onsitePresenceRequired, 2, dis), { required: false, visibility: "PUBLIC",
         hint: "Formuleer als concrete inzetbaarheid, bijvoorbeeld: gemiddeld drie dagen per week in Amsterdam, Utrecht en Rotterdam." }) +
-      field("Reisbereidheid", area(b("profile.travelWillingness"), p.travelWillingness, 2), { required: false, visibility: "PUBLIC" }) +
+      field("Reisbereidheid", area(b("profile.travelWillingness"), p.travelWillingness, 2, dis), { required: false, visibility: "PUBLIC" }) +
       "</div>" +
-      check(b("profile.availabilityPublic"), p.availabilityPublic, "Inzetbaarheid publiek opnemen")) +
+      '<div class="grid g4">' +
+      field("Specifiek gebied", inp(b("profile.specificArea"), p.specificArea, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Beschikbaar vanaf", inp(b("profile.availableFrom"), inputDate(p.availableFrom), { type: "date", disabled: !ed }), { required: false }) +
+      field("Dagen op locatie", inp(b("profile.onsiteDays"), p.onsiteDays, { type: "number", min: 0, max: 5, disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
+      '<div class="stack stack-6" style="justify-content:flex-end">' +
+        check(b("profile.internationalTravel"), p.internationalTravel, "Internationale reisbereidheid", dis) +
+        check(b("profile.availabilityPublic"), p.availabilityPublic, "Inzetbaarheid publiek opnemen", dis) + "</div>" +
+      "</div>") +
     card("Voorkeuren (maximaal 5)",
       '<p class="small muted">Voorkeuren worden nooit als eis geformuleerd. Ze komen in het blok &ldquo;Daarnaast zien we graag&rdquo;.</p>' +
       repeat(v, "profile.preferences", p.preferences, {
-        cardLabel: "Voorkeur", addLabel: "Voorkeur toevoegen", max: 5,
+        cardLabel: "Voorkeur", addLabel: "Voorkeur toevoegen", max: 5, editable: ed,
         fields: [
           { name: "description", label: "Omschrijving", kind: "area", required: true, importance: "PREFERENCE", visibility: "PUBLIC", span: 6 },
           { name: "whyDesired", label: "Waarom gewenst?", kind: "area", visibility: "INTERNAL", span: 3, required: false },
@@ -128,12 +169,15 @@ function tabProfile(v) {
       note("<p><b>Nooit automatisch toegepast.</b> Een harde voorwaarde is een objectief gegeven, een bespreekpunt is een gespreksonderwerp. " +
         "De recruiter weegt dit zelf tijdens de screen; de applicatie neemt geen kandidaatbeslissing.</p>", "warn") +
       repeat(v, "profile.blockers", p.blockers, {
-        cardLabel: "Aandachtspunt", addLabel: "Aandachtspunt toevoegen",
+        cardLabel: "Aandachtspunt", addLabel: "Aandachtspunt toevoegen", editable: ed,
         fields: [
           { name: "description", label: "Omschrijving", kind: "area", required: true, visibility: "INTERNAL", span: 6 },
           { name: "kind", label: "Soort", kind: "select", options: L.blockerKind, span: 3 },
           { name: "discussInStage", label: "In welke fase bespreken?", kind: "select", options: DB.picklists.interviewStage.map((x) => ({ value: x, label: x })), placeholder: "Kies een fase", span: 3 },
-          { name: "recruiterNote", label: "Hoe pak je dit gesprek aan?", kind: "area", visibility: "INTERNAL", span: 6, required: false },
+          { name: "reason", label: "Reden", kind: "area", visibility: "INTERNAL", span: 3, required: false },
+          { name: "recruiterNote", label: "Hoe pak je dit gesprek aan?", kind: "area", visibility: "INTERNAL", span: 3, required: false },
+          { name: "exceptionDecider", label: "Wie beslist over een uitzondering?", visibility: "INTERNAL", span: 3, required: false },
+          { name: "exceptionPossible", label: "Uitzondering mogelijk", kind: "check", span: 3 },
         ],
       })) +
   "</div>";

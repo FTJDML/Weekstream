@@ -13,7 +13,7 @@ const WIZ = {
     hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "",
-    urgencyLevel: "NORMAL", urgencyReason: "",
+    priorityLevel: "NORMAL", priorityReason: "",
   },
 };
 
@@ -61,11 +61,11 @@ function viewWizard() {
       '<div class="grid g3">' +
       field("Salarisrange minimum", inp(w("salaryMin"), d.salaryMin, { type: "number", placeholder: "5800" }), { required: false, visibility: "INTERNAL" }) +
       field("Salarisrange maximum", inp(w("salaryMax"), d.salaryMax, { type: "number", placeholder: "7400" }), { required: false, visibility: "INTERNAL" }) +
-      field("Urgentie", sel(w("urgencyLevel"), d.urgencyLevel, L.urgency), { required: false }) +
+      field("Prioriteit", sel(w("priorityLevel"), d.priorityLevel, L.priority), { required: false }) +
       "</div>" +
       field("Waarom is deze vacature nodig?", area(w("whyNeeded"), d.whyNeeded, 3, { placeholder: "Bijvoorbeeld: twee gegunde klantprogramma's met een startdatum in Q4." }), { required: false, visibility: "INTERNAL",
         hint: "Voedt het recruitmentplan en de overdracht. Komt niet in de publieke vacaturetekst." }) +
-      field("Toelichting urgentie", inp(w("urgencyReason"), d.urgencyReason), { required: false, visibility: "INTERNAL" }),
+      field("Toelichting prioriteit", inp(w("priorityReason"), d.priorityReason), { required: false, visibility: "INTERNAL" }),
     controle: (blocking.length
       ? note("<p><b>Nog nodig om te starten</b></p>" + blocking.map((x) => "<p>· " + esc(x) + "</p>").join(""), "warn")
       : note("<p><b>Klaar om aan te maken.</b> De vacature krijgt de fase Concept. Daarna vul je het profiel, de tekst en het plan per tabblad aan.</p>", "ok")) +
@@ -81,7 +81,7 @@ function viewWizard() {
         ["Startdatum", fmtDate(d.desiredStartDate)],
         ["Salarisrange", d.salaryMin && d.salaryMax ? euro(d.salaryMin) + " – " + euro(d.salaryMax) : "—"],
         ["Standplaats", [d.location, L.workModel[d.workModel], d.onsiteDays ? d.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
-        ["Urgentie", L.urgency[d.urgencyLevel]],
+        ["Prioriteit", L.priority[d.priorityLevel]],
       ]) + "</div>",
   }[step.id];
 
@@ -153,7 +153,7 @@ function createVacancy() {
     desiredStartDate: d.desiredStartDate, location: d.location, workModel: d.workModel, onsiteDays: d.onsiteDays,
     salaryMin: d.salaryMin, salaryMax: d.salaryMax, whyNeeded: d.whyNeeded,
   });
-  v.urgency = { level: d.urgencyLevel, reason: d.urgencyReason, businessDeadline: null };
+  v.priority = { level: d.priorityLevel, reason: d.priorityReason, businessDeadline: null };
   v.log = [{ at: new Date().toISOString(), who: me().name, action: "CREATE", entity: "Vacancy",
     summary: "Vacature " + v.internalId + " aangemaakt: " + d.publicTitle + "." }];
   DB.vacancies.push(v);
@@ -162,7 +162,7 @@ function createVacancy() {
   const fresh = { publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
     hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
-    salaryMin: null, salaryMax: null, whyNeeded: "", urgencyLevel: "NORMAL", urgencyReason: "" };
+    salaryMin: null, salaryMax: null, whyNeeded: "", priorityLevel: "NORMAL", priorityReason: "" };
   Object.keys(fresh).forEach((k) => { WIZ.data[k] = fresh[k]; });
 
   toast("Vacature " + v.internalId + " aangemaakt. Maak Rol & context af.");

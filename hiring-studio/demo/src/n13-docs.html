@@ -70,7 +70,7 @@ function docProfile(v) {
 
   return head +
     kv([["Aangevraagd door", userName(v.hiringManagerId)], ["Recruiter", userName(v.recruiterId) || "nog niet toegewezen"],
-      ["Aantal hires", String(v.need.hires)], ["Urgentie", L.urgencyShort[v.urgency.level]],
+      ["Aantal hires", String(v.need.hires)], ["Prioriteit", L.priorityShort[v.priority.level]],
       ["Gewenste startdatum", fmtDate(v.need.desiredStartDate)]]) +
     "<h2>Kern van de rol</h2><p>" + esc(c.roleCore) + "</p>" +
     "<h2>Wie zoeken we</h2>" +
@@ -121,7 +121,7 @@ function docProfilePlain(v) {
   const s = v.strategy, p = v.profile;
   const out = ["PROFIELPROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
   out.push("Aangevraagd door: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"));
-  out.push("Aantal hires: " + v.need.hires + " | Urgentie: " + L.urgencyShort[v.urgency.level] +
+  out.push("Aantal hires: " + v.need.hires + " | Prioriteit: " + L.priorityShort[v.priority.level] +
     " | Startdatum: " + fmtDate(v.need.desiredStartDate), "");
   if (!s) { out.push("Nog niet gegenereerd: genereer eerst de recruitmentstrategie."); return out.join("\n"); }
   const c = s.card;
@@ -160,13 +160,13 @@ function docProfilePlain(v) {
 /* ---------- document 3: recruitmentplan en deadlines ---------- */
 
 function docPlan(v) {
-  const s = v.strategy, ud = urgencyDefaults(v), p = v.plan;
+  const s = v.strategy, ud = priorityDefaults(v), p = v.plan;
   const head = docHead(v, "Recruitmentplan en deadlines", "Voor recruitment en hiring manager");
   const rows = planRows(v).filter(([, d]) => d);
 
   return head +
     kv([["Vacature", v.publicTitle], ["Aantal hires", String(v.need.hires)],
-      ["Urgentie", L.urgency[v.urgency.level]], ["Toelichting urgentie", v.urgency.reason],
+      ["Prioriteit", L.priority[v.priority.level]], ["Toelichting prioriteit", v.priority.reason],
       ["Hiring manager", userName(v.hiringManagerId)], ["Recruiter", userName(v.recruiterId) || "nog niet toegewezen"]]) +
     "<h2>Planning</h2>" +
     (rows.length
@@ -179,7 +179,7 @@ function docPlan(v) {
       : '<p class="muted">Nog geen planning ingevuld. Gebruik “Planning voorstellen” bij het recruitmentplan.</p>') +
     kv([["Feedbacktermijn hiring manager", p.feedbackSlaHours + " uur op doorgezette kandidaten"],
       ["Evaluatiemoment", "elke " + p.evalDays + " werkdagen"],
-      ["Klant- of businessdeadline", v.urgency.businessDeadline ? fmtDate(v.urgency.businessDeadline) : ""],
+      ["Klant- of businessdeadline", v.priority.businessDeadline ? fmtDate(v.priority.businessDeadline) : ""],
       ["Afspraken", p.notes]]) +
     "<h2>Kanalen en wekelijkse inzet</h2>" +
     (v.channels.filter((c) => c.inUse).length
@@ -190,7 +190,7 @@ function docPlan(v) {
       : '<p class="muted">Nog geen kanalen aangevinkt.</p>') +
     (v.weeklyActivities.length
       ? "<h3>Sourcinginzet per week</h3>" + ul(v.weeklyActivities.map((a) => a.activity + ": " + a.target + " per week" + (a.owner ? " (" + a.owner + ")" : "")))
-      : '<p class="muted">Standaardinzet bij urgentie ' + esc(ud.label) + ": " + esc(ud.activities.map((a) => a.activity + " " + a.target).join(", ")) + "</p>") +
+      : '<p class="muted">Standaardinzet bij prioriteit ' + esc(ud.label) + ": " + esc(ud.activities.map((a) => a.activity + " " + a.target).join(", ")) + "</p>") +
     "<h2>Funneldoelen</h2>" +
     '<p class="muted">Teruggerekend vanaf ' + v.need.hires + " gewenste hire(s), met " + v.inboundSharePct + "% instroom via inbound. " +
     "Dit zijn planningsgetallen, geen registratie.</p>" +
@@ -218,7 +218,7 @@ function docPlanPlain(v) {
   const s = v.strategy, p = v.plan;
   const out = ["RECRUITMENTPLAN EN DEADLINES — " + v.publicTitle + " (" + v.internalId + ")", "",
     "Hiring manager: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"),
-    "Aantal hires: " + v.need.hires + " | Urgentie: " + L.urgency[v.urgency.level], "", "PLANNING"];
+    "Aantal hires: " + v.need.hires + " | Prioriteit: " + L.priority[v.priority.level], "", "PLANNING"];
   planRows(v).forEach(([label, d]) => { if (d) out.push("- " + label + ": " + fmtDate(d)); });
   out.push("", "Feedbacktermijn hiring manager: " + p.feedbackSlaHours + " uur",
     "Evaluatiemoment: elke " + p.evalDays + " werkdagen");

@@ -50,6 +50,9 @@ De demo bevat wat de tool sterk maakt en niets daarbuiten:
 
 Bewust **niet** aanwezig: dashboard, maandagreview, wekelijkse registratie, goedkeuringsflow,
 health-berekening, historie. Die zaten in een eerdere versie en zijn eruit gehaald.
+Wat er in de eerste snoeironde te veel uit ging en weer terug is — certificaten, de
+verificatie- en uitzonderingsvelden, de opleidings- en ervaringsdetails, prioriteit P1–P4 en de
+rolverdeling — staat in `../VEREENVOUDIGING.md`.
 
 ## Acceptatietest
 
@@ -58,8 +61,9 @@ npm install playwright   # eenmalig, of gebruik een bestaande installatie
 node acceptatie.mjs
 ```
 
-40 browsergestuurde controles: alle pagina's en tabbladen, generatie van alle blokken,
+43 browsergestuurde controles: alle pagina's en tabbladen, generatie van alle blokken,
 vergrendeling die bulkgeneratie overleeft, stale-markering, de drie documenten, de wizard,
-rolwissel, CGI-huisstijl, darkmode en het ontbreken van horizontale paginascroll.
+de rolverdeling met "Toch aanpassen", CGI-huisstijl, darkmode en het ontbreken van horizontale
+paginascroll.
 De test controleert ook expliciet dat interne informatie (salarisrange, interne motivatie)
 niet in publieke output terechtkomt.

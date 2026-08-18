@@ -31,7 +31,7 @@ function parseHash() {
   const r = { page: seg[0] || "vacatures", id: null, tab: "rol",
     lang: qs.get("lang") === "EN" ? "EN" : "NL", block: qs.get("block"), doc: qs.get("doc"), filters: {} };
   if (r.page === "vacature") { r.id = seg[1] || null; r.tab = seg[2] || "rol"; }
-  ["status", "recruiter", "q"].forEach((k) => { const val = qs.get(k); if (val) r.filters[k] = val; });
+  ["status", "priority", "recruiter", "q"].forEach((k) => { const val = qs.get(k); if (val) r.filters[k] = val; });
   return r;
 }
 
@@ -49,11 +49,13 @@ function toast(msg) {
 /* ---------- bouwstenen ---------- */
 
 function chip(text, tone) { return '<span class="chip' + (tone ? " " + tone : "") + '">' + esc(text) + "</span>"; }
-const URGENCY_TONE = { HIGH: "crit", NORMAL: "", LOW: "hold" };
-const STATUS_TONE = { CONCEPT: "", IN_INTAKE: "warn", HANDOVER: "accent", LIVE: "ok", CLOSED: "hold" };
+const PRIORITY_TONE = { P1_CRITICAL: "crit", P2_HIGH: "warn", P3_STANDARD: "accent", P4_PIPELINE: "hold" };
+const STATUS_TONE = { CONCEPT: "", IN_INTAKE: "warn", READY_FOR_REVIEW: "warn", TEXT_IN_REVIEW: "warn",
+  READY_TO_PUBLISH: "accent", HANDOVER: "accent", ACTIVE: "ok", INTERVIEWING: "ok", OFFER: "ok",
+  ON_HOLD: "hold", CLOSED: "hold" };
 const TEXT_TONE = { MISSING: "", GENERATED: "accent", EDITED: "accent", STALE: "warn", APPROVED: "ok", LOCKED: "hold" };
 
-function urgencyChip(level, short) { return level ? chip(short ? L.urgencyShort[level] : L.urgency[level], URGENCY_TONE[level]) : ""; }
+function prioChip(level, short) { return level ? chip(short ? L.priorityShort[level] : L.priority[level], PRIORITY_TONE[level]) : ""; }
 function statusChip(s) { return chip(L.status[s], STATUS_TONE[s]); }
 function textStatusChip(s) { return chip(L.textStatus[s], TEXT_TONE[s]); }
 function aiChip() { return chip("AI-suggestie — nog goedkeuren", "accent"); }
@@ -170,6 +172,7 @@ function demoNotice() {
 function filterRows(rows, f) {
   return rows.filter((r) => {
     if (f.status && r.status !== f.status) return false;
+    if (f.priority && r.priority !== f.priority) return false;
     if (f.recruiter) { if (f.recruiter === "NONE" ? !!r.recruiterId : r.recruiterId !== f.recruiter) return false; }
     if (f.q) {
       const q = f.q.toLowerCase();
@@ -182,7 +185,7 @@ function filterRows(rows, f) {
 function vacancyTable(rows) {
   if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
   return '<div class="tablewrap"><table><thead><tr>' +
-    ["Vacature", "Businessunit", "Urgentie", "Status", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
+    ["Vacature", "Businessunit", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
       .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows.map((r) => {
@@ -190,7 +193,7 @@ function vacancyTable(rows) {
       return "<tr>" +
         '<td style="min-width:220px"><a href="#/vacature/' + r.id + '/rol"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
         "<td>" + esc(r.businessUnit || "—") + "</td>" +
-        "<td>" + urgencyChip(r.urgency, true) + "</td>" +
+        "<td>" + prioChip(r.priority, true) + "</td>" +
         "<td>" + statusChip(r.status) + "</td>" +
         "<td>" + esc(r.hiringManager || "—") + "</td>" +
         "<td>" + (r.recruiter ? esc(r.recruiter) : '<span style="color:var(--warn)">Niet toegewezen</span>') + "</td>" +
@@ -208,12 +211,13 @@ function viewVacancies() {
   const recruiters = DB.users.filter((u) => u.role === "RECRUITER");
   return '<div class="stack stack-20">' +
     '<div class="spread"><div><h1>Vacatures</h1><p class="small muted">' + rows.length + " van " + all.length +
-      " vacatures. Gesorteerd op fase en urgentie.</p></div>" +
+      " vacatures. Gesorteerd op fase en prioriteit.</p></div>" +
       btn("Nieuwe vacature", "newVacancy") + "</div>" +
     demoNotice() +
     '<section class="card"><div class="card-body" style="padding-top:16px"><div class="grid g4">' +
       field("Zoeken", inp("filter.q", f.q || "", { placeholder: "Titel of vacature-ID" })) +
-      field("Status", sel("filter.status", f.status || "", L.status, { placeholder: "Alle statussen" })) +
+      field("Fase", sel("filter.status", f.status || "", L.status, { placeholder: "Alle fasen" })) +
+      field("Prioriteit", sel("filter.priority", f.priority || "", L.priority, { placeholder: "Alle prioriteiten" })) +
       field("Recruiter", sel("filter.recruiter", f.recruiter || "", [{ value: "NONE", label: "Zonder recruiter" }].concat(recruiters.map((x) => ({ value: x.id, label: x.name }))), { placeholder: "Alle recruiters" })) +
       '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' + btn("Filters wissen", "clearFilters", {}, { variant: "outline" }) + "</div>" +
     "</div></div></section>" +

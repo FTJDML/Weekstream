@@ -280,8 +280,8 @@ const CHANNEL_PURPOSE = {
 
 function generateStrategy(v) {
   const p = v.profile, n = v.need, a = v.attractiveness;
-  const level = v.urgency.level;
-  const ud = urgencyDefaults(v);
+  const level = v.priority.level;
+  const ud = priorityDefaults(v);
   const warnings = [];
   if (!p.mustHaves.length) warnings.push("Geen must-haves vastgesteld; het minimaal acceptabele profiel is daardoor niet scherp.");
   if (!v.targetCompanies.length) warnings.push("Geen targetbedrijven ingevuld; de kanaalstrategie voor LinkedIn Recruiter blijft algemeen.");

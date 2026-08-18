@@ -115,12 +115,15 @@ function tabText(v) {
   const modules =
     card("Publicatie- en outputinstellingen",
       '<div class="grid g3">' +
+      field("Taal van de vacaturetekst", sel(b("publication.language"), cfg.language, L.outLang), { required: false,
+        hint: "Bepaalt welke blokkenset standaard wordt gebruikt; hierboven wissel je van taal." }) +
       field("Tone of voice", sel(b("publication.tone"), cfg.tone, L.tone), { required: false }) +
       field("Lengte", sel(b("publication.length"), cfg.length, L.length), { required: false }) +
       "</div>" +
       '<div class="grid g3">' +
       [["mentionHiringManager", "Hiring manager noemen"], ["mentionRecruiter", "Recruiter noemen"], ["includeSalary", "Salaris opnemen"],
-       ["cvRequired", "CV verplicht"], ["coverLetterRequired", "Motivatiebrief verplicht"], ["includeClosingDate", "Sluitingsdatum opnemen"]]
+       ["cvRequired", "CV verplicht"], ["coverLetterRequired", "Motivatiebrief verplicht"], ["portfolioRequired", "Portfolio verplicht"],
+       ["includeClosingDate", "Sluitingsdatum opnemen"], ["autoAppendStandard", "Vaste CGI-teksten automatisch toevoegen"]]
         .map(([k, label]) => check(b("publication." + k), cfg[k], label)).join("") +
       "</div>" +
       (cfg.includeClosingDate ? field("Sluitingsdatum", inp(b("publication.closingDate"), inputDate(cfg.closingDate), { type: "date" }), { required: false }) : "") +

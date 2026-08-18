@@ -35,6 +35,7 @@ const paperText = async () => (await page.locator(".paper").innerText()).toLower
 const has = (t, s) => t.includes(s.toLowerCase());
 
 const VID = "v-data-ai";
+const asUser = async (id) => { await page.locator('select[data-bind="session.user"]').selectOption(id); await page.waitForTimeout(300); };
 
 await step("vacatureoverzicht rendert met 3 vacatures", async () => {
   const rows = await page.locator("tbody tr").count();
@@ -45,7 +46,7 @@ await step("vacatureoverzicht rendert met 3 vacatures", async () => {
 
 await step("verwijderde onderdelen zijn weg", async () => {
   const t = await bodyText();
-  for (const bad of ["Dashboard", "Maandagreview", "Weekly execution", "Rapportages", "Goedkeuringen", "Health"]) {
+  for (const bad of ["Dashboard", "Maandagreview", "Weekly execution", "Rapportages", "Health"]) {
     if (t.includes(bad)) throw new Error("nog aanwezig: " + bad);
   }
   const kpis = await page.locator(".kpi").count();
@@ -79,6 +80,22 @@ await step("rol & context bevat verwachtingen en aantrekkelijkheid", async () =>
   if (!t.includes("Functiespecifieke aantrekkelijkheid")) throw new Error("aantrekkelijkheid ontbreekt");
   if (t.includes("Headcount goedgekeurd") || t.includes("Budget goedgekeurd")) throw new Error("goedkeuringsvinkjes staan er nog");
   if (t.includes("herbeoordeling")) throw new Error("herbeoordelingsdatum staat er nog");
+  for (const s of ["Prioriteit", "Reden voor prioriteit", "Externe referenties", "ATS-vacature-ID"])
+    if (!t.includes(s)) throw new Error("teruggezet onderdeel ontbreekt: " + s);
+});
+
+await step("kandidaatprofiel bevat de teruggezette detailvelden", async () => {
+  await goHash("#/vacature/" + VID + "/profiel");
+  const t = await bodyText();
+  for (const s of ["Certificaten", "Hoe verifieert recruitment dit?", "Hoe bespreekt of toetst recruitment dit?",
+    "Wie mag een uitzondering goedkeuren?", "Wie beslist over een uitzondering?", "Aantal jaren is een harde eis",
+    "Specifiek gebied", "Beschikbaar vanaf", "Internationale reisbereidheid", "Eerdere functietitels"])
+    if (!t.includes(s)) throw new Error("veld ontbreekt: " + s);
+  await page.locator("details.disclose summary").filter({ hasText: "Opleiding" }).first().click();
+  await page.waitForTimeout(240);
+  const t2 = await bodyText();
+  for (const s of ["Specifieke opleiding vereist", "Andere toegestane richtingen", "Must-have of voorkeur"])
+    if (!t2.includes(s)) throw new Error("opleidingsveld ontbreekt: " + s);
 });
 
 await step("taalkaart heeft Native en optionele velden", async () => {
@@ -163,7 +180,19 @@ await step("stale-markering na wijziging bronveld", async () => {
   if (!t.includes("Vergrendeld")) throw new Error("vergrendeld blok verloor zijn slot");
 });
 
+await step("eigendom: hiring manager ziet het recruitmentplan als van recruitment", async () => {
+  await goHash("#/vacature/" + VID + "/strategie");
+  const t = await bodyText();
+  if (!t.includes("wordt vastgelegd door")) throw new Error("eigendomsmelding ontbreekt");
+  const disabled = await page.locator('input[data-bind$="plan.publishDate"]:disabled').count();
+  if (!disabled) throw new Error("planning is niet op lezen gezet voor de hiring manager");
+  await clickText("Toch aanpassen");
+  const nu = await page.locator('input[data-bind$="plan.publishDate"]:disabled').count();
+  if (nu) throw new Error("Toch aanpassen zette het blok niet open");
+});
+
 await step("recruitmentplan: input ingeklapt aanwezig, zonder dubbele velden", async () => {
+  await asUser("u-kimberley");
   await goHash("#/vacature/" + VID + "/strategie");
   const t = await bodyText();
   if (!t.includes("Input voor recruitment")) throw new Error("inputsectie ontbreekt");
@@ -172,7 +201,9 @@ await step("recruitmentplan: input ingeklapt aanwezig, zonder dubbele velden", a
   const t2 = await bodyText();
   for (const bad of ["Naam bij custom kanaal", "Eigenaar", "Budget", "Doelpersona", "Kernboodschap", "Resultaat tot nu toe", "Vereiste skills"])
     if (t2.includes(bad)) throw new Error("dubbel/overbodig veld nog aanwezig: " + bad);
-  if (!t2.includes("Zoektermen die moeten voorkomen")) throw new Error("zoektermenveld ontbreekt");
+  const low = t2.toLowerCase();
+  for (const s of ["Zoektermen die moeten voorkomen", "Functietitels voor sourcing", "Extra instructies", "Startdatum"])
+    if (!low.includes(s.toLowerCase())) throw new Error("veld ontbreekt: " + s);
 });
 
 await step("planning voorstellen vult de mijlpalen", async () => {
@@ -269,6 +300,7 @@ await step("nieuwe vacature blijft bewerkbaar zonder blokkade", async () => {
     const cards = await page.locator(".card, .paper").count();
     if (cards < 1) throw new Error("tab " + tab + " leeg");
   }
+  await asUser("u-floris");
   await goHash("#/vacature/" + nid + "/profiel");
   await clickText("Must-have toevoegen");
   const n = await page.locator('button[data-act="removeItem"][data-list="profile.mustHaves"]').count();
@@ -280,6 +312,7 @@ await step("voortgang loopt op na invullen", async () => {
   const before = await page.evaluate((id) => moduleProgress(DB.vacancies.find((v) => v.id === id)).profiel, nid);
   await page.evaluate((id) => {
     const v = DB.vacancies.find((x) => x.id === id);
+    if (!v.profile.mustHaves.length) v.profile.mustHaves.push({ id: "mx", description: "", isPublic: true });
     v.profile.mustHaves[0].description = "Test";
     v.profile.languages.push({ id: "lx", language: "Nederlands", importance: "MUST_HAVE", speaking: "NATIVE", writing: "VLOEIEND", neededFor: "", businessReason: "", isPublic: true });
     v.profile.minYearsExperience = 5;
@@ -290,18 +323,40 @@ await step("voortgang loopt op na invullen", async () => {
   if (!(after > before) || after !== 100) throw new Error("voortgang " + before + " → " + after + " (verwachtte 100)");
 });
 
-await step("rolwissel naar recruiter houdt alles bewerkbaar", async () => {
+await step("eigendom: recruiter ziet het kandidaatprofiel als van de hiring manager", async () => {
+  await asUser("u-natrah");
   await goHash("#/vacature/" + VID + "/profiel");
-  await page.locator('select[data-bind="session.user"]').selectOption("u-natrah");
-  await page.waitForTimeout(300);
-  const disabled = await page.locator("textarea:disabled, input:disabled, select:disabled").count();
-  if (disabled) throw new Error(disabled + " velden zijn uitgeschakeld");
+  const t = await bodyText();
+  if (!t.includes("wordt vastgelegd door")) throw new Error("eigendomsmelding ontbreekt");
+  const dis = await page.locator('textarea[data-bind*="mustHaves"]:disabled').count();
+  if (!dis) throw new Error("profiel is niet op lezen gezet voor de recruiter");
+  await clickText("Toch aanpassen");
+  const nu = await page.locator('textarea[data-bind*="mustHaves"]:disabled').count();
+  if (nu) throw new Error("Toch aanpassen werkte niet");
+  await asUser("u-mirjam");
+  const dis2 = await page.locator('textarea[data-bind*="mustHaves"]:disabled').count();
+  if (dis2) throw new Error("hiring manager kan het eigen profiel niet bewerken");
 });
 
-await step("beheer toont team, vaste teksten en urgentieniveaus", async () => {
+await step("prioriteit P1-P4 werkt en legt vast wie hem zette", async () => {
+  await goHash("#/vacature/" + VID + "/rol");
+  const selp = page.locator('select[data-bind$="priority.level"]');
+  const opts = await selp.locator("option").allTextContents();
+  if (opts.length !== 4) throw new Error("verwachtte 4 prioriteitsniveaus, kreeg " + opts.length);
+  await selp.selectOption("P1_CRITICAL");
+  await page.waitForTimeout(300);
+  const t = await bodyText();
+  if (!t.includes("Mirjam")) throw new Error("vastgesteld-door ontbreekt");
+  const sla = await page.evaluate(() => priorityDefaults(vacancy("v-data-ai")).slaHours);
+  if (sla !== 24) throw new Error("standaardinzet volgt de prioriteit niet: " + sla);
+  await selp.selectOption("P2_HIGH");
+  await page.waitForTimeout(300);
+});
+
+await step("beheer toont team, vaste teksten, prioriteitsniveaus en verantwoordelijkheden", async () => {
   await goHash("#/beheer");
   const t = await bodyText();
-  for (const s of ["Vaste CGI-teksten", "Team", "Standaardinzet per urgentieniveau", "Keuzelijsten", "AI-provider"])
+  for (const s of ["Vaste CGI-teksten", "Team", "Standaardinzet per prioriteitsniveau", "Keuzelijsten", "AI-provider", "Wie mag wat wijzigen"])
     if (!t.includes(s)) throw new Error("sectie ontbreekt: " + s);
   for (const n of ["Mirjam", "JK", "Chris", "Floris", "Kimberley", "Natrah"])
     if (!t.includes(n)) throw new Error("teamlid ontbreekt: " + n);

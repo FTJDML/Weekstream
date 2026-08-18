@@ -18,12 +18,25 @@ const L = {
   status: {
     CONCEPT: "Concept",
     IN_INTAKE: "Intake loopt",
-    HANDOVER: "Overgedragen",
-    LIVE: "Live",
+    READY_FOR_REVIEW: "Klaar voor review",
+    TEXT_IN_REVIEW: "Tekst in review",
+    READY_TO_PUBLISH: "Klaar voor publicatie",
+    HANDOVER: "Overgedragen aan recruitment",
+    ACTIVE: "Actief",
+    INTERVIEWING: "Interviewfase",
+    OFFER: "Offerfase",
+    ON_HOLD: "On hold",
     CLOSED: "Gesloten",
   },
-  urgency: { HIGH: "Hoog — klantcommitment of harde deadline", NORMAL: "Normaal", LOW: "Laag — pipeline" },
-  urgencyShort: { HIGH: "Hoog", NORMAL: "Normaal", LOW: "Laag" },
+  /* Prioriteit gaat over belang en prioriteit en bepaalt de standaard
+     sourcinginzet, de feedbacktermijn en het evaluatiemoment. */
+  priority: {
+    P1_CRITICAL: "P1 — Kritiek",
+    P2_HIGH: "P2 — Hoog",
+    P3_STANDARD: "P3 — Standaard",
+    P4_PIPELINE: "P4 — Pipeline",
+  },
+  priorityShort: { P1_CRITICAL: "P1", P2_HIGH: "P2", P3_STANDARD: "P3", P4_PIPELINE: "P4" },
   seniority: { JUNIOR: "Junior", MEDIOR: "Medior", SENIOR: "Senior", LEAD: "Lead", PRINCIPAL: "Principal", MANAGER: "Manager" },
   contract: { PERMANENT: "Vast contract", FIXED_TERM: "Tijdelijk contract", INTERNSHIP: "Stage", TRAINEE: "Traineeship" },
   workModel: { HYBRID: "Hybride", REMOTE: "Remote", ONSITE: "On-site" },
@@ -44,8 +57,10 @@ const L = {
   channel: {
     CGI_WEBSITE: "CGI-website", LINKEDIN_JOB: "LinkedIn-vacature", LINKEDIN_RECRUITER: "LinkedIn Recruiter",
     REFERRAL: "Referral", AGENCY: "Recruitmentbureau", SPECIALIST_PLATFORM: "Specialistisch platform",
-    EVENT_COMMUNITY: "Event of community", CUSTOM: "Anders",
+    GENERAL_JOB_PLATFORM: "Algemeen vacatureplatform", EVENT_COMMUNITY: "Event of community",
+    ADVERTISING: "Advertentie", CUSTOM: "Anders",
   },
+  titleKind: { PRIMARY: "Belangrijkste titel", ALTERNATIVE: "Alternatieve titel", PREVIOUS: "Eerdere functietitel" },
   outChannel: { WEBSITE: "Websiteversie", LINKEDIN_JOB: "LinkedIn-vacature", LINKEDIN_POST: "LinkedIn-post", REFERRAL: "Referraltekst" },
   stage: {
     INBOUND_APPLICATIONS: "Inbound sollicitaties", RECRUITER_REVIEWED: "Door recruiter beoordeeld",
@@ -175,11 +190,11 @@ const STANDARD_BLOCKS = [
   },
 ];
 
-/* Wekelijkse sourcinginzet per urgentieniveau. Voedt de recruitmentstrategie
+/* Wekelijkse sourcinginzet per prioriteitsniveau. Voedt de recruitmentstrategie
    en het planningsdocument; volledig aanpasbaar in Beheer. */
-const URGENCY_DEFAULTS = [
-  { level: "HIGH", label: "Hoog", slaHours: 24, evalDays: 5, minPipelinePerHire: 5,
-    description: "Gekoppeld aan een klantcommitment of harde startdeadline. Actieve sourcing vanaf dag één.",
+const PRIORITY_DEFAULTS = [
+  { level: "P1_CRITICAL", label: "P1 — Kritiek", slaHours: 24, evalDays: 5, minPipelinePerHire: 5,
+    description: "Direct gekoppeld aan een klantcommitment, raakt omzet of klantcontinuïteit, harde startdeadline. Actieve sourcing vanaf dag één.",
     activities: [
       { activity: "Profielen beoordelen (LinkedIn Recruiter)", target: 60, note: "Actieve sourcing vanaf dag één" },
       { activity: "Persoonlijke outreaches versturen", target: 25, note: "Gepersonaliseerd, geen standaardbericht" },
@@ -187,8 +202,8 @@ const URGENCY_DEFAULTS = [
       { activity: "Recruiterscreens uitvoeren", target: 4, note: "" },
       { activity: "Referralacties uitzetten", target: 3, note: "Binnen het CGI-netwerk" },
     ] },
-  { level: "NORMAL", label: "Normaal", slaHours: 48, evalDays: 10, minPipelinePerHire: 4,
-    description: "Reguliere vacature met een concrete startdatum. Combinatie van inbound en gerichte sourcing.",
+  { level: "P2_HIGH", label: "P2 — Hoog", slaHours: 48, evalDays: 10, minPipelinePerHire: 4,
+    description: "Belangrijk voor geplande groei, concrete startdatum, vereist actieve sourcing.",
     activities: [
       { activity: "Profielen beoordelen (LinkedIn Recruiter)", target: 40, note: "Gerichte sourcing" },
       { activity: "Persoonlijke outreaches versturen", target: 15, note: "" },
@@ -196,8 +211,16 @@ const URGENCY_DEFAULTS = [
       { activity: "Recruiterscreens uitvoeren", target: 3, note: "" },
       { activity: "Inbound sollicitaties beoordelen", target: 15, note: "Binnen twee werkdagen" },
     ] },
-  { level: "LOW", label: "Laag", slaHours: 96, evalDays: 20, minPipelinePerHire: 2,
-    description: "Verwachte behoefte. Talent mapping en targetprofielen verzamelen, nog geen volledige campagne.",
+  { level: "P3_STANDARD", label: "P3 — Standaard", slaHours: 72, evalDays: 15, minPipelinePerHire: 3,
+    description: "Reguliere, goedgekeurde vacature. Combinatie van inbound en gerichte sourcing.",
+    activities: [
+      { activity: "Inbound sollicitaties beoordelen", target: 15, note: "Inbound is hier de basis" },
+      { activity: "Profielen beoordelen (LinkedIn Recruiter)", target: 20, note: "Gerichte sourcing" },
+      { activity: "Persoonlijke outreaches versturen", target: 8, note: "" },
+      { activity: "Recruiterscreens uitvoeren", target: 2, note: "" },
+    ] },
+  { level: "P4_PIPELINE", label: "P4 — Pipeline", slaHours: 120, evalDays: 30, minPipelinePerHire: 2,
+    description: "Toekomstige of verwachte behoefte. Talent mapping en targetprofielen verzamelen.",
     activities: [
       { activity: "Talent mapping: profielen in kaart brengen", target: 15, note: "" },
       { activity: "Targetbedrijven en profielen verzamelen", target: 3, note: "" },
@@ -210,6 +233,7 @@ const PICKLISTS = {
   location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
   language: ["Nederlands", "Engels", "Duits", "Frans"],
   educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],
+  sector: ["Food retail", "Non-food retail", "E-commerce", "Fashion", "Wholesale", "FMCG", "Logistiek", "Consultancy"],
   interviewStage: ["Recruiterscreen", "Hiring-managerinterview", "Verdiepend gesprek of case", "Finaal gesprek", "Arbeidsvoorwaardengesprek"],
 };
 
@@ -223,6 +247,35 @@ const SETTINGS = {
 
 /* Het team van CGI Retail & Consumer Services Nederland.
    Hiring managers vragen een vacature aan; recruiters voeren hem uit. */
+/* Rechten leggen vast wie waarvoor verantwoordelijk is. Dat is de kern van de
+   overdracht: de hiring manager bepaalt de rol en het profiel, recruitment
+   bepaalt de aanpak. Rechten blokkeren nooit de voortgang van een intake —
+   ze bepalen alleen wie een blok wijzigt. Wissel rechtsboven van persoon om
+   het andere perspectief te zien. */
+const PERMISSIONS = {
+  "vacancy.create": ["HM", "RECRUITER"],
+  "vacancy.editRole": ["HM"],
+  "vacancy.editProfile": ["HM"],
+  "vacancy.editText": ["HM", "RECRUITER"],
+  "vacancy.approveText": ["HM", "RECRUITER"],
+  "vacancy.lockText": ["HM", "RECRUITER"],
+  "vacancy.editRecruitment": ["RECRUITER"],
+  "vacancy.setStatus": ["HM", "RECRUITER"],
+  "library.manage": ["RECRUITER"],
+  "settings.manage": ["RECRUITER"],
+};
+
+const OWNER_OF = {
+  "vacancy.editRole": "de hiring manager",
+  "vacancy.editProfile": "de hiring manager",
+  "vacancy.editRecruitment": "recruitment",
+  "library.manage": "recruitment",
+  "settings.manage": "recruitment",
+};
+
+/* De vacaturetekst is gedeeld werk: de hiring manager kent de inhoud, de
+   recruiter kent de markt. Beiden mogen die dus schrijven en vergrendelen. */
+
 const USERS = [
   { id: "u-mirjam", name: "Mirjam", role: "HM", jobTitle: "Hiring manager" },
   { id: "u-jk", name: "JK", role: "HM", jobTitle: "Hiring manager" },

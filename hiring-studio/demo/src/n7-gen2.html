@@ -172,12 +172,12 @@ function generateLinkedIn(v) {
     whyAttractive: reasons,
     kpis: [
       { metric: "Profielen beoordeeld per week", target: String(desiredCount) },
-      { metric: "Outreaches per week", target: v.urgency.level === "HIGH" ? "25" : "15" },
+      { metric: "Outreaches per week", target: v.priority.level === "HIGH" ? "25" : "15" },
       { metric: "Responsratio", target: "minimaal 30%" },
       { metric: "Positieve responsratio", target: "minimaal 12% van de outreaches" },
-      { metric: "Recruiterscreens per week", target: v.urgency.level === "HIGH" ? "4" : "3" },
+      { metric: "Recruiterscreens per week", target: v.priority.level === "HIGH" ? "4" : "3" },
     ],
-    evaluationMoment: "Na 30 verstuurde outreaches, en daarna elke " + urgencyDefaults(v).evalDays + " werkdagen.",
+    evaluationMoment: "Na 30 verstuurde outreaches, en daarna elke " + priorityDefaults(v).evalDays + " werkdagen.",
     adjustments: [
       "Responsratio onder 20%: herschrijf de openingsregel en maak het eerste bericht korter en concreter.",
       "Veel reacties maar weinig kwalificatie: scherp de titels en skills in de gerichte search aan.",
@@ -348,7 +348,7 @@ function renderLinkedInText(d) {
 function renderStrategyPackText(v) {
   const s = v.strategy;
   const out = ["RECRUITMENT STRATEGY PACK — " + v.publicTitle + " (" + v.internalId + ")", "", "DEEL 1 — STRATEGY CARD",
-    "Urgentie: " + L.urgency[v.urgency.level], "Aantal hires: " + v.need.hires,
+    "Prioriteit: " + L.priority[v.priority.level], "Aantal hires: " + v.need.hires,
     "Gewenste startdatum: " + fmtDate(v.need.desiredStartDate),
     "Recruiter: " + (userName(v.recruiterId) || "—") + " | Hiring manager: " + (userName(v.hiringManagerId) || "—")];
   if (s) {

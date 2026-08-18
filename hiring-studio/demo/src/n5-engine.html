@@ -10,7 +10,32 @@ function me() { return DB.users.find((u) => u.id === DB.currentUserId); }
 function userName(id) { const u = DB.users.find((x) => x.id === id); return u ? u.name : null; }
 function vacancy(id) { return DB.vacancies.find((v) => v.id === id); }
 function isRecruiter() { return me().role === "RECRUITER"; }
-function can() { return true; }
+
+/* Rechten laten zien wie een blok bezit; ze zetten niemand buiten de deur.
+   Ben je niet de eigenaar, dan staat het blok op lezen — met één knop om het
+   alsnog aan te passen. Zo blijft de verantwoordelijkheid zichtbaar zonder dat
+   een intake vastloopt omdat de verkeerde persoon aan de knoppen zit. */
+const OVERRIDE = {};
+
+function can(perm) {
+  const u = me();
+  if (!u) return false;
+  if (OVERRIDE[perm]) return true;
+  return (PERMISSIONS[perm] || []).includes(u.role);
+}
+
+function ownerNote(perm) {
+  const u = me();
+  if (!u || (PERMISSIONS[perm] || []).includes(u.role)) return "";
+  const who = OWNER_OF[perm] || "een andere rol";
+  if (OVERRIDE[perm]) {
+    return note("<p>Dit onderdeel is normaal van <b>" + esc(who) + "</b>. Je hebt het zelf opengezet — " +
+      "stem je wijzigingen af met de eigenaar.</p>", "warn");
+  }
+  return '<div class="note info"><p>Dit onderdeel wordt vastgelegd door <b>' + esc(who) + "</b>. " +
+    "Je kunt het lezen en, als het nodig is, zelf aanpassen.</p>" +
+    '<div class="row">' + btn("Toch aanpassen", "overridePerm", { perm: perm }, { variant: "outline", sm: true }) + "</div></div>";
+}
 
 function logChange(v, action, entity, summary) {
   v.log.unshift({ at: new Date().toISOString(), who: me().name, action, entity, summary });
@@ -81,7 +106,7 @@ function moduleProgress(v) {
 
 function proposePlan(v) {
   const start = v.need.desiredStartDate;
-  const ud = urgencyDefaults(v);
+  const ud = priorityDefaults(v);
   if (!start) return null;
   const d = (offset) => { const x = new Date(start); x.setDate(x.getDate() + offset); x.setHours(9, 0, 0, 0); return x.toISOString(); };
   /* Uitgangspunt: twee maanden opzegtermijn, dus het aanbod ligt ongeveer
@@ -102,8 +127,8 @@ function proposePlan(v) {
   };
 }
 
-function urgencyDefaults(v) {
-  return DB.urgencyDefaults.find((x) => x.level === v.urgency.level) || DB.urgencyDefaults[1];
+function priorityDefaults(v) {
+  return DB.priorityDefaults.find((x) => x.level === v.priority.level) || DB.priorityDefaults[1];
 }
 
 function planRows(v) {
@@ -170,10 +195,17 @@ function publicContext(v, lang) {
   if (p.availabilityPublic) {
     add("profile.availability", "Inzetbaarheid", p.onsitePresenceRequired);
     add("profile.region", "Regio", p.desiredRegion);
+    add("profile.specificArea", "Specifiek gebied", p.specificArea);
+    add("profile.onsiteDays", "Dagen op locatie", p.onsiteDays);
+    add("profile.travelWillingness", "Reisbereidheid", p.travelWillingness);
+    add("profile.internationalTravel", "Internationale reisbereidheid", p.internationalTravel);
   }
   if (p.educationPublic) {
-    add("profile.educationLevel", "Minimaal opleidingsniveau", p.educationLevel);
-    add("profile.educationField", "Opleidingsrichting", p.educationField);
+    if (p.educationRequired) {
+      add("profile.educationLevel", "Minimaal opleidingsniveau", p.educationLevel);
+      add("profile.educationField", "Opleidingsrichting", p.educationField);
+      add("profile.educationAltFields", "Andere toegestane richtingen", p.educationAltFields);
+    }
     add("profile.equivalentExperience", "Vergelijkbare ervaring toegestaan", p.equivalentExperienceAllowed);
   }
   if (p.experiencePublic) {
@@ -224,13 +256,13 @@ function publicContext(v, lang) {
 
 /* ---------- lijstweergave ---------- */
 
-const URGENCY_ORDER = { HIGH: 0, NORMAL: 1, LOW: 2 };
+const PRIORITY_ORDER = { HIGH: 0, NORMAL: 1, LOW: 2 };
 const STATUS_ORDER = { HANDOVER: 0, LIVE: 1, IN_INTAKE: 2, CONCEPT: 3, CLOSED: 4 };
 
 function vacancyRows() {
   const rows = DB.vacancies.map((v) => ({
     id: v.id, internalId: v.internalId, publicTitle: v.publicTitle, businessUnit: v.businessUnit,
-    status: v.status, urgency: v.urgency.level, hires: v.need.hires,
+    status: v.status, priority: v.priority.level, hires: v.need.hires,
     desiredStartDate: v.need.desiredStartDate,
     recruiter: userName(v.recruiterId), recruiterId: v.recruiterId,
     hiringManager: userName(v.hiringManagerId), hiringManagerId: v.hiringManagerId,
@@ -239,7 +271,7 @@ function vacancyRows() {
   }));
   rows.sort((a, b) =>
     (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9) ||
-    (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9) ||
+    (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9) ||
     (a.desiredStartDate ? new Date(a.desiredStartDate) : Infinity) - (b.desiredStartDate ? new Date(b.desiredStartDate) : Infinity));
   return rows;
 }

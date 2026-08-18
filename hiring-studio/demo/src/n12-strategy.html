@@ -4,20 +4,20 @@
 /* ---------- tab: recruitmentstrategie ---------- */
 
 function tabStrategy(v) {
-  const ed = true;
+  const ed = can("vacancy.editRecruitment");
   const s = v.strategy;
   const b = (path) => bindPath(v, path);
   const conv = conversionsFor(v);
 
   const bar1 = '<section class="card"><div class="card-body" style="padding-top:14px"><div class="row">' +
-    btn(s ? "Strategie opnieuw genereren" : "Recruitmentstrategie genereren", "genStrategy", { vid: v.id }) +
+    (ed ? btn(s ? "Strategie opnieuw genereren" : "Recruitmentstrategie genereren", "genStrategy", { vid: v.id }) : "") +
     (s ? textStatusChip(s.status) : "") +
     (s && s.generatedAt ? '<span class="xs faint">Gegenereerd: ' + esc(fmtDateTime(s.generatedAt)) + "</span>" : "") +
     copyBtn(renderStrategyPackText(v), "Volledig plan kopiëren") +
     "</div></div></section>";
 
   if (!s) {
-    return '<div class="stack stack-20">' + bar1 + inputSection(v) + planCard(v) +
+    return '<div class="stack stack-20">' + ownerNote("vacancy.editRecruitment") + bar1 + inputSection(v) + planCard(v) +
       empty("Nog geen recruitmentstrategie",
         "De strategie wordt opgebouwd uit rol & context, het kandidaatprofiel en de input hierboven. Genereer hem zodra die staan.") +
       funnelCard(v, ed, conv) + "</div>";
@@ -27,7 +27,7 @@ function tabStrategy(v) {
   const cardPart = card("Strategy Card",
     (s.warnings.length ? note("<p><b>Ontbrekende informatie</b></p>" + s.warnings.map((w) => "<p>· " + esc(w) + "</p>").join(""), "warn") : "") +
     '<div class="subcard tint">' + facts([
-      ["Vacature", v.publicTitle], ["Urgentie", L.urgency[v.urgency.level]], ["Aantal hires", String(v.need.hires)],
+      ["Vacature", v.publicTitle], ["Prioriteit", L.priority[v.priority.level]], ["Aantal hires", String(v.need.hires)],
       ["Gewenste startdatum", fmtDate(v.need.desiredStartDate)], ["Laatst acceptabel", fmtDate(v.need.latestStartDate)],
       ["Recruiter", userName(v.recruiterId) || "Niet toegewezen"], ["Hiring manager", userName(v.hiringManagerId)],
       ["Salarisrange", v.need.salaryMin && v.need.salaryMax ? euro(v.need.salaryMin) + " – " + euro(v.need.salaryMax) : "—"],
@@ -100,9 +100,9 @@ function tabStrategy(v) {
       : '<p class="small muted">Nog geen kanalen in gebruik. Stel die in op het tabblad Recruitmentaanpak.</p>');
 
   const activities = card("Wekelijkse sourcinginzet",
-    '<p class="small muted">Aantallen zijn suggesties op basis van de urgentie en volledig aanpasbaar. De standaardtemplates beheer je bij Beheer.</p>' +
+    '<p class="small muted">Aantallen zijn suggesties op basis van de prioriteit en volledig aanpasbaar. De standaardtemplates beheer je bij Beheer.</p>' +
     repeat(v, "weeklyActivities", v.weeklyActivities, {
-      cardLabel: "Activiteit", addLabel: "Activiteit toevoegen", 
+      cardLabel: "Activiteit", addLabel: "Activiteit toevoegen", editable: ed, 
       fields: [
         { name: "activity", label: "Activiteit", required: true, span: 3 },
         { name: "target", label: "Aantal per week", kind: "number", span: 1 },
@@ -113,7 +113,7 @@ function tabStrategy(v) {
 
   const stages = card("Interviewproces en reviewcriteria",
     repeat(v, "interviewStages", v.interviewStages, {
-      cardLabel: "Fase", addLabel: "Fase toevoegen", 
+      cardLabel: "Fase", addLabel: "Fase toevoegen", editable: ed, 
       fields: [
         { name: "name", label: "Naam", required: true, span: 3 },
         { name: "owner", label: "Eigenaar", span: 2 },
@@ -149,7 +149,7 @@ function tabStrategy(v) {
         "</tbody></table></div>"
       : '<p class="small muted">Genereer de gespreksleidraad om de scorecardcriteria te vullen.</p>'));
 
-  return '<div class="stack stack-20">' + bar1 + inputSection(v) + planCard(v) + cardPart + personas +
+  return '<div class="stack stack-20">' + ownerNote("vacancy.editRecruitment") + bar1 + inputSection(v) + planCard(v) + cardPart + personas +
     channelStrategy + activities + funnelCard(v, ed, conv) + stages + script + scorecard + "</div>";
 }
 
@@ -158,31 +158,44 @@ function tabStrategy(v) {
    maar je hoeft er niet langs om een plan te genereren. */
 
 function inputSection(v) {
+  const ed = can("vacancy.editRecruitment");
   return '<details class="disclose"><summary>Input voor recruitment — kanalen, targetbedrijven en zoektermen</summary><div>' +
     '<div><p class="eyebrow">Kanalen</p>' +
     '<p class="small muted" style="margin:6px 0 10px">Vink aan wat je inzet en leg per kanaal vast wat je wekelijks doet en wanneer je bijstelt. ' +
     "Doelgroep en kernboodschap komen uit het kandidaatprofiel en de aantrekkelijkheid; die vul je hier niet opnieuw in.</p>" +
     repeat(v, "channels", v.channels, {
-      cardLabel: "Kanaal", addLabel: "Kanaal toevoegen",
+      cardLabel: "Kanaal", addLabel: "Kanaal toevoegen", editable: ed,
       fields: [
         { name: "channel", label: "Kanaal", kind: "select", options: L.channel, required: true, span: 3 },
         { name: "inUse", label: "Inzetten voor deze vacature", kind: "check", span: 3 },
         { name: "weeklyActivity", label: "Wekelijkse activiteit", kind: "area", span: 3, required: false },
         { name: "stopRule", label: "Stoppen, aanpassen of opschalen bij", kind: "area", span: 3, required: false,
           hint: "Maak dit meetbaar, bijvoorbeeld: responsratio onder 20% na 30 outreaches." },
-        { name: "evaluationDate", label: "Evaluatiedatum", kind: "date", span: 3, required: false },
-        { name: "note", label: "Toelichting", kind: "area", span: 3, required: false },
+        { name: "startDate", label: "Startdatum", kind: "date", span: 2, required: false },
+        { name: "endDate", label: "Einddatum", kind: "date", span: 2, required: false },
+        { name: "evaluationDate", label: "Evaluatiedatum", kind: "date", span: 2, required: false },
+        { name: "note", label: "Extra instructies", kind: "area", span: 6, required: false },
       ],
     }) + "</div>" +
     '<div><p class="eyebrow">Targetbedrijven</p>' +
     repeat(v, "targetCompanies", v.targetCompanies, {
-      cardLabel: "Targetbedrijf", addLabel: "Targetbedrijf toevoegen",
+      cardLabel: "Targetbedrijf", addLabel: "Targetbedrijf toevoegen", editable: ed,
       fields: [
         { name: "companyName", label: "Bedrijfsnaam", required: true, span: 3 },
         { name: "desiredTitles", label: "Gewenste functietitels", span: 3, required: false },
         { name: "priority", label: "Prioriteit", kind: "select", options: L.rank, span: 2 },
         { name: "outreachAllowed", label: "Benaderen toegestaan", kind: "check", span: 4 },
         { name: "conflictNote", label: "Toelichting (bijvoorbeeld klantafspraak)", kind: "area", visibility: "INTERNAL", span: 6, required: false },
+      ],
+    }) + "</div>" +
+    '<div><p class="eyebrow">Functietitels voor sourcing</p>' +
+    '<p class="small muted" style="margin:6px 0 10px">De titels waarop recruitment daadwerkelijk zoekt. ' +
+    "AI-suggesties uit de LinkedIn-strategie komen hier terecht en doen pas mee nadat je ze goedkeurt.</p>" +
+    repeat(v, "jobTitles", v.jobTitles.filter((t) => t.approved), {
+      cardLabel: "Functietitel", addLabel: "Functietitel toevoegen", editable: ed,
+      fields: [
+        { name: "title", label: "Titel", required: true, importance: "SOURCING_HINT", span: 3 },
+        { name: "kind", label: "Soort", kind: "select", options: L.titleKind, span: 3 },
       ],
     }) + "</div>" +
     '<div><p class="eyebrow">Zoektermen voor LinkedIn Recruiter</p>' +
@@ -209,6 +222,7 @@ function inputSection(v) {
 
 function planCard(v) {
   const p = v.plan;
+  const ed = can("vacancy.editRecruitment");
   const b = (path) => bindPath(v, path);
   const late = p.publishDate && daysUntil(p.publishDate) < 0 && v.status === "CONCEPT";
   return card("Planning en deadlines",
@@ -217,21 +231,21 @@ function planCard(v) {
     (late ? note("<p>De voorgestelde publicatiedatum ligt in het verleden. De doorlooptijd is korter dan gebruikelijk — " +
       "bespreek of de startdatum haalbaar is of dat er extra inzet nodig is.</p>", "warn") : "") +
     '<div class="grid g3">' +
-    field("Intake afgerond", inp(b("plan.intakeDone"), inputDate(p.intakeDone), { type: "date" }), { required: false }) +
-    field("Vacature live", inp(b("plan.publishDate"), inputDate(p.publishDate), { type: "date" }), { required: false }) +
-    field("Eerste shortlist bij hiring manager", inp(b("plan.firstShortlist"), inputDate(p.firstShortlist), { type: "date" }), { required: false }) +
-    field("Hiring-managerinterviews vanaf", inp(b("plan.hmInterviewsFrom"), inputDate(p.hmInterviewsFrom), { type: "date" }), { required: false }) +
-    field("Besluit over finale kandidaten", inp(b("plan.decisionBy"), inputDate(p.decisionBy), { type: "date" }), { required: false }) +
-    field("Aanbod uiterlijk uit", inp(b("plan.offerBy"), inputDate(p.offerBy), { type: "date" }), { required: false }) +
+    field("Intake afgerond", inp(b("plan.intakeDone"), inputDate(p.intakeDone), { type: "date", disabled: !ed }), { required: false }) +
+    field("Vacature live", inp(b("plan.publishDate"), inputDate(p.publishDate), { type: "date", disabled: !ed }), { required: false }) +
+    field("Eerste shortlist bij hiring manager", inp(b("plan.firstShortlist"), inputDate(p.firstShortlist), { type: "date", disabled: !ed }), { required: false }) +
+    field("Hiring-managerinterviews vanaf", inp(b("plan.hmInterviewsFrom"), inputDate(p.hmInterviewsFrom), { type: "date", disabled: !ed }), { required: false }) +
+    field("Besluit over finale kandidaten", inp(b("plan.decisionBy"), inputDate(p.decisionBy), { type: "date", disabled: !ed }), { required: false }) +
+    field("Aanbod uiterlijk uit", inp(b("plan.offerBy"), inputDate(p.offerBy), { type: "date", disabled: !ed }), { required: false }) +
     "</div>" +
     '<div class="grid g3">' +
-    field("Feedbacktermijn hiring manager (uren)", inp(b("plan.feedbackSlaHours"), p.feedbackSlaHours, { type: "number", min: 4 }), { required: false,
+    field("Feedbacktermijn hiring manager (uren)", inp(b("plan.feedbackSlaHours"), p.feedbackSlaHours, { type: "number", min: 4, disabled: !ed }), { required: false,
       hint: "Binnen deze termijn geeft de hiring manager terugkoppeling op doorgezette kandidaten." }) +
-    field("Evaluatiemoment (werkdagen)", inp(b("plan.evalDays"), p.evalDays, { type: "number", min: 1 }), { required: false }) +
+    field("Evaluatiemoment (werkdagen)", inp(b("plan.evalDays"), p.evalDays, { type: "number", min: 1, disabled: !ed }), { required: false }) +
     '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' +
-      btn("Planning voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) + "</div>" +
+      (can("vacancy.editRecruitment") ? btn("Planning voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) : "") + "</div>" +
     "</div>" +
-    field("Afspraken en beschikbaarheid", area(b("plan.notes"), p.notes, 2), { required: false, visibility: "INTERNAL",
+    field("Afspraken en beschikbaarheid", area(b("plan.notes"), p.notes, 2, { disabled: !ed }), { required: false, visibility: "INTERNAL",
       hint: "Bijvoorbeeld: vakanties, vaste overlegmomenten of wie waarneemt." }));
 }
 

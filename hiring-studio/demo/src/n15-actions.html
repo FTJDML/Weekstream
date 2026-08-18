@@ -19,7 +19,12 @@ function applyBind(path, value, el) {
   const parts = path.split(".");
   const head = parts[0];
 
-  if (path === "session.user") { DB.currentUserId = value; toast("Je werkt nu als " + me().name + " (" + L.role[me().role] + ")."); return true; }
+  if (path === "session.user") {
+    DB.currentUserId = value;
+    Object.keys(OVERRIDE).forEach((k) => { delete OVERRIDE[k]; });
+    toast("Je werkt nu als " + me().name + " (" + L.role[me().role] + ").");
+    return true;
+  }
 
   if (head === "filter") {
     const key = parts[1];
@@ -31,7 +36,7 @@ function applyBind(path, value, el) {
   }
 
   if (head === "settings") { DB.settings.conversions[parts[2]] = value; toast("Standaardconversie bijgewerkt."); return true; }
-  if (head === "ud") { DB.urgencyDefaults[Number(parts[1])][parts[2]] = value; toast("Standaardinzet bijgewerkt."); return true; }
+  if (head === "pd") { DB.priorityDefaults[Number(parts[1])][parts[2]] = value; toast("Standaardinzet bijgewerkt."); return true; }
   if (head === "std") {
     const sb = DB.standardBlocks[Number(parts[1])];
     const fieldName = parts[2];
@@ -110,9 +115,13 @@ function applyBind(path, value, el) {
       }
       return true;
     }
-    if (full === "urgency.level" && before !== value) {
-      logChange(v, "UPDATE", "Urgency", "Urgentie gezet op " + L.urgency[value] + ".");
-      toast("Urgentie gewijzigd. De standaardinzet en feedbacktermijn in het recruitmentplan volgen dit niveau.");
+    if (full === "priority.level" && before !== value) {
+      v.priority.setByName = me().name;
+      v.priority.setAt = new Date().toISOString();
+      logChange(v, "UPDATE", "Priority", "Prioriteit vastgesteld op " + L.priority[value] + ".");
+      toast(value === "P1_CRITICAL" && !v.priority.reason
+        ? "P1 gezet. Vul de reden in: P1 is bedoeld voor een klantcommitment of een harde deadline."
+        : "Prioriteit gewijzigd. De standaardinzet, feedbacktermijn en het evaluatiemoment volgen dit niveau.");
       return true;
     }
 
@@ -202,7 +211,15 @@ const ACTIONS = {
     else fallbackCopy(text, done);
     return false;
   },
-  switchUser: (d) => { DB.currentUserId = d.user; toast("Je werkt nu als " + me().name + " (" + L.role[me().role] + ")."); },
+  switchUser: (d) => {
+    DB.currentUserId = d.user;
+    Object.keys(OVERRIDE).forEach((k) => { delete OVERRIDE[k]; });
+    toast("Je werkt nu als " + me().name + " (" + L.role[me().role] + ").");
+  },
+  overridePerm: (d) => {
+    OVERRIDE[d.perm] = true;
+    toast("Blok opengezet. Het blijft van de oorspronkelijke eigenaar — stem je wijzigingen af.");
+  },
   newVacancy: () => go("#/nieuw"),
 
   genBlock: (d) => { const v = vacancy(d.vid); if (doGenerate(v, [d.key], d.lang)) toast("Blok gegenereerd. Andere blokken zijn niet aangeraakt."); },

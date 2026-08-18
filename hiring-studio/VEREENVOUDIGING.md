@@ -1,52 +1,69 @@
-# Vereenvoudiging na de eerste review
+# Snoeien en terugzetten
 
-De eerste versie was op onderdelen overkill. Dit is wat op verzoek is geschrapt, gewijzigd en
-toegevoegd. De klikbare demo (`demo/`) is volledig volgens deze scope herbouwd; de Next.js-app
-in `src/` draagt nog de oude, bredere scope en moet dezelfde behandeling krijgen.
+Twee rondes. Eerst is er te veel geschrapt; daarna is alles teruggezet wat niet expliciet
+gevraagd was. Dit document is de administratie van wat er wel en niet in zit, en waarom.
+De klikbare demo (`demo/`) volgt deze scope; de Next.js-app in `src/` draagt nog de oorspronkelijke,
+bredere scope en moet dezelfde behandeling krijgen.
 
-## Geschrapt
+## Bewust geschrapt — op expliciet verzoek
 
-| Onderdeel | Reden |
+| Onderdeel | Waarom |
 | --- | --- |
 | Dashboard met KPI-tegels | Geen functionaliteit rond dashboarden nodig |
 | Maandagreview en agenda-generator | Idem |
 | Weekly execution: wekelijkse update, funnelregistratie, afwijzingsredenen | Registratie is geen doel van de tool |
-| Goedkeuringen en historie (tabblad) | Overbodig; de gereedheidschecklist volstaat |
+| Goedkeuringen en historie als tabblad | Overbodig; de gereedheidschecklist volstaat |
 | Rapportages | Volgt uit registratie die er niet meer is |
-| Health-berekening (zes regels, at risk / off track) | Hoorde bij het dashboard |
-| P1–P4-prioriteit met VP-goedkeuring en herbeoordelingsdatum | Vervangen door één urgentieveld |
+| Health-berekening (at risk / off track) | Hoorde bij het dashboard |
+| VP-goedkeuring op P1 | Goedkeuringsflow was overbodig; er is ook geen VP in het team |
+| Datum voor herbeoordeling bij prioriteit | Niet nodig |
 | Headcount- en budgetgoedkeuringsvinkjes | Niet nodig in dit proces |
-| Datum voor herbeoordeling | Niet nodig |
-| Kanaalkaart: naam bij custom kanaal, eigenaar, budget, doelpersona, kernboodschap, resultaat tot nu toe, start- en einddatum, extra instructies | Doelgroep en boodschap staan al in het profiel en de aantrekkelijkheid |
-| LinkedIn-input: vereiste skills, gewenste skills als eisen, sectoren, targetbedrijven, regio's, talen, certificaten | Dubbelop; wordt nu afgeleid uit het kandidaatprofiel |
-| Targetbedrijf: businessunit, alternatieve titels, alumni, accountconflict, extra instructie | Teruggebracht tot naam, titels, prioriteit en of benaderen mag |
-| Aparte kaart "functietitels voor sourcing" | Ging op in de zoektermen |
-| Rechtenmatrix die velden uitschakelde | Blokkeerde het invullen; rol bepaalt nu alleen verantwoordelijkheid |
+| Kanaalkaart: naam bij custom kanaal, eigenaar, budget, doelpersona, kernboodschap, resultaat tot nu toe | Doelgroep en boodschap staan al in het profiel en de aantrekkelijkheid |
+| Zoekinput: vereiste en gewenste skills als eisen, plus sectoren, targetbedrijven, regio's, talen en certificaten | Dubbelop; wordt nu afgeleid uit het kandidaatprofiel |
+| Targetbedrijf: businessunit, alternatieve titels, alumni, apart accountconflict-vinkje | Teruggebracht tot naam, titels, prioriteit, of benaderen mag, en een toelichting |
 | CEFR-codes (A1–C2) | Vervangen door Basis / Goed / Vloeiend / Native |
 
-## Gewijzigd
+## Onterecht geschrapt — teruggezet
 
-- **Negen tabbladen → zes**: Rol & context, Kandidaatprofiel, Vacaturetekst, Recruitmentplan,
-  LinkedIn-strategie, Documenten.
-- **Twee pagina's**: Vacatures en Beheer. Tekstbibliotheek en Instellingen zijn samengevoegd.
-- **Functieverwachtingen en functiespecifieke aantrekkelijkheid** staan nu bij Rol & context,
-  vóór de tekstgeneratie, in plaats van eronder. De generator gebruikt precies wat daar publiek
-  is ingevuld.
-- **Taal per taalregel**: spreken en schrijven met een Native-optie; "voor welke werkzaamheden
-  is de taal nodig?" en "zakelijke reden" zijn beide optioneel.
-- **Niets blokkeert meer.** Alleen titel, businessunit en hiring manager zijn nodig om een
-  vacature aan te maken; de rest vul je aan wanneer je het weet. De vroegere Definition of
-  Ready is een adviserende checklist "gereed voor recruitment" geworden die statuswijzigingen
-  niet tegenhoudt. De voortgangsberekening bleef eerder op 50% hangen en telt nu alleen velden
-  die er werkelijk toe doen.
-- **Kanaalinput, targetbedrijven en zoektermen** staan ingeklapt onder één sectie bij het
-  recruitmentplan, zodat je er niet langs hoeft om een plan te genereren.
-- **Team**: Mirjam, JK, Chris en Floris als hiring managers; Kimberley en Natrah als recruiters.
-- **CGI-huisstijl**: rood woordmerk en primaire acties in CGI-rood, paars voor accenten en
-  links, rechtere hoeken, Figtree en Source Sans 3. De merkkleuren staan in één tokenblok
-  bovenaan `demo/src/n1-head.html`, zodat brand of HR ze in één keer kan vervangen door de
-  exacte waarden uit de CGI-brandguide (cgi.com is vanaf de bouwomgeving niet bereikbaar, dus
-  de hexwaarden zijn niet aan de bron gecontroleerd).
+Dit was te ver gaan: hier is niet om gevraagd, en het dient juist de doelen van de tool.
+Alles staat er weer, waar het detail betreft achter een uitklapbare sectie zodat het compact blijft.
+
+- **Certificaten** met alternatieven en de vraag hoe recruitment ze verifieert.
+- **Taal**: "hoe bespreekt of toetst recruitment dit?" — dit landt letterlijk in de gespreksleidraad.
+- **Must-have**: "wie mag een uitzondering goedkeuren?"
+- **Aandachtspunten**: reden, of een uitzondering mogelijk is, en wie daarover beslist.
+- **Opleiding**: specifieke opleiding vereist, andere toegestane richtingen, must-have of voorkeur,
+  vergelijkbare ervaring toegestaan, publiek opnemen.
+- **Ervaring**: aantal jaren als harde eis, eerdere functietitels, gewenste project-, team- of
+  klantcomplexiteit.
+- **Beschikbaarheid**: specifiek gebied, beschikbaar vanaf, dagen op locatie, internationale
+  reisbereidheid.
+- **Prioriteit P1–P4** met reden, businessdeadline, omzet- of klantkritisch, en wie het niveau
+  vaststelde. Het niveau bepaalt de standaard sourcinginzet per week, de feedbacktermijn en het
+  evaluatiemoment. Alleen de herbeoordelingsdatum en de VP-goedkeuring blijven eruit.
+- **Fasen**: elf statussen in plaats van vijf, inclusief interview- en offerfase.
+- **Functietitels voor sourcing**, waar de AI-titelsuggesties uit de LinkedIn-strategie landen.
+- **Externe referenties**: ATS-ID, ATS-link en LinkedIn-link, met snelkoppelingen in de kop.
+- **Publicatie-instellingen**: taal van de vacaturetekst, portfolio verplicht, vaste CGI-teksten
+  automatisch toevoegen.
+- **Kanalen**: start- en einddatum en extra instructies.
+- **Rolverdeling** tussen hiring manager en recruitment.
+
+## Rolverdeling: zichtbaar, niet dwingend
+
+De hiring manager legt rol en profiel vast, recruitment legt aanpak en planning vast, en de
+vacaturetekst is gedeeld werk. Ben je niet de eigenaar van een blok, dan staat het op lezen met
+een melding wie het beheert — en één knop **Toch aanpassen** om het alsnog te wijzigen. Zo blijft
+de verantwoordelijkheid zichtbaar zonder dat een intake vastloopt omdat de verkeerde persoon
+achter het scherm zit. De matrix staat onder Beheer → Team → "Wie mag wat wijzigen".
+
+## Niets blokkeert de voortgang
+
+- Om een vacature aan te maken zijn alleen titel, businessunit en hiring manager nodig.
+- De vroegere Definition of Ready is een adviserende checklist "gereed voor recruitment" die
+  statuswijzigingen niet tegenhoudt.
+- De voortgangsberekening bleef eerder op 50% hangen en telt nu alleen velden die er werkelijk
+  toe doen.
 
 ## Toegevoegd
 
@@ -62,15 +79,18 @@ in `src/` draagt nog de oude, bredere scope en moet dezelfde behandeling krijgen
   3. het recruitmentplan met planning, kanalen, sourcinginzet, funneldoelen, selectieproces en
      risico's.
   Elk document is te printen (schone PDF via het printvenster) en als platte tekst te kopiëren.
+- **CGI-huisstijl**: rood woordmerk en primaire acties in CGI-rood, paars voor accenten en links,
+  rechtere hoeken, Figtree en Source Sans 3. De merkkleuren staan in één tokenblok bovenaan
+  `demo/src/n1-head.html`. Let op: cgi.com is vanaf de bouwomgeving niet bereikbaar, dus de
+  hexwaarden zijn niet aan de bron gecontroleerd.
+- **Team**: Mirjam, JK, Chris en Floris als hiring managers; Kimberley en Natrah als recruiters.
 
-## Ongewijzigd
+## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
-De harde grenzen uit de bouwbriefing staan er nog steeds:
-
-- interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet
-  in een filter achteraf;
-- geen cv-screening, geen ranking, geen geschiktheidsscore, geen automatische afwijzing;
-- de reviewcriteria zijn een handmatige checklist zonder totaalscore;
-- geen leeftijd, gender, nationaliteit of herkomst als selectieveld;
-- geen berichten versturen en niet scrapen op LinkedIn;
-- vergrendelde standaardteksten worden nooit herschreven en regeneratie raakt geen ander blok.
+- Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in
+  een filter achteraf.
+- Geen cv-screening, geen ranking, geen geschiktheidsscore, geen automatische afwijzing.
+- De reviewcriteria zijn een handmatige checklist zonder totaalscore.
+- Geen leeftijd, gender, nationaliteit of herkomst als selectieveld.
+- Geen berichten versturen en niet scrapen op LinkedIn.
+- Vergrendelde standaardteksten worden nooit herschreven en regeneratie raakt geen ander blok.

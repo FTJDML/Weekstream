@@ -3,7 +3,7 @@
 
 /* ---------- beheer ----------
    Één pagina voor de dingen die je één keer instelt: de vaste CGI-teksten,
-   het team, de standaardinzet per urgentieniveau en de keuzelijsten. */
+   het team, de standaardinzet per prioriteitsniveau en de keuzelijsten. */
 
 function viewBeheer() {
   const s = DB.settings;
@@ -37,16 +37,25 @@ function viewBeheer() {
         field("Rol", sel("user." + i + ".role", u.role, L.role), {}) +
         '<div class="stack stack-6" style="justify-content:flex-end">' +
           (u.id === DB.currentUserId ? chip("Nu ingelogd", "accent") : btn("Wissel naar deze persoon", "switchUser", { user: u.id }, { variant: "outline", sm: true })) +
-        "</div></div></div>").join("") + "</div>") +
-    card("Standaardinzet per urgentieniveau",
+        "</div></div></div>").join("") + "</div>" +
+      '<details class="disclose"><summary>Wie mag wat wijzigen</summary><div>' +
+      '<p class="small muted">Rechten bepalen wie een blok vastlegt. Ze blokkeren nooit de voortgang: elk blok blijft ' +
+      "leesbaar, en wie iets wil aanpassen wisselt van persoon.</p>" +
+      '<div class="tablewrap"><table><thead><tr><th>Onderdeel</th>' +
+      Object.values(L.role).map((label) => "<th>" + esc(label) + "</th>").join("") + "</tr></thead><tbody>" +
+      Object.entries(PERMISSIONS).map(([perm, roles]) => "<tr>" +
+        '<td class="mono xs">' + esc(perm) + "</td>" +
+        Object.keys(L.role).map((r) => '<td class="r">' + (roles.includes(r) ? "\u2713" : "\u2014") + "</td>").join("") + "</tr>").join("") +
+      "</tbody></table></div></div></details>") +
+    card("Standaardinzet per prioriteitsniveau",
       '<p class="small muted">Bepaalt de voorgestelde sourcinginzet, de feedbacktermijn en het evaluatiemoment in het recruitmentplan.</p>' +
-      '<div class="stack stack-14">' + DB.urgencyDefaults.map((ud, i) =>
-        '<div class="subcard"><div class="row"><h3>' + esc(ud.label) + "</h3>" + chip(L.urgencyShort[ud.level], URGENCY_TONE[ud.level]) + "</div>" +
+      '<div class="stack stack-14">' + DB.priorityDefaults.map((ud, i) =>
+        '<div class="subcard"><div class="row"><h3>' + esc(ud.label) + "</h3>" + chip(L.priorityShort[ud.level], PRIORITY_TONE[ud.level]) + "</div>" +
         '<p class="small muted">' + esc(ud.description) + "</p>" +
         '<div class="grid g3">' +
-        field("Feedbacktermijn (uren)", inp("ud." + i + ".slaHours", ud.slaHours, { type: "number" }), { required: false }) +
-        field("Evaluatiemoment (werkdagen)", inp("ud." + i + ".evalDays", ud.evalDays, { type: "number" }), { required: false }) +
-        field("Minimale pipeline per hire", inp("ud." + i + ".minPipelinePerHire", ud.minPipelinePerHire, { type: "number" }), { required: false }) +
+        field("Feedbacktermijn (uren)", inp("pd." + i + ".slaHours", ud.slaHours, { type: "number" }), { required: false }) +
+        field("Evaluatiemoment (werkdagen)", inp("pd." + i + ".evalDays", ud.evalDays, { type: "number" }), { required: false }) +
+        field("Minimale pipeline per hire", inp("pd." + i + ".minPipelinePerHire", ud.minPipelinePerHire, { type: "number" }), { required: false }) +
         "</div>" +
         '<div><p class="xs faint">Standaard activiteiten per week</p>' +
           '<div class="stack" style="gap:2px;margin-top:4px">' + ud.activities.map((x) =>
@@ -59,7 +68,7 @@ function viewBeheer() {
     card("Keuzelijsten",
       '<div class="grid g2">' + Object.entries(DB.picklists).map(([key, list]) =>
         '<div class="subcard"><h3>' + esc({ businessUnit: "Businessunits", location: "Standplaatsen", language: "Talen",
-          educationLevel: "Opleidingsniveaus", interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
+          educationLevel: "Opleidingsniveaus", sector: "Sectoren", interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
         '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
         '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +
         btn("Toevoegen", "addPicklist", { list: key }, { variant: "outline", sm: true }) + "</div></div>").join("") + "</div>") +

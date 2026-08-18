@@ -21,7 +21,7 @@ function summaryPanel(v) {
   const langMust = p.languages.filter((l) => l.importance === "MUST_HAVE");
 
   const summary = card("Samenvatting",
-    '<div class="row">' + urgencyChip(v.urgency.level, true) + statusChip(v.status) +
+    '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
       '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
     facts([
       ["Businessunit", v.businessUnit],
@@ -35,6 +35,7 @@ function summaryPanel(v) {
       ["Sponsorship", p.sponsorshipAvailable ? "Mogelijk" : "Niet beschikbaar"],
       ["Taaleis", langMust.length ? langMust.map((l) => (l.language + " " + (L.langLevel[l.speaking] || "")).trim()).join(", ") : "Geen harde eis"],
       ["Must-haves", p.mustHaves.length + " van maximaal 5"],
+      ["Prioriteit", L.priority[v.priority.level] + (v.priority.revenueCritical ? " · omzetkritisch" : "")],
     ]));
 
   const ready = card("Gereed voor recruitment — " + (items.length - open.length) + "/" + items.length,
@@ -79,7 +80,7 @@ function viewVacancy() {
     return '<div class="stack stack-20">' +
       '<div class="noprint stack stack-14">' +
         '<div class="spread"><div style="min-width:0">' +
-          '<div class="row">' + urgencyChip(v.urgency.level, true) + statusChip(v.status) +
+          '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
             '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
           '<h1 style="margin-top:8px">' + esc(v.publicTitle || "(geen titel)") + "</h1>" +
           '<p class="small muted">' + esc(meta) + "</p></div></div>" +
@@ -89,13 +90,15 @@ function viewVacancy() {
   return '<div class="stack stack-20">' +
     '<div class="stack stack-14">' +
       '<div class="spread"><div style="min-width:0">' +
-        '<div class="row">' + urgencyChip(v.urgency.level, true) + statusChip(v.status) +
+        '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
           '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
         '<h1 style="margin-top:8px">' + esc(v.publicTitle || "(geen titel)") + "</h1>" +
         '<p class="small muted">' + esc(meta) + "</p></div>" +
         '<div class="row-end">' +
+          (v.atsVacancyUrl ? '<a class="small" href="' + esc(v.atsVacancyUrl) + '" target="_blank" rel="noreferrer">ATS ↗</a>' : "") +
+          (v.linkedInJobUrl ? '<a class="small" href="' + esc(v.linkedInJobUrl) + '" target="_blank" rel="noreferrer">LinkedIn ↗</a>' : "") +
           '<div class="field" style="width:230px"><div class="field-head"><label>Fase</label></div>' +
-          sel(bindPath(v, "status"), v.status, L.status) + "</div>" +
+          sel(bindPath(v, "status"), v.status, L.status, { disabled: !can("vacancy.setStatus") }) + "</div>" +
         "</div></div>" +
       tabNav(v) +
     "</div>" +
@@ -108,7 +111,9 @@ function viewVacancy() {
    inhoud die de tekstgenerator gebruikt. Eén keer invullen, overal hergebruikt. */
 
 function tabRole(v) {
-  const n = v.need, a = v.attractiveness, ur = v.urgency;
+  const n = v.need, a = v.attractiveness, pr = v.priority;
+  const ed = can("vacancy.editRole");
+  const dis = { disabled: !ed };
   const b = (path) => bindPath(v, path);
   const units = DB.picklists.businessUnit.map((x) => ({ value: x, label: x }));
   if (v.businessUnit && !units.some((o) => o.value === v.businessUnit)) units.unshift({ value: v.businessUnit, label: v.businessUnit });
@@ -116,59 +121,65 @@ function tabRole(v) {
   if (n.location && !locs.some((o) => o.value === n.location)) locs.unshift({ value: n.location, label: n.location });
 
   return '<div class="stack stack-20">' +
+    ownerNote("vacancy.editRole") +
     card("Basisgegevens",
       '<div class="grid g2">' +
-      field("Publieke functietitel", inp(b("publicTitle"), v.publicTitle), { required: true, visibility: "PUBLIC" }) +
-      field("Interne CGI-rolnaam", inp(b("internalRole"), v.internalRole), { required: false, visibility: "INTERNAL",
+      field("Publieke functietitel", inp(b("publicTitle"), v.publicTitle, dis), { required: true, visibility: "PUBLIC" }) +
+      field("Interne CGI-rolnaam", inp(b("internalRole"), v.internalRole, dis), { required: false, visibility: "INTERNAL",
         hint: "Komt nooit in de publieke vacaturetekst." }) +
       "</div>" +
       '<div class="grid g3">' +
-      field("Businessunit", sel(b("businessUnit"), v.businessUnit, units, { placeholder: "Kies" }), { required: true, visibility: "PUBLIC" }) +
-      field("Hiring manager", sel(b("hiringManagerId"), v.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies" }), { required: true, visibility: "INTERNAL" }) +
-      field("Recruiter", sel(b("recruiterId"), v.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen" }), { required: false, visibility: "INTERNAL" }) +
+      field("Businessunit", sel(b("businessUnit"), v.businessUnit, units, { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "PUBLIC" }) +
+      field("Hiring manager", sel(b("hiringManagerId"), v.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "INTERNAL" }) +
+      field("Recruiter", sel(b("recruiterId"), v.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
       "</div>") +
     card("Omvang, timing en voorwaarden",
       '<div class="grid g4">' +
-      field("Aantal hires", inp(b("need.hires"), n.hires, { type: "number", min: 1 }), { required: true }) +
-      field("Functieniveau", sel(b("need.seniority"), n.seniority, L.seniority), { required: true }) +
-      field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract), { required: false }) +
-      field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number" }), { required: false }) +
+      field("Aantal hires", inp(b("need.hires"), n.hires, { type: "number", min: 1, disabled: !ed }), { required: true }) +
+      field("Functieniveau", sel(b("need.seniority"), n.seniority, L.seniority, { disabled: !ed }), { required: true }) +
+      field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract, { disabled: !ed }), { required: false }) +
+      field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number", disabled: !ed }), { required: false }) +
       "</div>" +
       '<div class="grid g4">' +
-      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date" }), { required: true }) +
-      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date" }), { required: false }) +
-      field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number" }), { required: false, visibility: "INTERNAL" }) +
-      field("Salarisrange maximum", inp(b("need.salaryMax"), n.salaryMax, { type: "number" }), { required: false, visibility: "INTERNAL" }) +
+      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date", disabled: !ed }), { required: true }) +
+      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date", disabled: !ed }), { required: false }) +
+      field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
+      field("Salarisrange maximum", inp(b("need.salaryMax"), n.salaryMax, { type: "number", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
       "</div>" +
       '<div class="grid g4">' +
-      field("Standplaats", sel(b("need.location"), n.location, locs, { placeholder: "Kies" }), { required: true, visibility: "PUBLIC" }) +
-      field("Werkmodel", sel(b("need.workModel"), n.workModel, L.workModel), { required: false, visibility: "PUBLIC" }) +
-      field("Dagen op locatie", inp(b("need.onsiteDays"), n.onsiteDays, { type: "number", min: 0, max: 5 }), { required: false, visibility: "PUBLIC" }) +
-      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("need.travelRequired"), n.travelRequired, "Reisbereidheid vereist") + "</div>" +
+      field("Standplaats", sel(b("need.location"), n.location, locs, { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "PUBLIC" }) +
+      field("Werkmodel", sel(b("need.workModel"), n.workModel, L.workModel, { disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
+      field("Dagen op locatie", inp(b("need.onsiteDays"), n.onsiteDays, { type: "number", min: 0, max: 5, disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
+      '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("need.travelRequired"), n.travelRequired, "Reisbereidheid vereist", dis) + "</div>" +
       "</div>" +
-      (n.travelRequired ? field("Toelichting reisbereidheid", area(b("need.travelNotes"), n.travelNotes, 2), { required: false, visibility: "PUBLIC" }) : "")) +
+      (n.travelRequired ? field("Toelichting reisbereidheid", area(b("need.travelNotes"), n.travelNotes, 2, dis), { required: false, visibility: "PUBLIC" }) : "")) +
     card("Waarom deze vacature",
       '<div class="grid g2">' +
-      field("Waarom is deze vacature nodig?", area(b("need.whyNeeded"), n.whyNeeded, 3), { required: true, visibility: "INTERNAL",
+      field("Waarom is deze vacature nodig?", area(b("need.whyNeeded"), n.whyNeeded, 3, dis), { required: true, visibility: "INTERNAL",
         hint: "Voedt het recruitmentplan en de overdracht. Komt niet in de publieke vacaturetekst." }) +
-      field("Wat is de impact als de vacature niet tijdig wordt ingevuld?", area(b("need.impactIfUnfilled"), n.impactIfUnfilled, 3), { required: false, visibility: "INTERNAL" }) +
+      field("Wat is de impact als de vacature niet tijdig wordt ingevuld?", area(b("need.impactIfUnfilled"), n.impactIfUnfilled, 3, dis), { required: false, visibility: "INTERNAL" }) +
       "</div>" +
       '<div class="grid g3">' +
-      field("Urgentie", sel(b("urgency.level"), ur.level, L.urgency), { required: true,
-        hint: "Bepaalt de standaard sourcinginzet per week en de feedbacktermijn in het recruitmentplan." }) +
-      field("Klant- of businessdeadline", inp(b("urgency.businessDeadline"), inputDate(ur.businessDeadline), { type: "date" }), { required: false }) +
-      field("Toelichting urgentie", inp(b("urgency.reason"), ur.reason), { required: false, visibility: "INTERNAL" }) +
+      field("Prioriteit", sel(b("priority.level"), pr.level, L.priority, { disabled: !ed }), { required: true,
+        hint: "P1 is voor vacatures met een klantcommitment of harde deadline. Het niveau bepaalt de standaard sourcinginzet per week, de feedbacktermijn en het evaluatiemoment." }) +
+      field("Klant- of businessdeadline", inp(b("priority.businessDeadline"), inputDate(pr.businessDeadline), { type: "date", disabled: !ed }), { required: false }) +
+      '<div class="stack stack-6" style="justify-content:flex-end">' +
+        check(b("priority.revenueCritical"), pr.revenueCritical, "Omzet- of klantkritisch", dis) + "</div>" +
       "</div>" +
+      field("Reden voor prioriteit", area(b("priority.reason"), pr.reason, 2, dis), { required: true, visibility: "INTERNAL",
+        hint: "Waarom dit niveau? Voorkomt dat elke vacature P1 wordt." }) +
       '<div class="subcard tint">' + facts([
-        ["Standaardinzet", urgencyDefaults(v).description],
-        ["Feedbacktermijn", urgencyDefaults(v).slaHours + " uur bij de hiring manager"],
-        ["Evaluatiemoment", "elke " + urgencyDefaults(v).evalDays + " werkdagen"],
+        ["Vastgesteld door", (pr.setByName || "—") + (pr.setAt ? " · " + fmtDate(pr.setAt) : "")],
+        ["Standaardinzet", priorityDefaults(v).description],
+        ["Feedbacktermijn", priorityDefaults(v).slaHours + " uur bij de hiring manager"],
+        ["Evaluatiemoment", "elke " + priorityDefaults(v).evalDays + " werkdagen"],
+        ["Minimale pipeline", priorityDefaults(v).minPipelinePerHire + " gekwalificeerde kandidaten per hire"],
       ]) + "</div>") +
     card("Functieverwachtingen (maximaal 5)",
       '<p class="small muted">Deze kaarten worden hergebruikt in de pitch, &ldquo;Jouw rol in ons team&rdquo;, de verantwoordelijkheden, ' +
       "het profielprofiel voor recruitment en de interviewvragen. Je voert ze dus één keer in.</p>" +
       repeat(v, "expectations", v.expectations, {
-        cardLabel: "Verwachting", addLabel: "Verwachting toevoegen", max: 5,
+        cardLabel: "Verwachting", addLabel: "Verwachting toevoegen", max: 5, editable: ed,
         fields: [
           { name: "title", label: "Titel", required: true, visibility: "PUBLIC", span: 6 },
           { name: "outcome", label: "Wat moet de persoon bereiken?", kind: "area", visibility: "PUBLIC", span: 3, required: false },
@@ -184,15 +195,22 @@ function tabRole(v) {
     card("Functiespecifieke aantrekkelijkheid",
       '<p class="small muted">Dit is de publieke inhoud waaruit de pitch en &ldquo;Wat bieden wij jou in deze rol?&rdquo; worden opgebouwd.</p>' +
       '<div class="grid g2">' +
-      field("Wat kan iemand opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2), { required: true, visibility: "PUBLIC" }) +
-      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2), { required: true, visibility: "PUBLIC" }) +
-      field("Welke autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2), { required: false, visibility: "PUBLIC" }) +
-      field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2), { required: false, visibility: "PUBLIC" }) +
-      field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2), { required: false, visibility: "PUBLIC" }) +
-      field("Welke bijzondere klantomgeving is relevant?", area(b("attractiveness.clientEnvironment"), a.clientEnvironment, 2), { required: false, visibility: "PUBLIC" }) +
-      field("Welke doorgroeimogelijkheden bestaan?", area(b("attractiveness.careerPath"), a.careerPath, 2), { required: false, visibility: "PUBLIC" }) +
-      field("Wat mag niet publiek?", area(b("attractiveness.publicNotes"), a.publicNotes, 2), { required: false, visibility: "INTERNAL",
+      field("Wat kan iemand opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2, dis), { required: true, visibility: "PUBLIC" }) +
+      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2, dis), { required: true, visibility: "PUBLIC" }) +
+      field("Welke autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Welke bijzondere klantomgeving is relevant?", area(b("attractiveness.clientEnvironment"), a.clientEnvironment, 2, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Welke doorgroeimogelijkheden bestaan?", area(b("attractiveness.careerPath"), a.careerPath, 2, dis), { required: false, visibility: "PUBLIC" }) +
+      field("Wat mag niet publiek?", area(b("attractiveness.publicNotes"), a.publicNotes, 2, dis), { required: false, visibility: "INTERNAL",
         hint: "Bijvoorbeeld: klantnamen niet noemen in de vacature." }) +
+      "</div>") +
+    card("Externe referenties",
+      '<p class="small muted">Er is geen ATS-koppeling. Deze velden zijn er alleen om terug te kunnen vinden waar de vacature verder leeft.</p>' +
+      '<div class="grid g3">' +
+      field("ATS-vacature-ID", inp(b("atsVacancyId"), v.atsVacancyId, dis), { required: false, visibility: "INTERNAL" }) +
+      field("ATS-vacaturelink", inp(b("atsVacancyUrl"), v.atsVacancyUrl, dis), { required: false, visibility: "INTERNAL" }) +
+      field("LinkedIn-vacaturelink", inp(b("linkedInJobUrl"), v.linkedInJobUrl, dis), { required: false, visibility: "INTERNAL" }) +
       "</div>") +
   "</div>";
 }
