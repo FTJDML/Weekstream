@@ -8,6 +8,11 @@
 const ARRAY_FIELDS = { titles: 1, employers: 1, coreSkills: 1 };
 const SCRATCH = {};
 
+/* Velden die de rest van het scherm veranderen: alleen daarvoor bouwen we de
+   pagina opnieuw op. Bij gewoon typen blijft de pagina staan, zodat je cursor
+   niet wegspringt en je rustig door de velden kunt lopen. */
+const STRUCTURAL = /^(status|priority\.level|need\.travelRequired|profile\.retailExperienceRequired|profile\.educationRequired|profile\.availabilityPublic|publication\.(includeSalary|includeClosingDate)|need\.hires)$/;
+
 function coerce(el, raw) {
   if (el.type === "checkbox") return el.checked;
   if (el.type === "number") return raw === "" ? null : Number(raw);
@@ -47,6 +52,7 @@ function applyBind(path, value, el) {
   }
   if (head === "user") { DB.users[Number(parts[1])][parts[2]] = value; toast("Teamlid bijgewerkt."); return true; }
   if (head === "newPick") { SCRATCH[path] = value; return false; }
+  if (path === "importText") { SCRATCH.importText = value; return false; }
 
   if (head === "vac") {
     const v = vacancy(parts[1]);
@@ -142,7 +148,7 @@ function applyBind(path, value, el) {
       const n = markStale(v, changed);
       if (n) toast(n + " tekstblok(ken) op “opnieuw controleren” gezet. Vergrendelde blokken bleven ongemoeid.");
     }
-    return true;
+    return STRUCTURAL.test(full) || (!!el && (el.type === "checkbox" || el.tagName === "SELECT"));
   }
   return false;
 }
@@ -204,6 +210,21 @@ const ACTIONS = {
   goto: (d) => go(d.href),
   clearFilters: () => go("#/" + route.page),
   print: () => { window.print(); return false; },
+  resetDemo: () => { resetState(); return false; },
+  importDemo: () => {
+    const text = (SCRATCH.importText || "").trim();
+    if (!text) { toast("Plak eerst de gekopieerde tekst in het veld."); return; }
+    try {
+      const n = importState(text);
+      delete SCRATCH.importText;
+      saveState();
+      toast(n + " vacature(s) teruggezet.");
+      go("#/vacatures");
+    } catch (e) {
+      toast("Dit is geen geldige export. Kopieer de tekst opnieuw en plak hem volledig.");
+    }
+    return false;
+  },
   copy: (d, el) => {
     const text = COPY_STORE[d.copy] || "";
     const done = () => { const old = el.textContent; el.textContent = "Gekopieerd"; setTimeout(() => { el.textContent = old; }, 1600); };

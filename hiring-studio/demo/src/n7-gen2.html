@@ -27,7 +27,8 @@ function derivedSearch(v) {
   return {
     sectors: splitList(p.desiredSectors),
     companies: v.targetCompanies.filter((t) => t.outreachAllowed).map((t) => t.companyName),
-    regions: [n.location, p.desiredRegion].filter(Boolean),
+    regions: splitList(v.search.searchRegions).length ? splitList(v.search.searchRegions) : [n.location, p.desiredRegion].filter(Boolean),
+    excludeRegions: splitList(v.search.excludeRegions),
     languages: p.languages.map((l) => (l.language + " " + (L.langLevel[l.speaking] || "")).trim()),
     certificates: p.certificates.map((c) => c.name),
   };
@@ -44,6 +45,7 @@ function generateLinkedIn(v) {
   const sectors = der.sectors;
   const companies = der.companies;
   const regions = der.regions;
+  const excludeRegions = der.excludeRegions;
   const languages = der.languages;
   const certificates = der.certificates;
   const exclude = splitList(li.excludeKeywords);
@@ -54,6 +56,9 @@ function generateLinkedIn(v) {
   if (!companies.length) warnings.push("Geen te benaderen targetbedrijven beschikbaar; de gerichte search kan niet op bedrijf filteren.");
   const blocked = v.targetCompanies.filter((t) => !t.outreachAllowed);
   if (blocked.length) warnings.push("Niet benaderen wegens account- of klantafspraak: " + blocked.map((t) => t.companyName).join(", ") + ".");
+  if (!regions.length) warnings.push("Geen zoekgebied vastgelegd; de searches filteren niet op regio.");
+  if (excludeRegions.length) warnings.push("Buiten het zoekgebied (niet benaderen): " + excludeRegions.join(", ") +
+    (v.search.locationNote ? " — " + v.search.locationNote : "") + ".");
 
   const nlLang = (li.outreachLanguage || "NL") !== "EN";
   const sender = userName(v.recruiterId) || "de verantwoordelijke recruiter";
@@ -90,9 +95,10 @@ function generateLinkedIn(v) {
       falsePositives: ["Recruiters en salesprofielen met dezelfde trefwoorden in hun profiel",
         "Profielen met de juiste titel maar zonder aantoonbare projectinhoud",
         sectors.length ? "Profielen uit " + sectors[0] + " zonder daadwerkelijke retailcontext" : "Profielen zonder relevante sectorcontext"],
-      manualChecks: ["Controleer of de projectinhoud aansluit bij de functieverwachtingen",
+      manualChecks: (excludeRegions.length ? ["Sluit " + excludeRegions.join(", ") + " uit; die vallen buiten het zoekgebied"] : [])
+        .concat(["Controleer of de projectinhoud aansluit bij de functieverwachtingen",
         "Controleer taalniveau op basis van profieltaal en publicaties — dit toets je in de recruiterscreen",
-        p.sponsorshipAvailable ? "Sponsorship is beschikbaar; werkrecht toets je in het gesprek" : "Bespreek werkrecht in het eerste gesprek; er is geen sponsorship voor deze vacature"] },
+        p.sponsorshipAvailable ? "Sponsorship is beschikbaar; werkrecht toets je in het gesprek" : "Bespreek werkrecht in het eerste gesprek; er is geen sponsorship voor deze vacature"]) },
     { variant: "TARGETED", name: "Gerichte search — directe match bij targetbedrijven",
       goal: "De directe match vinden bij de vastgestelde targetbedrijven.",
       filters: { jobTitles: primary, skills: required, industries: sectors, companies, locations: regions, languages, yearsInRole: "1 tot 5 jaar in de huidige rol", excludeKeywords: exclude },
@@ -135,6 +141,7 @@ function generateLinkedIn(v) {
     audienceSummary: ["Doelgroep: " + (primary.join(", ") || "nog niet gespecificeerd"),
       sectors.length ? "binnen " + sectors.join(", ") : "", regions.length ? "in " + regions.join(", ") : "",
       languages.length ? "taal: " + languages.join(", ") : "",
+      excludeRegions.length ? "buiten het zoekgebied: " + excludeRegions.join(", ") : "",
       p.sponsorshipAvailable ? "sponsorship mogelijk" : "geen sponsorship beschikbaar",
       workModelText ? "werkmodel: " + workModelText : ""].filter(Boolean).join(" · "),
     primaryTitles: primary, alternativeTitles: alt, skills: required.concat(desired), sectors,

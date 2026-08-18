@@ -43,7 +43,7 @@ function docVacancyText(v, lang) {
         v.need.onsiteDays ? v.need.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
       ["Contractvorm", v.need.contractType ? L.contract[v.need.contractType] : ""],
       ["Uren per week", v.need.hoursPerWeek ? String(v.need.hoursPerWeek) : ""],
-      ["Businessunit", v.businessUnit]]) +
+      ["Businessunit", v.businessUnit], ["Expertisegebied", v.practice]]) +
     rendered.blocks.map((r) => "<h2>" + esc(r.label) + '</h2><p class="pre">' + esc(r.content) + "</p>").join("") +
     '<p class="docfoot">Publieke vacaturetekst. Interne informatie — salarisrange, interne rolnaam en de interne motivatie — ' +
     "is bewust niet in deze tekst opgenomen" + (v.publication.includeSalary ? ", met uitzondering van de salarisindicatie die expliciet is vrijgegeven" : "") + ".</p>";
@@ -181,6 +181,11 @@ function docPlan(v) {
       ["Evaluatiemoment", "elke " + p.evalDays + " werkdagen"],
       ["Klant- of businessdeadline", v.priority.businessDeadline ? fmtDate(v.priority.businessDeadline) : ""],
       ["Afspraken", p.notes]]) +
+    "<h2>Zoekgebied</h2>" +
+    kv([["Wel zoeken", v.search.searchRegions || [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ")],
+      ["Niet zoeken", v.search.excludeRegions],
+      ["Toelichting", v.search.locationNote],
+      ["Niet benaderen", v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName).join(", ")]]) +
     "<h2>Kanalen en wekelijkse inzet</h2>" +
     (v.channels.filter((c) => c.inUse).length
       ? '<table><thead><tr><th>Kanaal</th><th>Wekelijkse activiteit</th><th>Bijstellen bij</th><th>Evaluatie</th></tr></thead><tbody>' +
@@ -223,6 +228,12 @@ function docPlanPlain(v) {
   out.push("", "Feedbacktermijn hiring manager: " + p.feedbackSlaHours + " uur",
     "Evaluatiemoment: elke " + p.evalDays + " werkdagen");
   if (p.notes) out.push("Afspraken: " + p.notes);
+  out.push("", "ZOEKGEBIED",
+    "Wel zoeken: " + (v.search.searchRegions || [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ") || "—"),
+    "Niet zoeken: " + (v.search.excludeRegions || "—"));
+  if (v.search.locationNote) out.push("Toelichting: " + v.search.locationNote);
+  const geenContact = v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName);
+  if (geenContact.length) out.push("Niet benaderen: " + geenContact.join(", "));
   out.push("", "KANALEN");
   v.channels.filter((c) => c.inUse).forEach((c) => out.push("- " + L.channel[c.channel] + ": " + (c.weeklyActivity || "—") +
     (c.stopRule ? " | bijstellen bij: " + c.stopRule : "")));

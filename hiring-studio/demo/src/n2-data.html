@@ -13,6 +13,11 @@
    Geen dashboard, geen maandagreview, geen weekregistratie.
    ===================================================================== */
 
+/* De businessunit staat vast: alle vacatures in deze tool horen bij
+   Retail & Consumer Services. Het expertisegebied binnen die unit is wel een
+   keuze. */
+const BUSINESS_UNIT = "Retail & Consumer Services";
+
 const L = {
   role: { HM: "Hiring manager", RECRUITER: "Recruiter" },
   status: {
@@ -38,7 +43,7 @@ const L = {
   },
   priorityShort: { P1_CRITICAL: "P1", P2_HIGH: "P2", P3_STANDARD: "P3", P4_PIPELINE: "P4" },
   seniority: { JUNIOR: "Junior", MEDIOR: "Medior", SENIOR: "Senior", LEAD: "Lead", PRINCIPAL: "Principal", MANAGER: "Manager" },
-  contract: { PERMANENT: "Vast contract", FIXED_TERM: "Tijdelijk contract", INTERNSHIP: "Stage", TRAINEE: "Traineeship" },
+  contract: { FULL_TIME: "Fulltime", PART_TIME: "Parttime", INTERNSHIP: "Stage", TRAINEESHIP: "Traineeship" },
   workModel: { HYBRID: "Hybride", REMOTE: "Remote", ONSITE: "On-site" },
   importance: { MUST_HAVE: "Must-have", PREFERENCE: "Voorkeur", SOURCING_HINT: "Sourcinghint" },
   langLevel: { BASIS: "Basis", GOED: "Goed", VLOEIEND: "Vloeiend", NATIVE: "Native" },
@@ -229,7 +234,7 @@ const PRIORITY_DEFAULTS = [
 ];
 
 const PICKLISTS = {
-  businessUnit: ["Retail Consulting", "Consumer Services", "Managed Services Retail", "Commerce & Supply Chain", "Data & AI Retail"],
+  practice: ["Data & AI", "Commerce & Supply Chain", "Managed Services", "Retail Consulting", "Consumer Services"],
   location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
   language: ["Nederlands", "Engels", "Duits", "Frans"],
   educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],

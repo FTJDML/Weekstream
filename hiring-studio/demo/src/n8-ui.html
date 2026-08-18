@@ -12,13 +12,21 @@ const NAV = [
   { href: "#/beheer", label: "Beheer" },
 ];
 
+/* Vaste, complete route van intake naar overdracht. De nummering is de
+   bedoelde volgorde; je mag altijd vooruit- en terugspringen. */
 const TABS = [
-  { id: "rol", label: "Rol & context", pk: "rol" },
-  { id: "profiel", label: "Kandidaatprofiel", pk: "profiel" },
-  { id: "tekst", label: "Vacaturetekst", pk: "tekst" },
-  { id: "strategie", label: "Recruitmentplan", pk: "strategie" },
-  { id: "linkedin", label: "LinkedIn-strategie", pk: "linkedin" },
-  { id: "documenten", label: "Documenten" },
+  { id: "rol", label: "1. Rol & kaders", short: "Rol & kaders", pk: "rol",
+    goal: "Wat is de rol, binnen welke kaders, en waarom is hij nodig?" },
+  { id: "profiel", label: "2. Kandidaatprofiel", short: "Kandidaatprofiel", pk: "profiel",
+    goal: "Wie zoeken we precies, en waar let recruitment op?" },
+  { id: "tekst", label: "3. Vacaturetekst", short: "Vacaturetekst", pk: "tekst",
+    goal: "De publieke tekst, opgebouwd uit stap 1 en 2." },
+  { id: "strategie", label: "4. Recruitmentplan", short: "Recruitmentplan", pk: "strategie",
+    goal: "Aanpak, waar we wel en niet zoeken, planning en reviewcriteria." },
+  { id: "linkedin", label: "5. LinkedIn-sourcing", short: "LinkedIn-sourcing", pk: "linkedin",
+    goal: "Zoekopdrachten en outreach voor LinkedIn Recruiter." },
+  { id: "documenten", label: "6. Documenten", short: "Documenten",
+    goal: "De drie uitvoerdocumenten voor de overdracht." },
 ];
 
 let route = { page: "vacatures", id: null, tab: "rol", lang: "NL", block: null, doc: null, filters: {} };
@@ -176,7 +184,7 @@ function filterRows(rows, f) {
     if (f.recruiter) { if (f.recruiter === "NONE" ? !!r.recruiterId : r.recruiterId !== f.recruiter) return false; }
     if (f.q) {
       const q = f.q.toLowerCase();
-      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.businessUnit || "").toLowerCase().includes(q))) return false;
+      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.practice || "").toLowerCase().includes(q))) return false;
     }
     return true;
   });
@@ -185,14 +193,14 @@ function filterRows(rows, f) {
 function vacancyTable(rows) {
   if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
   return '<div class="tablewrap"><table><thead><tr>' +
-    ["Vacature", "Businessunit", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
+    ["Vacature", "Expertisegebied", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
       .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows.map((r) => {
       const dtd = daysUntil(r.desiredStartDate);
       return "<tr>" +
         '<td style="min-width:220px"><a href="#/vacature/' + r.id + '/rol"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
-        "<td>" + esc(r.businessUnit || "—") + "</td>" +
+        "<td>" + esc(r.practice || "—") + "</td>" +
         "<td>" + prioChip(r.priority, true) + "</td>" +
         "<td>" + statusChip(r.status) + "</td>" +
         "<td>" + esc(r.hiringManager || "—") + "</td>" +

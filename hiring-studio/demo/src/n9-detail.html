@@ -8,9 +8,26 @@ function bindPath(v, path) { return "vac." + v.id + "." + path; }
 
 function tabNav(v) {
   const p = moduleProgress(v);
+  const now = TABS.find((t) => t.id === route.tab) || TABS[0];
   return '<nav class="tabs">' + TABS.map((t) =>
     '<a href="' + vLink(v, t.id) + '"' + (t.id === route.tab ? ' aria-current="page"' : "") + ">" + esc(t.label) +
-    (t.pk ? '<span class="dot' + (p[t.pk] >= 100 ? " on" : "") + '" aria-hidden="true"></span>' : "") + "</a>").join("") + "</nav>";
+    (t.pk ? '<span class="dot' + (p[t.pk] >= 100 ? " on" : "") + '" aria-hidden="true"></span>' : "") + "</a>").join("") + "</nav>" +
+    '<p class="small muted">' + esc(now.goal) + "</p>";
+}
+
+/* Onderaan elke stap staat waar je heen gaat, zodat de route van intake naar
+   overdracht compleet en zichtbaar is. */
+function stepFooter(v) {
+  const i = TABS.findIndex((t) => t.id === route.tab);
+  const prev = i > 0 ? TABS[i - 1] : null;
+  const next = i >= 0 && i < TABS.length - 1 ? TABS[i + 1] : null;
+  return '<section class="card noprint"><div class="card-body" style="padding-top:16px">' +
+    '<div class="row" style="justify-content:space-between">' +
+    '<span class="row">' + (prev ? btn("Terug: " + prev.short, "goto", { href: vLink(v, prev.id) }, { variant: "outline" }) : "") + "</span>" +
+    '<span class="row">' + (next
+      ? '<span class="xs faint">' + esc(next.goal) + "</span>" + btn("Volgende: " + next.short, "goto", { href: vLink(v, next.id) })
+      : '<span class="xs faint">Laatste stap. Print of kopieer de documenten voor de overdracht.</span>') + "</span>" +
+    "</div></div></section>";
 }
 
 function summaryPanel(v) {
@@ -24,7 +41,7 @@ function summaryPanel(v) {
     '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
       '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
     facts([
-      ["Businessunit", v.businessUnit],
+      ["Expertisegebied", v.practice],
       ["Niveau", n.seniority ? L.seniority[n.seniority] : "—"],
       ["Aantal hires", String(n.hires)],
       ["Startdatum", fmtDate(n.desiredStartDate) + (dtd === null ? "" : dtd >= 0 ? " (over " + dtd + " dagen)" : " (" + Math.abs(dtd) + " dagen te laat)")],
@@ -61,8 +78,21 @@ function summaryPanel(v) {
 
 function viewVacancy() {
   const v = vacancy(route.id);
-  if (!v) return empty("Vacature niet gevonden", "Ga terug naar het vacatureoverzicht.");
-  const meta = [v.businessUnit, v.need.location,
+  if (!v) {
+    return '<div class="stack stack-20"><h1>Deze vacature staat niet in deze browser</h1>' +
+      note("<p>De link verwijst naar een vacature die hier niet (meer) bestaat. Dat gebeurt wanneer de pagina is herladen " +
+        "terwijl de gegevens niet konden worden opgeslagen, of wanneer de link uit een andere browser komt." +
+        (STORE ? " Opslaan werkt nu wél, dus wat je hierna invult blijft staan." :
+          " In deze weergave mag de pagina niet opslaan; open hem in een eigen tab om werk te bewaren.") + "</p>", "warn") +
+      card("Beschikbare vacatures",
+        DB.vacancies.length
+          ? '<div class="stack stack-6">' + DB.vacancies.map((x) =>
+              '<p>· <a href="#/vacature/' + x.id + '/rol">' + esc(x.publicTitle || "(geen titel)") + "</a>" +
+              ' <span class="mono xs faint">' + esc(x.internalId) + "</span></p>").join("") + "</div>"
+          : '<p class="small muted">Er staan geen vacatures in deze browser.</p>',
+        btn("Naar het overzicht", "goto", { href: "#/vacatures" }, { variant: "outline", sm: true })) + "</div>";
+  }
+  const meta = [v.practice || v.businessUnit, v.need.location,
     userName(v.hiringManagerId) ? "Aangevraagd door " + userName(v.hiringManagerId) : "",
     userName(v.recruiterId) ? "Recruiter: " + userName(v.recruiterId) : "Geen recruiter toegewezen"].filter(Boolean).join(" · ");
 
@@ -102,7 +132,8 @@ function viewVacancy() {
         "</div></div>" +
       tabNav(v) +
     "</div>" +
-    '<div class="detail"><div style="min-width:0">' + body + "</div><aside>" + summaryPanel(v) + "</aside></div>" +
+    '<div class="detail"><div style="min-width:0" class="stack stack-20">' + body + stepFooter(v) + "</div>" +
+      "<aside>" + summaryPanel(v) + "</aside></div>" +
   "</div>";
 }
 
@@ -115,8 +146,8 @@ function tabRole(v) {
   const ed = can("vacancy.editRole");
   const dis = { disabled: !ed };
   const b = (path) => bindPath(v, path);
-  const units = DB.picklists.businessUnit.map((x) => ({ value: x, label: x }));
-  if (v.businessUnit && !units.some((o) => o.value === v.businessUnit)) units.unshift({ value: v.businessUnit, label: v.businessUnit });
+  const practices = DB.picklists.practice.map((x) => ({ value: x, label: x }));
+  if (v.practice && !practices.some((o) => o.value === v.practice)) practices.unshift({ value: v.practice, label: v.practice });
   const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   if (n.location && !locs.some((o) => o.value === n.location)) locs.unshift({ value: n.location, label: n.location });
 
@@ -128,8 +159,11 @@ function tabRole(v) {
       field("Interne CGI-rolnaam", inp(b("internalRole"), v.internalRole, dis), { required: false, visibility: "INTERNAL",
         hint: "Komt nooit in de publieke vacaturetekst." }) +
       "</div>" +
-      '<div class="grid g3">' +
-      field("Businessunit", sel(b("businessUnit"), v.businessUnit, units, { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "PUBLIC" }) +
+      '<div class="grid g4">' +
+      field("Businessunit", '<input value="' + esc(BUSINESS_UNIT) + '" disabled>', { visibility: "PUBLIC",
+        hint: "Staat vast voor alle vacatures in deze tool." }) +
+      field("Expertisegebied", sel(b("practice"), v.practice, practices, { placeholder: "Kies", disabled: !ed }), { required: false, visibility: "PUBLIC",
+        hint: "Het team binnen Retail & Consumer Services." }) +
       field("Hiring manager", sel(b("hiringManagerId"), v.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "INTERNAL" }) +
       field("Recruiter", sel(b("recruiterId"), v.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
       "</div>") +
@@ -192,11 +226,18 @@ function tabRole(v) {
           { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 3 },
         ],
       })) +
-    card("Functiespecifieke aantrekkelijkheid",
-      '<p class="small muted">Dit is de publieke inhoud waaruit de pitch en &ldquo;Wat bieden wij jou in deze rol?&rdquo; worden opgebouwd.</p>' +
+    card("Wat maakt déze functie interessant",
+      note("<p>Het algemene CGI-verhaal — CGI Partner worden, het aandelenparticipatieplan, winstdeling, " +
+        "pensioen, opleidingsbudget en de CGI Academy — staat al in de vaste tekstblokken en hoeft hier " +
+        "<b>niet</b> herhaald te worden. Deze kaart gaat alleen over wat aan <b>deze rol</b> anders is dan " +
+        "aan een willekeurige andere CGI-vacature.</p>", "info") +
+      '<p class="small muted">Alles hier is optioneel. Vul in wat je weet; wat leeg blijft, komt niet in de tekst en ' +
+      "levert een waarschuwing op in plaats van verzonnen tekst.</p>" +
       '<div class="grid g2">' +
-      field("Wat kan iemand opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2, dis), { required: true, visibility: "PUBLIC" }) +
-      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2, dis), { required: true, visibility: "PUBLIC" }) +
+      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2, dis), { required: false, visibility: "PUBLIC",
+        hint: "Bijvoorbeeld: meerjarig programma met eindverantwoordelijkheid in plaats van losse analyses." }) +
+      field("Wat kan iemand in deze rol opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2, dis), { required: false, visibility: "PUBLIC",
+        hint: "Wat staat er na een jaar dat er nu niet is? Iets van deze rol, niet van CGI in het algemeen." }) +
       field("Welke autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2, dis), { required: false, visibility: "PUBLIC" }) +
       field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2, dis), { required: false, visibility: "PUBLIC" }) +
       field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2, dis), { required: false, visibility: "PUBLIC" }) +

@@ -85,6 +85,34 @@ achter het scherm zit. De matrix staat onder Beheer → Team → "Wie mag wat wi
   hexwaarden zijn niet aan de bron gecontroleerd.
 - **Team**: Mirjam, JK, Chris en Floris als hiring managers; Kimberley en Natrah als recruiters.
 
+## Derde ronde: correcties op de inhoud en een echte bug
+
+- **Businessunit staat vast** op Retail & Consumer Services. Het team binnen die unit is een apart,
+  optioneel veld "Expertisegebied" (Data & AI, Commerce & Supply Chain, Managed Services, …).
+- **Contractvorm** is nu Fulltime, Parttime, Stage of Traineeship.
+- **"Wat kan iemand opbouwen" was verplicht en onduidelijk.** De kaart heet nu "Wat maakt déze
+  functie interessant", niets erin is verplicht, en er staat expliciet bij dat het algemene
+  CGI-verhaal — CGI Partner worden, aandelenparticipatieplan, winstdeling, pensioen,
+  opleidingsbudget, CGI Academy — al in de vaste tekstblokken zit en hier niet herhaald hoeft te
+  worden. Deze kaart gaat alleen over wat aan déze rol anders is.
+- **Waar zoeken we wel en niet** is een eigen blok in het recruitmentplan: regio's en steden waar
+  wel wordt gezocht, waar niet en waarom, plus de bedrijven die niet benaderd mogen worden. Het
+  stuurt de regiofilters in de LinkedIn-searches en staat in het planningsdocument.
+- **De zes stappen zijn genummerd** met per stap het doel eronder en een volgende/vorige-knop
+  onderaan, zodat de route van intake naar overdracht compleet en zichtbaar is.
+- **Bug: "vacature niet gevonden" na invullen.** De vacature-id staat in de URL terwijl de gegevens
+  alleen in het geheugen stonden. Elke herlaadactie van de pagina (of van de ingesloten weergave)
+  wiste je werk terwijl de URL bleef verwijzen naar een vacature die niet meer bestond. De state
+  wordt nu in de browser opgeslagen, de melding is vervangen door een uitleg met de beschikbare
+  vacatures, en er is een export/import als tekst voor het geval opslaan niet mag.
+- **Bug: de pagina bouwde zichzelf opnieuw op tijdens het verlaten van een veld**, waardoor de
+  DOM-vervanging kon klappen ("The node to be removed is no longer a child of this node"). Het
+  opnieuw opbouwen gebeurt nu ná de gebeurtenis, en bij gewoon typen wordt er helemaal niet
+  opnieuw opgebouwd — de cursor springt dus niet meer weg.
+- **De vaste CGI-teksten zijn expliciet gelabeld als voorbeeldtekst** die HR moet vervangen. Ze
+  waren door mij geschreven en zijn niet de officiële CGI-teksten; cgi.com en cgi.njoyn.com zijn
+  vanaf de bouwomgeving niet bereikbaar, dus ik kan ze daar niet aan controleren.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

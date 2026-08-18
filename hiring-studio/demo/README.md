@@ -33,6 +33,36 @@ De delen zijn functioneel gescheiden:
 | `n8-ui` … `n14-pages` | weergavelaag per pagina en tabblad |
 | `n15-actions`, `n16-boot` | bindingen, acties, intakewizard, routing |
 
+## Vaste route door de tool
+
+1. **Rol & kaders** — titel, expertisegebied, omvang, timing, standplaats, salarisrange, prioriteit,
+   onderbouwing, functieverwachtingen en wat déze rol interessant maakt.
+2. **Kandidaatprofiel** — must-haves, taal, certificaten, ervaring, waar het profiel te vinden is,
+   praktische voorwaarden, voorkeuren en aandachtspunten voor de screen.
+3. **Vacaturetekst** — driekolomseditor per blok, met herkomst van bronvelden en kanaalvarianten.
+4. **Recruitmentplan** — kanalen, targetbedrijven, zoektermen, **waar we wel en niet zoeken**,
+   planning met deadlines, funneldoelen, gespreksleidraad en reviewcriteria.
+5. **LinkedIn-sourcing** — drie zoekvarianten met Boolean strings, outreach en follow-ups.
+6. **Documenten** — de drie printbare uitvoerdocumenten.
+
+Onder elke stap staat waar je heen gaat, zodat de route van intake naar overdracht compleet is.
+
+## Opslag
+
+De vacature-id staat in de URL, dus de gegevens moeten een herlaadactie overleven. De state wordt
+in de browser opgeslagen (`localStorage`). Mag een ingesloten weergave niet opslaan, dan blijft
+alles werken maar waarschuwt de pagina dat wijzigingen bij herladen verdwijnen; onder
+Beheer → Demo-opslag kun je dan alle gegevens als tekst kopiëren en later terugzetten.
+Een link naar een vacature die hier niet bestaat geeft een uitleg met de beschikbare vacatures,
+geen doodlopende melding.
+
+## Belangrijk: de vaste CGI-teksten zijn voorbeeldteksten
+
+De blokken in de tekstbibliotheek (waarom CGI, arbeidsvoorwaarden, contact, acquisitie) zijn
+geschreven om de tool te kunnen demonstreren. Ze moeten door HR of employer branding vervangen
+worden door de vastgestelde CGI-teksten uit cgi.com en het vacaturesysteem. De structuur en de
+werking blijven daarbij hetzelfde.
+
 ## Scope
 
 De demo bevat wat de tool sterk maakt en niets daarbuiten:
@@ -61,9 +91,11 @@ npm install playwright   # eenmalig, of gebruik een bestaande installatie
 node acceptatie.mjs
 ```
 
-43 browsergestuurde controles: alle pagina's en tabbladen, generatie van alle blokken,
+48 browsergestuurde controles: alle pagina's en tabbladen, generatie van alle blokken,
 vergrendeling die bulkgeneratie overleeft, stale-markering, de drie documenten, de wizard,
 de rolverdeling met "Toch aanpassen", CGI-huisstijl, darkmode en het ontbreken van horizontale
-paginascroll.
+paginascroll. Ook getest: elk veld op stap 1 achter elkaar invullen zonder dat de pagina breekt,
+typen zonder dat de cursor wegspringt, en of ingevulde gegevens een herlaadactie overleven
+(daarvoor bedient de test het bestand over http in plaats van via setContent).
 De test controleert ook expliciet dat interne informatie (salarisrange, interne motivatie)
 niet in publieke output terechtkomt.

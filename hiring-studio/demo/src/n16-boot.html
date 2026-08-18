@@ -9,8 +9,8 @@
 const WIZ = {
   step: 0,
   data: {
-    publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
-    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
+    publicTitle: "", internalRole: "", practice: "", hiringManagerId: "", recruiterId: "",
+    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "",
     priorityLevel: "NORMAL", priorityReason: "",
@@ -28,7 +28,7 @@ function viewWizard() {
   const step = WIZ_STEPS[WIZ.step];
   const pct = Math.round(((WIZ.step + 1) / WIZ_STEPS.length) * 100);
   const w = (k) => "wiz." + k;
-  const units = DB.picklists.businessUnit.map((x) => ({ value: x, label: x }));
+  const practices = DB.picklists.practice.map((x) => ({ value: x, label: x }));
   const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   const blocking = wizBlocking();
   const advice = wizAdvice();
@@ -41,7 +41,8 @@ function viewWizard() {
         hint: "Komt nooit in de vacaturetekst." }) +
       "</div>" +
       '<div class="grid g3">' +
-      field("Businessunit", sel(w("businessUnit"), d.businessUnit, units, { placeholder: "Kies" }), { required: true, visibility: "PUBLIC" }) +
+      field("Expertisegebied", sel(w("practice"), d.practice, practices, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC",
+        hint: "Het team binnen Retail & Consumer Services. De businessunit staat vast." }) +
       field("Hiring manager", sel(w("hiringManagerId"), d.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies" }), { required: true, visibility: "INTERNAL" }) +
       field("Recruiter", sel(w("recruiterId"), d.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen" }), { required: false, visibility: "INTERNAL",
         hint: "Mag later." }) +
@@ -75,7 +76,8 @@ function viewWizard() {
           '<p class="xs faint">Dit houdt je nu niet tegen.</p></div>'
         : "") +
       '<div class="subcard">' + facts([
-        ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole], ["Businessunit", d.businessUnit],
+        ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole],
+        ["Businessunit", BUSINESS_UNIT], ["Expertisegebied", d.practice],
         ["Hiring manager", userName(d.hiringManagerId)], ["Recruiter", userName(d.recruiterId) || "Nog niet toegewezen"],
         ["Aantal hires", String(d.hires)], ["Niveau", L.seniority[d.seniority]],
         ["Startdatum", fmtDate(d.desiredStartDate)],
@@ -121,7 +123,6 @@ function wizBlocking() {
   const d = WIZ.data;
   const out = [];
   if (!d.publicTitle) out.push("Publieke functietitel ontbreekt.");
-  if (!d.businessUnit) out.push("Businessunit ontbreekt.");
   if (!d.hiringManagerId) out.push("Hiring manager ontbreekt.");
   return out;
 }
@@ -129,6 +130,7 @@ function wizBlocking() {
 function wizAdvice() {
   const d = WIZ.data;
   const out = [];
+  if (!d.practice) out.push("Expertisegebied.");
   if (!d.recruiterId) out.push("Recruiter is nog niet toegewezen.");
   if (!d.desiredStartDate) out.push("Gewenste startdatum.");
   if (!d.location) out.push("Standplaats.");
@@ -145,7 +147,7 @@ function createVacancy() {
   const v = blankVacancy();
   v.publicTitle = d.publicTitle;
   v.internalRole = d.internalRole;
-  v.businessUnit = d.businessUnit;
+  v.practice = d.practice;
   v.hiringManagerId = d.hiringManagerId;
   v.recruiterId = d.recruiterId || null;
   Object.assign(v.need, {
@@ -159,8 +161,8 @@ function createVacancy() {
   DB.vacancies.push(v);
 
   WIZ.step = 0;
-  const fresh = { publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
-    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
+  const fresh = { publicTitle: "", internalRole: "", practice: "", hiringManagerId: "", recruiterId: "",
+    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "", priorityLevel: "NORMAL", priorityReason: "" };
   Object.keys(fresh).forEach((k) => { WIZ.data[k] = fresh[k]; });
@@ -201,17 +203,28 @@ function render() {
 
 function onRoute() { route = parseHash(); render(); }
 
+/* Nooit opnieuw opbouwen terwijl de browser nog midden in een blur- of
+   change-gebeurtenis zit: dan wordt het element onder je handen weggehaald en
+   klapt de pagina om. We zetten het renderen daarom achter de gebeurtenis. */
+let renderQueued = false;
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  setTimeout(() => { renderQueued = false; render(); }, 0);
+}
+
 document.addEventListener("change", (e) => {
   const el = e.target;
   if (!el.dataset || !el.dataset.bind) return;
   const path = el.dataset.bind;
   if (path.startsWith("wiz.")) {
     WIZ.data[path.slice(4)] = coerce(el, el.value);
-    render();
+    if (el.type === "checkbox" || el.tagName === "SELECT" || WIZ.step === WIZ_STEPS.length - 1) queueRender();
     return;
   }
   const shouldRender = applyBind(path, coerce(el, el.value), el);
-  if (shouldRender) render();
+  saveState();
+  if (shouldRender) queueRender();
 });
 
 document.addEventListener("click", (e) => {
@@ -222,11 +235,17 @@ document.addEventListener("click", (e) => {
   if (!fn) return;
   e.preventDefault();
   const res = fn(Object.assign({}, el.dataset), el);
-  if (res !== false) render();
+  saveState();
+  if (res !== false) queueRender();
 });
 
 window.addEventListener("hashchange", onRoute);
 
+/* Eerder werk terughalen. Zonder opslag blijft alles werken, maar dan is een
+   herlaadactie wél definitief — dat zeggen we dan ook. */
+const restored = loadState();
 if (!location.hash) location.hash = "#/vacatures";
 onRoute();
+if (restored) toast("Je eerdere werk in deze browser is teruggehaald.");
+else if (!STORE) toast("Let op: deze weergave mag niet opslaan. Wijzigingen verdwijnen als je de pagina herlaadt.");
 </script>

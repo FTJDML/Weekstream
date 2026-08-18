@@ -188,6 +188,22 @@ function inputSection(v) {
         { name: "conflictNote", label: "Toelichting (bijvoorbeeld klantafspraak)", kind: "area", visibility: "INTERNAL", span: 6, required: false },
       ],
     }) + "</div>" +
+    '<div><p class="eyebrow">Waar zoeken we — en waar niet</p>' +
+    '<p class="small muted" style="margin:6px 0 10px">Bepaalt de regiofilters in de searches en staat in het ' +
+    "recruitmentplan, zodat het voor iedereen duidelijk is welk gebied wél en niet wordt benaderd.</p>" +
+    '<div class="grid g2">' +
+    field("Regio's en steden waar we zoeken", inp(bindPath(v, "search.searchRegions"), v.search.searchRegions, { disabled: !ed }), { required: false,
+      hint: "Komma-gescheiden. Leeg laten betekent: standplaats en gewenste regio uit het profiel." }) +
+    field("Waar we níet zoeken", inp(bindPath(v, "search.excludeRegions"), v.search.excludeRegions, { disabled: !ed }), { required: false,
+      hint: "Wordt als waarschuwing en handmatige controle in de searches opgenomen." }) +
+    "</div>" +
+    field("Toelichting op het zoekgebied", area(bindPath(v, "search.locationNote"), v.search.locationNote, 2, { disabled: !ed }), { required: false, visibility: "INTERNAL",
+      hint: "Bijvoorbeeld: reistijd naar de klantlocatie moet binnen een uur blijven." }) +
+    (v.targetCompanies.filter((t) => !t.outreachAllowed).length
+      ? note("<p><b>Niet benaderen:</b> " + esc(v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName).join(", ")) +
+        ". Dit volgt uit de targetbedrijven hierboven.</p>", "warn")
+      : "") +
+    "</div>" +
     '<div><p class="eyebrow">Functietitels voor sourcing</p>' +
     '<p class="small muted" style="margin:6px 0 10px">De titels waarop recruitment daadwerkelijk zoekt. ' +
     "AI-suggesties uit de LinkedIn-strategie komen hier terecht en doen pas mee nadat je ze goedkeurt.</p>" +

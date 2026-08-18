@@ -33,7 +33,10 @@ function esc(s) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-function uid(p) { uid.n = (uid.n || 0) + 1; return p + "-" + uid.n; }
+/* Ids krijgen een sessiestempel, zodat items uit een eerdere (opgeslagen)
+   sessie nooit dezelfde id krijgen als nieuwe items. */
+const UID_SALT = Math.random().toString(36).slice(2, 6);
+function uid(p) { uid.n = (uid.n || 0) + 1; return p + "-" + UID_SALT + uid.n; }
 function sentence(t) { const s = String(t || "").trim().replace(/[.;,]+$/, ""); return s ? s + "." : ""; }
 function clause(t) { return String(t || "").trim().replace(/[.;,]+$/, ""); }
 function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : ""; }
@@ -83,7 +86,7 @@ DB.vacancies.push({
   internalId: "CGI-RCS-2026-014",
   publicTitle: "Senior Data & AI Consultant Retail",
   internalRole: "Consultant — Senior Consultant (Data & AI)",
-  businessUnit: "Data & AI Retail",
+  businessUnit: BUSINESS_UNIT, practice: "Data & AI",
   hiringManagerId: "u-mirjam", recruiterId: "u-kimberley",
   status: "HANDOVER",
   createdAt: inDays(-21),
@@ -93,7 +96,7 @@ DB.vacancies.push({
   need: {
     hires: 2, seniority: "SENIOR",
     desiredStartDate: inDays(75), latestStartDate: inDays(135),
-    salaryMin: 5800, salaryMax: 7400, contractType: "PERMANENT", hoursPerWeek: 40,
+    salaryMin: 5800, salaryMax: 7400, contractType: "FULL_TIME", hoursPerWeek: 40,
     location: "Amsterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
     travelNotes: "Reizen binnen Nederland naar klantlocaties in Amsterdam, Utrecht en Rotterdam; incidenteel een dag naar een Europese klantvestiging.",
     whyNeeded: "Twee nieuwe retailklanten hebben een meerjarig data- en AI-programma gegund. Het huidige team heeft geen capaciteit om beide programma's inhoudelijk te leiden.",
@@ -294,6 +297,9 @@ DB.vacancies.push({
     mustKeywords: "Data architecture, Azure, Databricks, Python, SQL",
     extraKeywords: "Generative AI, dbt, Demand forecasting, Pricing analytics, MLOps",
     excludeKeywords: "recruiter, sales, student, intern, stagiair, freelance",
+    searchRegions: "Amsterdam, Utrecht, Rotterdam, Noord-Holland, Zuid-Holland",
+    excludeRegions: "Groningen, Friesland, Limburg",
+    locationNote: "Reistijd naar de klantlocaties moet binnen een uur enkele reis blijven; daarom geen kandidaten uit het noorden en zuiden benaderen.",
     searchBreadth: "BALANCED", outreachLanguage: "NL", mentionSalary: false,
     /* Afgeleide velden: worden bij generatie automatisch uit het profiel gevuld,
        zodat niets twee keer wordt ingevoerd. */

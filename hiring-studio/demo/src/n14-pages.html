@@ -10,6 +10,9 @@ function viewBeheer() {
   return '<div class="stack stack-20">' +
     '<div><h1>Beheer</h1><p class="small muted">Vaste CGI-teksten, het team en de standaardwaarden. Hier staat niets vast in de code.</p></div>' +
     card("Vaste CGI-teksten",
+      note("<p><b>Deze teksten zijn voorbeeldteksten, niet de officiële CGI-teksten.</b> Ze zijn geschreven om de tool te " +
+        "kunnen demonstreren en moeten door HR of employer branding vervangen worden door de vastgestelde teksten " +
+        "van cgi.com en het vacaturesysteem. De structuur en de werking blijven daarbij hetzelfde.</p>", "warn") +
       '<p class="small muted">Deze blokken worden letterlijk in vacatureteksten ingevoegd en nooit door AI herschreven. ' +
       "Sla platte tekst op; opmaak komt bij publicatie. Het versienummer loopt automatisch op bij een inhoudelijke wijziging.</p>" +
       '<div class="stack stack-14">' + DB.standardBlocks.map((sb, i) =>
@@ -72,6 +75,20 @@ function viewBeheer() {
         '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
         '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +
         btn("Toevoegen", "addPicklist", { list: key }, { variant: "outline", sm: true }) + "</div></div>").join("") + "</div>") +
+    card("Demo-opslag",
+      '<p class="small muted">' + (STORE
+        ? "Wat je invult wordt in deze browser opgeslagen, zodat een herlaadactie je werk niet wist. Er gaat niets naar een server."
+        : "Deze weergave mag niet opslaan in de browser. Alles werkt, maar wijzigingen verdwijnen zodra je de pagina herlaadt. " +
+          "Open de pagina in een eigen tab om werk te bewaren.") + "</p>" +
+      '<div class="row">' + btn("Demo terugzetten naar de voorbeeldgegevens", "resetDemo", {}, { variant: "outline" }) +
+      '<span class="xs faint">Wist alles wat je hebt ingevuld en laadt de voorbeeldvacatures opnieuw.</span></div>' +
+      '<details class="disclose"><summary>Gegevens meenemen of terugzetten</summary><div>' +
+      '<p class="small muted">Werkt altijd, ook wanneer de browser niet mag opslaan: kopieer de tekst en bewaar hem ' +
+      "waar je wil. Plak hem later terug om precies verder te gaan waar je was.</p>" +
+      '<div class="row">' + copyBtn(exportState(), "Kopieer alle gegevens") + "</div>" +
+      field("Gegevens terugzetten", area("importText", SCRATCH.importText || "", 4, { placeholder: "Plak hier de eerder gekopieerde tekst" }), { required: false }) +
+      '<div class="row">' + btn("Terugzetten uit tekst", "importDemo", {}, { variant: "outline" }) + "</div>" +
+      "</div></details>") +
     card("AI-provider",
       '<div class="row"><span class="small">Actieve provider:</span>' + chip("Mock", "warn") + "</div>" +
       '<p class="small muted">In de applicatie stel je de provider in via omgevingsvariabelen: <span class="mono">AI_PROVIDER</span> ' +

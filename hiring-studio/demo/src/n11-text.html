@@ -34,6 +34,7 @@ function tabText(v) {
     (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
     (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
     chip("Mock-AI — geen key geconfigureerd", "warn") +
+    '<span class="xs faint">De vaste CGI-blokken zijn voorbeeldteksten; HR vervangt die door de officiële versie.</span>' +
     "</div></div></section>";
 
   /* --- linkerkolom --- */

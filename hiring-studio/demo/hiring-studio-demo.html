@@ -428,6 +428,11 @@ details.disclose > div { margin-top: 14px; display: flex; flex-direction: column
    Geen dashboard, geen maandagreview, geen weekregistratie.
    ===================================================================== */
 
+/* De businessunit staat vast: alle vacatures in deze tool horen bij
+   Retail & Consumer Services. Het expertisegebied binnen die unit is wel een
+   keuze. */
+const BUSINESS_UNIT = "Retail & Consumer Services";
+
 const L = {
   role: { HM: "Hiring manager", RECRUITER: "Recruiter" },
   status: {
@@ -453,7 +458,7 @@ const L = {
   },
   priorityShort: { P1_CRITICAL: "P1", P2_HIGH: "P2", P3_STANDARD: "P3", P4_PIPELINE: "P4" },
   seniority: { JUNIOR: "Junior", MEDIOR: "Medior", SENIOR: "Senior", LEAD: "Lead", PRINCIPAL: "Principal", MANAGER: "Manager" },
-  contract: { PERMANENT: "Vast contract", FIXED_TERM: "Tijdelijk contract", INTERNSHIP: "Stage", TRAINEE: "Traineeship" },
+  contract: { FULL_TIME: "Fulltime", PART_TIME: "Parttime", INTERNSHIP: "Stage", TRAINEESHIP: "Traineeship" },
   workModel: { HYBRID: "Hybride", REMOTE: "Remote", ONSITE: "On-site" },
   importance: { MUST_HAVE: "Must-have", PREFERENCE: "Voorkeur", SOURCING_HINT: "Sourcinghint" },
   langLevel: { BASIS: "Basis", GOED: "Goed", VLOEIEND: "Vloeiend", NATIVE: "Native" },
@@ -644,7 +649,7 @@ const PRIORITY_DEFAULTS = [
 ];
 
 const PICKLISTS = {
-  businessUnit: ["Retail Consulting", "Consumer Services", "Managed Services Retail", "Commerce & Supply Chain", "Data & AI Retail"],
+  practice: ["Data & AI", "Commerce & Supply Chain", "Managed Services", "Retail Consulting", "Consumer Services"],
   location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
   language: ["Nederlands", "Engels", "Duits", "Frans"],
   educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],
@@ -735,7 +740,10 @@ function esc(s) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-function uid(p) { uid.n = (uid.n || 0) + 1; return p + "-" + uid.n; }
+/* Ids krijgen een sessiestempel, zodat items uit een eerdere (opgeslagen)
+   sessie nooit dezelfde id krijgen als nieuwe items. */
+const UID_SALT = Math.random().toString(36).slice(2, 6);
+function uid(p) { uid.n = (uid.n || 0) + 1; return p + "-" + UID_SALT + uid.n; }
 function sentence(t) { const s = String(t || "").trim().replace(/[.;,]+$/, ""); return s ? s + "." : ""; }
 function clause(t) { return String(t || "").trim().replace(/[.;,]+$/, ""); }
 function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : ""; }
@@ -785,7 +793,7 @@ DB.vacancies.push({
   internalId: "CGI-RCS-2026-014",
   publicTitle: "Senior Data & AI Consultant Retail",
   internalRole: "Consultant — Senior Consultant (Data & AI)",
-  businessUnit: "Data & AI Retail",
+  businessUnit: BUSINESS_UNIT, practice: "Data & AI",
   hiringManagerId: "u-mirjam", recruiterId: "u-kimberley",
   status: "HANDOVER",
   createdAt: inDays(-21),
@@ -795,7 +803,7 @@ DB.vacancies.push({
   need: {
     hires: 2, seniority: "SENIOR",
     desiredStartDate: inDays(75), latestStartDate: inDays(135),
-    salaryMin: 5800, salaryMax: 7400, contractType: "PERMANENT", hoursPerWeek: 40,
+    salaryMin: 5800, salaryMax: 7400, contractType: "FULL_TIME", hoursPerWeek: 40,
     location: "Amsterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
     travelNotes: "Reizen binnen Nederland naar klantlocaties in Amsterdam, Utrecht en Rotterdam; incidenteel een dag naar een Europese klantvestiging.",
     whyNeeded: "Twee nieuwe retailklanten hebben een meerjarig data- en AI-programma gegund. Het huidige team heeft geen capaciteit om beide programma's inhoudelijk te leiden.",
@@ -996,6 +1004,9 @@ DB.vacancies.push({
     mustKeywords: "Data architecture, Azure, Databricks, Python, SQL",
     extraKeywords: "Generative AI, dbt, Demand forecasting, Pricing analytics, MLOps",
     excludeKeywords: "recruiter, sales, student, intern, stagiair, freelance",
+    searchRegions: "Amsterdam, Utrecht, Rotterdam, Noord-Holland, Zuid-Holland",
+    excludeRegions: "Groningen, Friesland, Limburg",
+    locationNote: "Reistijd naar de klantlocaties moet binnen een uur enkele reis blijven; daarom geen kandidaten uit het noorden en zuiden benaderen.",
     searchBreadth: "BALANCED", outreachLanguage: "NL", mentionSalary: false,
     /* Afgeleide velden: worden bij generatie automatisch uit het profiel gevuld,
        zodat niets twee keer wordt ingevoerd. */
@@ -1039,12 +1050,12 @@ function blankVacancy(over) {
   const year = new Date().getFullYear();
   const v = {
     id: uid("v"), internalId: "CGI-RCS-" + year + "-" + String(DB.seq).padStart(3, "0"),
-    publicTitle: "", internalRole: "", businessUnit: "",
+    publicTitle: "", internalRole: "", businessUnit: BUSINESS_UNIT, practice: "",
     hiringManagerId: null, recruiterId: null,
     status: "CONCEPT", createdAt: new Date().toISOString(),
     atsVacancyId: "", atsVacancyUrl: "", linkedInJobUrl: "",
     need: { hires: 1, seniority: "SENIOR", desiredStartDate: null, latestStartDate: null,
-      salaryMin: null, salaryMax: null, contractType: "PERMANENT", hoursPerWeek: 40,
+      salaryMin: null, salaryMax: null, contractType: "FULL_TIME", hoursPerWeek: 40,
       location: "", workModel: "HYBRID", onsiteDays: null, travelRequired: false, travelNotes: "",
       whyNeeded: "", impactIfUnfilled: "" },
     priority: { level: "P3_STANDARD", reason: "", businessDeadline: null, revenueCritical: false,
@@ -1074,6 +1085,7 @@ function blankVacancy(over) {
     })),
     targetCompanies: [], jobTitles: [],
     search: { primaryTitles: "", alternativeTitles: "", mustKeywords: "", extraKeywords: "", excludeKeywords: "",
+      searchRegions: "", excludeRegions: "", locationNote: "",
       searchBreadth: "BALANCED", outreachLanguage: "NL", mentionSalary: false,
       sectors: "", targetCompanies: "", regions: "", languages: "", certificates: "", sender: "" },
     interviewStages: [], weeklyActivities: [],
@@ -1089,12 +1101,12 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
   id: "v-architect", internalId: "CGI-RCS-2026-021",
   publicTitle: "Lead Solution Architect Omnichannel Commerce",
   internalRole: "Solution Architect — Lead",
-  businessUnit: "Commerce & Supply Chain",
+  businessUnit: BUSINESS_UNIT, practice: "Commerce & Supply Chain",
   hiringManagerId: "u-jk", recruiterId: "u-natrah",
   status: "IN_INTAKE", createdAt: inDays(-11),
   need: {
     hires: 1, seniority: "LEAD", desiredStartDate: inDays(28), latestStartDate: inDays(60),
-    salaryMin: 7200, salaryMax: 9100, contractType: "PERMANENT", hoursPerWeek: 40,
+    salaryMin: 7200, salaryMax: 9100, contractType: "FULL_TIME", hoursPerWeek: 40,
     location: "Rotterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
     travelNotes: "Klantlocaties in Rotterdam en Utrecht.",
     whyNeeded: "Een bestaande retailklant heeft een omnichannel-programma verlengd en vraagt expliciet om een lead architect.",
@@ -1167,6 +1179,9 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
     mustKeywords: "commercetools, API management, event-driven, Azure",
     extraKeywords: "SAP Commerce, Shopify Plus, MACH",
     excludeKeywords: "recruiter, sales, student",
+    searchRegions: "Rotterdam, Utrecht, Zuid-Holland",
+    excludeRegions: "",
+    locationNote: "",
   }),
   log: [{ at: inDays(-11), who: "JK", action: "CREATE", entity: "Vacancy", summary: "Vacature aangemaakt." }],
 }));
@@ -1175,7 +1190,7 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
 DB.vacancies.push(Object.assign(blankVacancy(), {
   id: "v-managed", internalId: "CGI-RCS-2026-030",
   publicTitle: "Managed Services Engineer Retail Platforms",
-  businessUnit: "Managed Services Retail",
+  businessUnit: BUSINESS_UNIT, practice: "Managed Services",
   hiringManagerId: "u-chris", recruiterId: null,
   status: "CONCEPT", createdAt: inDays(-3),
   need: Object.assign(blankVacancy().need, {
@@ -1228,7 +1243,83 @@ DB.vacancies[0].funnelTargets = backCalculateFunnel(2, DB.settings.conversions, 
    Iedereen kan alles bekijken en aanvullen; dat voorkomt dat een intake
    blijft hangen omdat de verkeerde persoon aan de knoppen zit. */
 
-function me() { return DB.users.find((u) => u.id === DB.currentUserId); }
+/* ---------- opslag ----------
+   De vacature-id staat in de URL, dus de gegevens moeten een herlaadactie
+   overleven. Anders kom je na een refresh op "vacature niet gevonden" terwijl je
+   werk weg is. We slaan de state daarom op in de browser. Lukt dat niet — een
+   ingesloten weergave mag soms niet bij de opslag — dan werkt alles nog, maar
+   waarschuwen we dat wijzigingen bij herladen verdwijnen. */
+
+const STORE_KEY = "cgi-retail-hiring-studio-v1";
+
+const STORE = (function () {
+  try {
+    const s = window.localStorage;
+    s.setItem(STORE_KEY + "-test", "1");
+    s.removeItem(STORE_KEY + "-test");
+    return s;
+  } catch (e) { return null; }
+})();
+
+let saveTimer = null;
+function saveState() {
+  if (!STORE) return;
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      STORE.setItem(STORE_KEY, JSON.stringify({
+        v: 1, currentUserId: DB.currentUserId, seq: DB.seq, vacancies: DB.vacancies,
+        standardBlocks: DB.standardBlocks, priorityDefaults: DB.priorityDefaults,
+        settings: DB.settings, picklists: DB.picklists, users: DB.users,
+      }));
+    } catch (e) { /* opslag vol of geweigerd; de sessie loopt door in het geheugen */ }
+  }, 300);
+}
+
+function loadState() {
+  if (!STORE) return false;
+  try {
+    const raw = STORE.getItem(STORE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1 || !Array.isArray(d.vacancies) || !d.vacancies.length) return false;
+    DB.vacancies = d.vacancies;
+    DB.seq = d.seq || DB.seq;
+    DB.currentUserId = d.currentUserId || DB.currentUserId;
+    ["standardBlocks", "priorityDefaults", "settings", "picklists", "users"].forEach((k) => { if (d[k]) DB[k] = d[k]; });
+    if (!DB.users.some((u) => u.id === DB.currentUserId)) DB.currentUserId = DB.users[0].id;
+    return true;
+  } catch (e) { return false; }
+}
+
+function exportState() {
+  return JSON.stringify({
+    v: 1, currentUserId: DB.currentUserId, seq: DB.seq, vacancies: DB.vacancies,
+    standardBlocks: DB.standardBlocks, priorityDefaults: DB.priorityDefaults,
+    settings: DB.settings, picklists: DB.picklists, users: DB.users,
+  }, null, 1);
+}
+
+function importState(text) {
+  const d = JSON.parse(text);
+  if (!d || d.v !== 1 || !Array.isArray(d.vacancies)) throw new Error("onbekend formaat");
+  DB.vacancies = d.vacancies;
+  DB.seq = d.seq || DB.seq;
+  ["standardBlocks", "priorityDefaults", "settings", "picklists", "users"].forEach((k) => { if (d[k]) DB[k] = d[k]; });
+  if (!DB.users.some((u) => u.id === DB.currentUserId)) DB.currentUserId = DB.users[0].id;
+  return DB.vacancies.length;
+}
+
+function resetState() {
+  if (STORE) { try { STORE.removeItem(STORE_KEY); } catch (e) { /* niets te wissen */ } }
+  location.hash = "#/vacatures";
+  location.reload();
+}
+
+/* ---------- gebruikers ---------- */
+
+function me() { return DB.users.find((u) => u.id === DB.currentUserId) || DB.users[0]; }
 function userName(id) { const u = DB.users.find((x) => x.id === id); return u ? u.name : null; }
 function vacancy(id) { return DB.vacancies.find((v) => v.id === id); }
 function isRecruiter() { return me().role === "RECRUITER"; }
@@ -1278,7 +1369,9 @@ function readiness(v) {
       detail: !n.location ? "Standplaats ontbreekt" : !n.desiredStartDate ? "Startdatum ontbreekt" : "" },
     { key: "why", label: "De onderbouwing van de vacature is ingevuld", ok: !!n.whyNeeded, tab: "rol", detail: "" },
     { key: "expect", label: "Er is minimaal één functieverwachting", ok: v.expectations.length > 0, tab: "rol", detail: "" },
-    { key: "attract", label: "Functiespecifieke aantrekkelijkheid is ingevuld", ok: !!v.attractiveness.whatToBuild || !!v.attractiveness.differentiator, tab: "rol", detail: "" },
+    { key: "attract", label: "Er staat iets over wat déze rol interessant maakt", ok: !!v.attractiveness.differentiator ||
+      !!v.attractiveness.whatToBuild || !!v.attractiveness.technologies || !!v.attractiveness.clientEnvironment,
+      tab: "rol", detail: "Optioneel, maar het maakt de pitch een stuk sterker" },
     { key: "must", label: "Must-haves zijn vastgesteld (maximaal 5)", ok: p.mustHaves.length > 0 && p.mustHaves.length <= 5, tab: "profiel",
       detail: !p.mustHaves.length ? "Nog geen must-haves" : p.mustHaves.length > 5 ? p.mustHaves.length + " must-haves — maximaal 5" : "" },
     { key: "lang", label: "Taaleis en werkrecht zijn vastgelegd", ok: p.languages.length > 0, tab: "profiel",
@@ -1309,8 +1402,8 @@ function moduleProgress(v) {
   };
   const n = v.need, p = v.profile, a = v.attractiveness;
   return {
-    rol: pct([v.publicTitle, v.businessUnit, v.hiringManagerId, n.location, n.desiredStartDate, n.hires,
-      n.whyNeeded, v.expectations.length, a.whatToBuild || a.differentiator]),
+    rol: pct([v.publicTitle, v.practice, v.hiringManagerId, n.location, n.desiredStartDate, n.hires,
+      n.whyNeeded, v.expectations.length, a.differentiator || a.whatToBuild || a.technologies]),
     profiel: pct([p.languages.length, p.mustHaves.length, p.minYearsExperience || p.desiredSectors,
       p.onsitePresenceRequired || p.desiredRegion, p.desiredCurrentTitles]),
     tekst: pct([v.textBlocks.filter((b) => b.lang === "NL" && b.include && (b.content || "").trim()).length,
@@ -1402,6 +1495,7 @@ function publicContext(v, lang) {
   };
   add("vacancy.publicTitle", "Publieke functietitel", v.publicTitle);
   add("need.businessUnit", "Businessunit", v.businessUnit);
+  add("need.practice", "Expertisegebied", v.practice);
   add("need.seniority", "Functieniveau", n.seniority ? L.seniority[n.seniority] : "");
   add("need.hires", "Aantal hires", n.hires);
   add("need.location", "Standplaats", n.location);
@@ -1459,7 +1553,7 @@ function publicContext(v, lang) {
   if (!n.location) missing.push("Standplaats");
   if (!v.expectations.length) missing.push("Functieverwachtingen");
   if (!p.mustHaves.length) missing.push("Must-haves");
-  if (!a.whatToBuild && !a.differentiator) missing.push("Functiespecifieke aantrekkelijkheid");
+  if (!a.differentiator && !a.whatToBuild && !a.technologies) missing.push("Wat deze rol interessant maakt");
 
   return {
     lang, title: v.publicTitle, fields: f, attractiveness: attr, missing,
@@ -1484,7 +1578,7 @@ const STATUS_ORDER = { HANDOVER: 0, LIVE: 1, IN_INTAKE: 2, CONCEPT: 3, CLOSED: 4
 function vacancyRows() {
   const rows = DB.vacancies.map((v) => ({
     id: v.id, internalId: v.internalId, publicTitle: v.publicTitle, businessUnit: v.businessUnit,
-    status: v.status, priority: v.priority.level, hires: v.need.hires,
+    status: v.status, priority: v.priority.level, hires: v.need.hires, practice: v.practice,
     desiredStartDate: v.need.desiredStartDate,
     recruiter: userName(v.recruiterId), recruiterId: v.recruiterId,
     hiringManager: userName(v.hiringManagerId), hiringManagerId: v.hiringManagerId,
@@ -1525,7 +1619,7 @@ function generateBlock(key, ctx, lang) {
 
   const location = pick("need.location");
   const workModel = pick("need.workModel");
-  const unit = pick("need.businessUnit") || "Retail & Consumer Services";
+  const unit = pick("need.practice") || pick("need.businessUnit") || "Retail & Consumer Services";
   const seniority = pick("need.seniority");
   const attr = (id) => { const a = ctx.attractiveness.find((x) => x.id === id); return a ? a.value : ""; };
 
@@ -1654,6 +1748,7 @@ function generateBlock(key, ctx, lang) {
       const env = attr("attractiveness.clientEnvironment");
       if (env) used.push("attractiveness.clientEnvironment");
       used.push("need.businessUnit");
+      if (get("need.practice")) used.push("need.practice");
       const availability = get("profile.availability");
       if (!env) warnings.push("Klantomgeving is niet ingevuld; het standaard teamblok wordt aangevuld met alleen businessunit en standplaats.");
       return done([
@@ -1818,7 +1913,7 @@ function generateStrategy(v) {
 
   const card = {
     roleCore: e0 ? v.publicTitle + ": " + clause(e0.outcome || e0.title) + (e0.stakeholder ? " voor " + clause(e0.stakeholder) : "") + "."
-      : v.publicTitle + " binnen " + (v.businessUnit || "Retail & Consumer Services") + ".",
+      : v.publicTitle + " binnen " + (v.practice || v.businessUnit) + ".",
     idealCandidate: [
       primary.length ? "Nu actief als " + primary.slice(0, 3).join(" / ") : "",
       p.minYearsExperience ? p.minYearsExperience + "+ jaar relevante ervaring" : "",
@@ -1949,7 +2044,8 @@ function derivedSearch(v) {
   return {
     sectors: splitList(p.desiredSectors),
     companies: v.targetCompanies.filter((t) => t.outreachAllowed).map((t) => t.companyName),
-    regions: [n.location, p.desiredRegion].filter(Boolean),
+    regions: splitList(v.search.searchRegions).length ? splitList(v.search.searchRegions) : [n.location, p.desiredRegion].filter(Boolean),
+    excludeRegions: splitList(v.search.excludeRegions),
     languages: p.languages.map((l) => (l.language + " " + (L.langLevel[l.speaking] || "")).trim()),
     certificates: p.certificates.map((c) => c.name),
   };
@@ -1966,6 +2062,7 @@ function generateLinkedIn(v) {
   const sectors = der.sectors;
   const companies = der.companies;
   const regions = der.regions;
+  const excludeRegions = der.excludeRegions;
   const languages = der.languages;
   const certificates = der.certificates;
   const exclude = splitList(li.excludeKeywords);
@@ -1976,6 +2073,9 @@ function generateLinkedIn(v) {
   if (!companies.length) warnings.push("Geen te benaderen targetbedrijven beschikbaar; de gerichte search kan niet op bedrijf filteren.");
   const blocked = v.targetCompanies.filter((t) => !t.outreachAllowed);
   if (blocked.length) warnings.push("Niet benaderen wegens account- of klantafspraak: " + blocked.map((t) => t.companyName).join(", ") + ".");
+  if (!regions.length) warnings.push("Geen zoekgebied vastgelegd; de searches filteren niet op regio.");
+  if (excludeRegions.length) warnings.push("Buiten het zoekgebied (niet benaderen): " + excludeRegions.join(", ") +
+    (v.search.locationNote ? " — " + v.search.locationNote : "") + ".");
 
   const nlLang = (li.outreachLanguage || "NL") !== "EN";
   const sender = userName(v.recruiterId) || "de verantwoordelijke recruiter";
@@ -2012,9 +2112,10 @@ function generateLinkedIn(v) {
       falsePositives: ["Recruiters en salesprofielen met dezelfde trefwoorden in hun profiel",
         "Profielen met de juiste titel maar zonder aantoonbare projectinhoud",
         sectors.length ? "Profielen uit " + sectors[0] + " zonder daadwerkelijke retailcontext" : "Profielen zonder relevante sectorcontext"],
-      manualChecks: ["Controleer of de projectinhoud aansluit bij de functieverwachtingen",
+      manualChecks: (excludeRegions.length ? ["Sluit " + excludeRegions.join(", ") + " uit; die vallen buiten het zoekgebied"] : [])
+        .concat(["Controleer of de projectinhoud aansluit bij de functieverwachtingen",
         "Controleer taalniveau op basis van profieltaal en publicaties — dit toets je in de recruiterscreen",
-        p.sponsorshipAvailable ? "Sponsorship is beschikbaar; werkrecht toets je in het gesprek" : "Bespreek werkrecht in het eerste gesprek; er is geen sponsorship voor deze vacature"] },
+        p.sponsorshipAvailable ? "Sponsorship is beschikbaar; werkrecht toets je in het gesprek" : "Bespreek werkrecht in het eerste gesprek; er is geen sponsorship voor deze vacature"]) },
     { variant: "TARGETED", name: "Gerichte search — directe match bij targetbedrijven",
       goal: "De directe match vinden bij de vastgestelde targetbedrijven.",
       filters: { jobTitles: primary, skills: required, industries: sectors, companies, locations: regions, languages, yearsInRole: "1 tot 5 jaar in de huidige rol", excludeKeywords: exclude },
@@ -2057,6 +2158,7 @@ function generateLinkedIn(v) {
     audienceSummary: ["Doelgroep: " + (primary.join(", ") || "nog niet gespecificeerd"),
       sectors.length ? "binnen " + sectors.join(", ") : "", regions.length ? "in " + regions.join(", ") : "",
       languages.length ? "taal: " + languages.join(", ") : "",
+      excludeRegions.length ? "buiten het zoekgebied: " + excludeRegions.join(", ") : "",
       p.sponsorshipAvailable ? "sponsorship mogelijk" : "geen sponsorship beschikbaar",
       workModelText ? "werkmodel: " + workModelText : ""].filter(Boolean).join(" · "),
     primaryTitles: primary, alternativeTitles: alt, skills: required.concat(desired), sectors,
@@ -2322,13 +2424,21 @@ const NAV = [
   { href: "#/beheer", label: "Beheer" },
 ];
 
+/* Vaste, complete route van intake naar overdracht. De nummering is de
+   bedoelde volgorde; je mag altijd vooruit- en terugspringen. */
 const TABS = [
-  { id: "rol", label: "Rol & context", pk: "rol" },
-  { id: "profiel", label: "Kandidaatprofiel", pk: "profiel" },
-  { id: "tekst", label: "Vacaturetekst", pk: "tekst" },
-  { id: "strategie", label: "Recruitmentplan", pk: "strategie" },
-  { id: "linkedin", label: "LinkedIn-strategie", pk: "linkedin" },
-  { id: "documenten", label: "Documenten" },
+  { id: "rol", label: "1. Rol & kaders", short: "Rol & kaders", pk: "rol",
+    goal: "Wat is de rol, binnen welke kaders, en waarom is hij nodig?" },
+  { id: "profiel", label: "2. Kandidaatprofiel", short: "Kandidaatprofiel", pk: "profiel",
+    goal: "Wie zoeken we precies, en waar let recruitment op?" },
+  { id: "tekst", label: "3. Vacaturetekst", short: "Vacaturetekst", pk: "tekst",
+    goal: "De publieke tekst, opgebouwd uit stap 1 en 2." },
+  { id: "strategie", label: "4. Recruitmentplan", short: "Recruitmentplan", pk: "strategie",
+    goal: "Aanpak, waar we wel en niet zoeken, planning en reviewcriteria." },
+  { id: "linkedin", label: "5. LinkedIn-sourcing", short: "LinkedIn-sourcing", pk: "linkedin",
+    goal: "Zoekopdrachten en outreach voor LinkedIn Recruiter." },
+  { id: "documenten", label: "6. Documenten", short: "Documenten",
+    goal: "De drie uitvoerdocumenten voor de overdracht." },
 ];
 
 let route = { page: "vacatures", id: null, tab: "rol", lang: "NL", block: null, doc: null, filters: {} };
@@ -2486,7 +2596,7 @@ function filterRows(rows, f) {
     if (f.recruiter) { if (f.recruiter === "NONE" ? !!r.recruiterId : r.recruiterId !== f.recruiter) return false; }
     if (f.q) {
       const q = f.q.toLowerCase();
-      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.businessUnit || "").toLowerCase().includes(q))) return false;
+      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.practice || "").toLowerCase().includes(q))) return false;
     }
     return true;
   });
@@ -2495,14 +2605,14 @@ function filterRows(rows, f) {
 function vacancyTable(rows) {
   if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
   return '<div class="tablewrap"><table><thead><tr>' +
-    ["Vacature", "Businessunit", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
+    ["Vacature", "Expertisegebied", "Prioriteit", "Fase", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
       .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows.map((r) => {
       const dtd = daysUntil(r.desiredStartDate);
       return "<tr>" +
         '<td style="min-width:220px"><a href="#/vacature/' + r.id + '/rol"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
-        "<td>" + esc(r.businessUnit || "—") + "</td>" +
+        "<td>" + esc(r.practice || "—") + "</td>" +
         "<td>" + prioChip(r.priority, true) + "</td>" +
         "<td>" + statusChip(r.status) + "</td>" +
         "<td>" + esc(r.hiringManager || "—") + "</td>" +
@@ -2545,9 +2655,26 @@ function bindPath(v, path) { return "vac." + v.id + "." + path; }
 
 function tabNav(v) {
   const p = moduleProgress(v);
+  const now = TABS.find((t) => t.id === route.tab) || TABS[0];
   return '<nav class="tabs">' + TABS.map((t) =>
     '<a href="' + vLink(v, t.id) + '"' + (t.id === route.tab ? ' aria-current="page"' : "") + ">" + esc(t.label) +
-    (t.pk ? '<span class="dot' + (p[t.pk] >= 100 ? " on" : "") + '" aria-hidden="true"></span>' : "") + "</a>").join("") + "</nav>";
+    (t.pk ? '<span class="dot' + (p[t.pk] >= 100 ? " on" : "") + '" aria-hidden="true"></span>' : "") + "</a>").join("") + "</nav>" +
+    '<p class="small muted">' + esc(now.goal) + "</p>";
+}
+
+/* Onderaan elke stap staat waar je heen gaat, zodat de route van intake naar
+   overdracht compleet en zichtbaar is. */
+function stepFooter(v) {
+  const i = TABS.findIndex((t) => t.id === route.tab);
+  const prev = i > 0 ? TABS[i - 1] : null;
+  const next = i >= 0 && i < TABS.length - 1 ? TABS[i + 1] : null;
+  return '<section class="card noprint"><div class="card-body" style="padding-top:16px">' +
+    '<div class="row" style="justify-content:space-between">' +
+    '<span class="row">' + (prev ? btn("Terug: " + prev.short, "goto", { href: vLink(v, prev.id) }, { variant: "outline" }) : "") + "</span>" +
+    '<span class="row">' + (next
+      ? '<span class="xs faint">' + esc(next.goal) + "</span>" + btn("Volgende: " + next.short, "goto", { href: vLink(v, next.id) })
+      : '<span class="xs faint">Laatste stap. Print of kopieer de documenten voor de overdracht.</span>') + "</span>" +
+    "</div></div></section>";
 }
 
 function summaryPanel(v) {
@@ -2561,7 +2688,7 @@ function summaryPanel(v) {
     '<div class="row">' + prioChip(v.priority.level, true) + statusChip(v.status) +
       '<span class="mono faint">' + esc(v.internalId) + "</span></div>" +
     facts([
-      ["Businessunit", v.businessUnit],
+      ["Expertisegebied", v.practice],
       ["Niveau", n.seniority ? L.seniority[n.seniority] : "—"],
       ["Aantal hires", String(n.hires)],
       ["Startdatum", fmtDate(n.desiredStartDate) + (dtd === null ? "" : dtd >= 0 ? " (over " + dtd + " dagen)" : " (" + Math.abs(dtd) + " dagen te laat)")],
@@ -2598,8 +2725,21 @@ function summaryPanel(v) {
 
 function viewVacancy() {
   const v = vacancy(route.id);
-  if (!v) return empty("Vacature niet gevonden", "Ga terug naar het vacatureoverzicht.");
-  const meta = [v.businessUnit, v.need.location,
+  if (!v) {
+    return '<div class="stack stack-20"><h1>Deze vacature staat niet in deze browser</h1>' +
+      note("<p>De link verwijst naar een vacature die hier niet (meer) bestaat. Dat gebeurt wanneer de pagina is herladen " +
+        "terwijl de gegevens niet konden worden opgeslagen, of wanneer de link uit een andere browser komt." +
+        (STORE ? " Opslaan werkt nu wél, dus wat je hierna invult blijft staan." :
+          " In deze weergave mag de pagina niet opslaan; open hem in een eigen tab om werk te bewaren.") + "</p>", "warn") +
+      card("Beschikbare vacatures",
+        DB.vacancies.length
+          ? '<div class="stack stack-6">' + DB.vacancies.map((x) =>
+              '<p>· <a href="#/vacature/' + x.id + '/rol">' + esc(x.publicTitle || "(geen titel)") + "</a>" +
+              ' <span class="mono xs faint">' + esc(x.internalId) + "</span></p>").join("") + "</div>"
+          : '<p class="small muted">Er staan geen vacatures in deze browser.</p>',
+        btn("Naar het overzicht", "goto", { href: "#/vacatures" }, { variant: "outline", sm: true })) + "</div>";
+  }
+  const meta = [v.practice || v.businessUnit, v.need.location,
     userName(v.hiringManagerId) ? "Aangevraagd door " + userName(v.hiringManagerId) : "",
     userName(v.recruiterId) ? "Recruiter: " + userName(v.recruiterId) : "Geen recruiter toegewezen"].filter(Boolean).join(" · ");
 
@@ -2639,7 +2779,8 @@ function viewVacancy() {
         "</div></div>" +
       tabNav(v) +
     "</div>" +
-    '<div class="detail"><div style="min-width:0">' + body + "</div><aside>" + summaryPanel(v) + "</aside></div>" +
+    '<div class="detail"><div style="min-width:0" class="stack stack-20">' + body + stepFooter(v) + "</div>" +
+      "<aside>" + summaryPanel(v) + "</aside></div>" +
   "</div>";
 }
 
@@ -2652,8 +2793,8 @@ function tabRole(v) {
   const ed = can("vacancy.editRole");
   const dis = { disabled: !ed };
   const b = (path) => bindPath(v, path);
-  const units = DB.picklists.businessUnit.map((x) => ({ value: x, label: x }));
-  if (v.businessUnit && !units.some((o) => o.value === v.businessUnit)) units.unshift({ value: v.businessUnit, label: v.businessUnit });
+  const practices = DB.picklists.practice.map((x) => ({ value: x, label: x }));
+  if (v.practice && !practices.some((o) => o.value === v.practice)) practices.unshift({ value: v.practice, label: v.practice });
   const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   if (n.location && !locs.some((o) => o.value === n.location)) locs.unshift({ value: n.location, label: n.location });
 
@@ -2665,8 +2806,11 @@ function tabRole(v) {
       field("Interne CGI-rolnaam", inp(b("internalRole"), v.internalRole, dis), { required: false, visibility: "INTERNAL",
         hint: "Komt nooit in de publieke vacaturetekst." }) +
       "</div>" +
-      '<div class="grid g3">' +
-      field("Businessunit", sel(b("businessUnit"), v.businessUnit, units, { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "PUBLIC" }) +
+      '<div class="grid g4">' +
+      field("Businessunit", '<input value="' + esc(BUSINESS_UNIT) + '" disabled>', { visibility: "PUBLIC",
+        hint: "Staat vast voor alle vacatures in deze tool." }) +
+      field("Expertisegebied", sel(b("practice"), v.practice, practices, { placeholder: "Kies", disabled: !ed }), { required: false, visibility: "PUBLIC",
+        hint: "Het team binnen Retail & Consumer Services." }) +
       field("Hiring manager", sel(b("hiringManagerId"), v.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies", disabled: !ed }), { required: true, visibility: "INTERNAL" }) +
       field("Recruiter", sel(b("recruiterId"), v.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen", disabled: !ed }), { required: false, visibility: "INTERNAL" }) +
       "</div>") +
@@ -2729,11 +2873,18 @@ function tabRole(v) {
           { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 3 },
         ],
       })) +
-    card("Functiespecifieke aantrekkelijkheid",
-      '<p class="small muted">Dit is de publieke inhoud waaruit de pitch en &ldquo;Wat bieden wij jou in deze rol?&rdquo; worden opgebouwd.</p>' +
+    card("Wat maakt déze functie interessant",
+      note("<p>Het algemene CGI-verhaal — CGI Partner worden, het aandelenparticipatieplan, winstdeling, " +
+        "pensioen, opleidingsbudget en de CGI Academy — staat al in de vaste tekstblokken en hoeft hier " +
+        "<b>niet</b> herhaald te worden. Deze kaart gaat alleen over wat aan <b>deze rol</b> anders is dan " +
+        "aan een willekeurige andere CGI-vacature.</p>", "info") +
+      '<p class="small muted">Alles hier is optioneel. Vul in wat je weet; wat leeg blijft, komt niet in de tekst en ' +
+      "levert een waarschuwing op in plaats van verzonnen tekst.</p>" +
       '<div class="grid g2">' +
-      field("Wat kan iemand opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2, dis), { required: true, visibility: "PUBLIC" }) +
-      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2, dis), { required: true, visibility: "PUBLIC" }) +
+      field("Wat onderscheidt deze functie?", area(b("attractiveness.differentiator"), a.differentiator, 2, dis), { required: false, visibility: "PUBLIC",
+        hint: "Bijvoorbeeld: meerjarig programma met eindverantwoordelijkheid in plaats van losse analyses." }) +
+      field("Wat kan iemand in deze rol opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 2, dis), { required: false, visibility: "PUBLIC",
+        hint: "Wat staat er na een jaar dat er nu niet is? Iets van deze rol, niet van CGI in het algemeen." }) +
       field("Welke autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2, dis), { required: false, visibility: "PUBLIC" }) +
       field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2, dis), { required: false, visibility: "PUBLIC" }) +
       field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2, dis), { required: false, visibility: "PUBLIC" }) +
@@ -2973,6 +3124,7 @@ function tabText(v) {
     (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
     (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
     chip("Mock-AI — geen key geconfigureerd", "warn") +
+    '<span class="xs faint">De vaste CGI-blokken zijn voorbeeldteksten; HR vervangt die door de officiële versie.</span>' +
     "</div></div></section>";
 
   /* --- linkerkolom --- */
@@ -3275,6 +3427,22 @@ function inputSection(v) {
         { name: "conflictNote", label: "Toelichting (bijvoorbeeld klantafspraak)", kind: "area", visibility: "INTERNAL", span: 6, required: false },
       ],
     }) + "</div>" +
+    '<div><p class="eyebrow">Waar zoeken we — en waar niet</p>' +
+    '<p class="small muted" style="margin:6px 0 10px">Bepaalt de regiofilters in de searches en staat in het ' +
+    "recruitmentplan, zodat het voor iedereen duidelijk is welk gebied wél en niet wordt benaderd.</p>" +
+    '<div class="grid g2">' +
+    field("Regio's en steden waar we zoeken", inp(bindPath(v, "search.searchRegions"), v.search.searchRegions, { disabled: !ed }), { required: false,
+      hint: "Komma-gescheiden. Leeg laten betekent: standplaats en gewenste regio uit het profiel." }) +
+    field("Waar we níet zoeken", inp(bindPath(v, "search.excludeRegions"), v.search.excludeRegions, { disabled: !ed }), { required: false,
+      hint: "Wordt als waarschuwing en handmatige controle in de searches opgenomen." }) +
+    "</div>" +
+    field("Toelichting op het zoekgebied", area(bindPath(v, "search.locationNote"), v.search.locationNote, 2, { disabled: !ed }), { required: false, visibility: "INTERNAL",
+      hint: "Bijvoorbeeld: reistijd naar de klantlocatie moet binnen een uur blijven." }) +
+    (v.targetCompanies.filter((t) => !t.outreachAllowed).length
+      ? note("<p><b>Niet benaderen:</b> " + esc(v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName).join(", ")) +
+        ". Dit volgt uit de targetbedrijven hierboven.</p>", "warn")
+      : "") +
+    "</div>" +
     '<div><p class="eyebrow">Functietitels voor sourcing</p>' +
     '<p class="small muted" style="margin:6px 0 10px">De titels waarop recruitment daadwerkelijk zoekt. ' +
     "AI-suggesties uit de LinkedIn-strategie komen hier terecht en doen pas mee nadat je ze goedkeurt.</p>" +
@@ -3490,7 +3658,7 @@ function docVacancyText(v, lang) {
         v.need.onsiteDays ? v.need.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
       ["Contractvorm", v.need.contractType ? L.contract[v.need.contractType] : ""],
       ["Uren per week", v.need.hoursPerWeek ? String(v.need.hoursPerWeek) : ""],
-      ["Businessunit", v.businessUnit]]) +
+      ["Businessunit", v.businessUnit], ["Expertisegebied", v.practice]]) +
     rendered.blocks.map((r) => "<h2>" + esc(r.label) + '</h2><p class="pre">' + esc(r.content) + "</p>").join("") +
     '<p class="docfoot">Publieke vacaturetekst. Interne informatie — salarisrange, interne rolnaam en de interne motivatie — ' +
     "is bewust niet in deze tekst opgenomen" + (v.publication.includeSalary ? ", met uitzondering van de salarisindicatie die expliciet is vrijgegeven" : "") + ".</p>";
@@ -3628,6 +3796,11 @@ function docPlan(v) {
       ["Evaluatiemoment", "elke " + p.evalDays + " werkdagen"],
       ["Klant- of businessdeadline", v.priority.businessDeadline ? fmtDate(v.priority.businessDeadline) : ""],
       ["Afspraken", p.notes]]) +
+    "<h2>Zoekgebied</h2>" +
+    kv([["Wel zoeken", v.search.searchRegions || [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ")],
+      ["Niet zoeken", v.search.excludeRegions],
+      ["Toelichting", v.search.locationNote],
+      ["Niet benaderen", v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName).join(", ")]]) +
     "<h2>Kanalen en wekelijkse inzet</h2>" +
     (v.channels.filter((c) => c.inUse).length
       ? '<table><thead><tr><th>Kanaal</th><th>Wekelijkse activiteit</th><th>Bijstellen bij</th><th>Evaluatie</th></tr></thead><tbody>' +
@@ -3670,6 +3843,12 @@ function docPlanPlain(v) {
   out.push("", "Feedbacktermijn hiring manager: " + p.feedbackSlaHours + " uur",
     "Evaluatiemoment: elke " + p.evalDays + " werkdagen");
   if (p.notes) out.push("Afspraken: " + p.notes);
+  out.push("", "ZOEKGEBIED",
+    "Wel zoeken: " + (v.search.searchRegions || [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ") || "—"),
+    "Niet zoeken: " + (v.search.excludeRegions || "—"));
+  if (v.search.locationNote) out.push("Toelichting: " + v.search.locationNote);
+  const geenContact = v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName);
+  if (geenContact.length) out.push("Niet benaderen: " + geenContact.join(", "));
   out.push("", "KANALEN");
   v.channels.filter((c) => c.inUse).forEach((c) => out.push("- " + L.channel[c.channel] + ": " + (c.weeklyActivity || "—") +
     (c.stopRule ? " | bijstellen bij: " + c.stopRule : "")));
@@ -3727,6 +3906,9 @@ function viewBeheer() {
   return '<div class="stack stack-20">' +
     '<div><h1>Beheer</h1><p class="small muted">Vaste CGI-teksten, het team en de standaardwaarden. Hier staat niets vast in de code.</p></div>' +
     card("Vaste CGI-teksten",
+      note("<p><b>Deze teksten zijn voorbeeldteksten, niet de officiële CGI-teksten.</b> Ze zijn geschreven om de tool te " +
+        "kunnen demonstreren en moeten door HR of employer branding vervangen worden door de vastgestelde teksten " +
+        "van cgi.com en het vacaturesysteem. De structuur en de werking blijven daarbij hetzelfde.</p>", "warn") +
       '<p class="small muted">Deze blokken worden letterlijk in vacatureteksten ingevoegd en nooit door AI herschreven. ' +
       "Sla platte tekst op; opmaak komt bij publicatie. Het versienummer loopt automatisch op bij een inhoudelijke wijziging.</p>" +
       '<div class="stack stack-14">' + DB.standardBlocks.map((sb, i) =>
@@ -3789,6 +3971,20 @@ function viewBeheer() {
         '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
         '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +
         btn("Toevoegen", "addPicklist", { list: key }, { variant: "outline", sm: true }) + "</div></div>").join("") + "</div>") +
+    card("Demo-opslag",
+      '<p class="small muted">' + (STORE
+        ? "Wat je invult wordt in deze browser opgeslagen, zodat een herlaadactie je werk niet wist. Er gaat niets naar een server."
+        : "Deze weergave mag niet opslaan in de browser. Alles werkt, maar wijzigingen verdwijnen zodra je de pagina herlaadt. " +
+          "Open de pagina in een eigen tab om werk te bewaren.") + "</p>" +
+      '<div class="row">' + btn("Demo terugzetten naar de voorbeeldgegevens", "resetDemo", {}, { variant: "outline" }) +
+      '<span class="xs faint">Wist alles wat je hebt ingevuld en laadt de voorbeeldvacatures opnieuw.</span></div>' +
+      '<details class="disclose"><summary>Gegevens meenemen of terugzetten</summary><div>' +
+      '<p class="small muted">Werkt altijd, ook wanneer de browser niet mag opslaan: kopieer de tekst en bewaar hem ' +
+      "waar je wil. Plak hem later terug om precies verder te gaan waar je was.</p>" +
+      '<div class="row">' + copyBtn(exportState(), "Kopieer alle gegevens") + "</div>" +
+      field("Gegevens terugzetten", area("importText", SCRATCH.importText || "", 4, { placeholder: "Plak hier de eerder gekopieerde tekst" }), { required: false }) +
+      '<div class="row">' + btn("Terugzetten uit tekst", "importDemo", {}, { variant: "outline" }) + "</div>" +
+      "</div></details>") +
     card("AI-provider",
       '<div class="row"><span class="small">Actieve provider:</span>' + chip("Mock", "warn") + "</div>" +
       '<p class="small muted">In de applicatie stel je de provider in via omgevingsvariabelen: <span class="mono">AI_PROVIDER</span> ' +
@@ -3820,6 +4016,11 @@ function viewBeheer() {
 
 const ARRAY_FIELDS = { titles: 1, employers: 1, coreSkills: 1 };
 const SCRATCH = {};
+
+/* Velden die de rest van het scherm veranderen: alleen daarvoor bouwen we de
+   pagina opnieuw op. Bij gewoon typen blijft de pagina staan, zodat je cursor
+   niet wegspringt en je rustig door de velden kunt lopen. */
+const STRUCTURAL = /^(status|priority\.level|need\.travelRequired|profile\.retailExperienceRequired|profile\.educationRequired|profile\.availabilityPublic|publication\.(includeSalary|includeClosingDate)|need\.hires)$/;
 
 function coerce(el, raw) {
   if (el.type === "checkbox") return el.checked;
@@ -3860,6 +4061,7 @@ function applyBind(path, value, el) {
   }
   if (head === "user") { DB.users[Number(parts[1])][parts[2]] = value; toast("Teamlid bijgewerkt."); return true; }
   if (head === "newPick") { SCRATCH[path] = value; return false; }
+  if (path === "importText") { SCRATCH.importText = value; return false; }
 
   if (head === "vac") {
     const v = vacancy(parts[1]);
@@ -3955,7 +4157,7 @@ function applyBind(path, value, el) {
       const n = markStale(v, changed);
       if (n) toast(n + " tekstblok(ken) op “opnieuw controleren” gezet. Vergrendelde blokken bleven ongemoeid.");
     }
-    return true;
+    return STRUCTURAL.test(full) || (!!el && (el.type === "checkbox" || el.tagName === "SELECT"));
   }
   return false;
 }
@@ -4017,6 +4219,21 @@ const ACTIONS = {
   goto: (d) => go(d.href),
   clearFilters: () => go("#/" + route.page),
   print: () => { window.print(); return false; },
+  resetDemo: () => { resetState(); return false; },
+  importDemo: () => {
+    const text = (SCRATCH.importText || "").trim();
+    if (!text) { toast("Plak eerst de gekopieerde tekst in het veld."); return; }
+    try {
+      const n = importState(text);
+      delete SCRATCH.importText;
+      saveState();
+      toast(n + " vacature(s) teruggezet.");
+      go("#/vacatures");
+    } catch (e) {
+      toast("Dit is geen geldige export. Kopieer de tekst opnieuw en plak hem volledig.");
+    }
+    return false;
+  },
   copy: (d, el) => {
     const text = COPY_STORE[d.copy] || "";
     const done = () => { const old = el.textContent; el.textContent = "Gekopieerd"; setTimeout(() => { el.textContent = old; }, 1600); };
@@ -4278,8 +4495,8 @@ function newItemFor(list, v) {
 const WIZ = {
   step: 0,
   data: {
-    publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
-    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
+    publicTitle: "", internalRole: "", practice: "", hiringManagerId: "", recruiterId: "",
+    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "",
     priorityLevel: "NORMAL", priorityReason: "",
@@ -4297,7 +4514,7 @@ function viewWizard() {
   const step = WIZ_STEPS[WIZ.step];
   const pct = Math.round(((WIZ.step + 1) / WIZ_STEPS.length) * 100);
   const w = (k) => "wiz." + k;
-  const units = DB.picklists.businessUnit.map((x) => ({ value: x, label: x }));
+  const practices = DB.picklists.practice.map((x) => ({ value: x, label: x }));
   const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   const blocking = wizBlocking();
   const advice = wizAdvice();
@@ -4310,7 +4527,8 @@ function viewWizard() {
         hint: "Komt nooit in de vacaturetekst." }) +
       "</div>" +
       '<div class="grid g3">' +
-      field("Businessunit", sel(w("businessUnit"), d.businessUnit, units, { placeholder: "Kies" }), { required: true, visibility: "PUBLIC" }) +
+      field("Expertisegebied", sel(w("practice"), d.practice, practices, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC",
+        hint: "Het team binnen Retail & Consumer Services. De businessunit staat vast." }) +
       field("Hiring manager", sel(w("hiringManagerId"), d.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies" }), { required: true, visibility: "INTERNAL" }) +
       field("Recruiter", sel(w("recruiterId"), d.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen" }), { required: false, visibility: "INTERNAL",
         hint: "Mag later." }) +
@@ -4344,7 +4562,8 @@ function viewWizard() {
           '<p class="xs faint">Dit houdt je nu niet tegen.</p></div>'
         : "") +
       '<div class="subcard">' + facts([
-        ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole], ["Businessunit", d.businessUnit],
+        ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole],
+        ["Businessunit", BUSINESS_UNIT], ["Expertisegebied", d.practice],
         ["Hiring manager", userName(d.hiringManagerId)], ["Recruiter", userName(d.recruiterId) || "Nog niet toegewezen"],
         ["Aantal hires", String(d.hires)], ["Niveau", L.seniority[d.seniority]],
         ["Startdatum", fmtDate(d.desiredStartDate)],
@@ -4390,7 +4609,6 @@ function wizBlocking() {
   const d = WIZ.data;
   const out = [];
   if (!d.publicTitle) out.push("Publieke functietitel ontbreekt.");
-  if (!d.businessUnit) out.push("Businessunit ontbreekt.");
   if (!d.hiringManagerId) out.push("Hiring manager ontbreekt.");
   return out;
 }
@@ -4398,6 +4616,7 @@ function wizBlocking() {
 function wizAdvice() {
   const d = WIZ.data;
   const out = [];
+  if (!d.practice) out.push("Expertisegebied.");
   if (!d.recruiterId) out.push("Recruiter is nog niet toegewezen.");
   if (!d.desiredStartDate) out.push("Gewenste startdatum.");
   if (!d.location) out.push("Standplaats.");
@@ -4414,7 +4633,7 @@ function createVacancy() {
   const v = blankVacancy();
   v.publicTitle = d.publicTitle;
   v.internalRole = d.internalRole;
-  v.businessUnit = d.businessUnit;
+  v.practice = d.practice;
   v.hiringManagerId = d.hiringManagerId;
   v.recruiterId = d.recruiterId || null;
   Object.assign(v.need, {
@@ -4428,8 +4647,8 @@ function createVacancy() {
   DB.vacancies.push(v);
 
   WIZ.step = 0;
-  const fresh = { publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
-    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
+  const fresh = { publicTitle: "", internalRole: "", practice: "", hiringManagerId: "", recruiterId: "",
+    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
     desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
     salaryMin: null, salaryMax: null, whyNeeded: "", priorityLevel: "NORMAL", priorityReason: "" };
   Object.keys(fresh).forEach((k) => { WIZ.data[k] = fresh[k]; });
@@ -4470,17 +4689,28 @@ function render() {
 
 function onRoute() { route = parseHash(); render(); }
 
+/* Nooit opnieuw opbouwen terwijl de browser nog midden in een blur- of
+   change-gebeurtenis zit: dan wordt het element onder je handen weggehaald en
+   klapt de pagina om. We zetten het renderen daarom achter de gebeurtenis. */
+let renderQueued = false;
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  setTimeout(() => { renderQueued = false; render(); }, 0);
+}
+
 document.addEventListener("change", (e) => {
   const el = e.target;
   if (!el.dataset || !el.dataset.bind) return;
   const path = el.dataset.bind;
   if (path.startsWith("wiz.")) {
     WIZ.data[path.slice(4)] = coerce(el, el.value);
-    render();
+    if (el.type === "checkbox" || el.tagName === "SELECT" || WIZ.step === WIZ_STEPS.length - 1) queueRender();
     return;
   }
   const shouldRender = applyBind(path, coerce(el, el.value), el);
-  if (shouldRender) render();
+  saveState();
+  if (shouldRender) queueRender();
 });
 
 document.addEventListener("click", (e) => {
@@ -4491,11 +4721,17 @@ document.addEventListener("click", (e) => {
   if (!fn) return;
   e.preventDefault();
   const res = fn(Object.assign({}, el.dataset), el);
-  if (res !== false) render();
+  saveState();
+  if (res !== false) queueRender();
 });
 
 window.addEventListener("hashchange", onRoute);
 
+/* Eerder werk terughalen. Zonder opslag blijft alles werken, maar dan is een
+   herlaadactie wél definitief — dat zeggen we dan ook. */
+const restored = loadState();
 if (!location.hash) location.hash = "#/vacatures";
 onRoute();
+if (restored) toast("Je eerdere werk in deze browser is teruggehaald.");
+else if (!STORE) toast("Let op: deze weergave mag niet opslaan. Wijzigingen verdwijnen als je de pagina herlaadt.");
 </script>

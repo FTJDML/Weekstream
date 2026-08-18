@@ -25,7 +25,7 @@ function generateBlock(key, ctx, lang) {
 
   const location = pick("need.location");
   const workModel = pick("need.workModel");
-  const unit = pick("need.businessUnit") || "Retail & Consumer Services";
+  const unit = pick("need.practice") || pick("need.businessUnit") || "Retail & Consumer Services";
   const seniority = pick("need.seniority");
   const attr = (id) => { const a = ctx.attractiveness.find((x) => x.id === id); return a ? a.value : ""; };
 
@@ -154,6 +154,7 @@ function generateBlock(key, ctx, lang) {
       const env = attr("attractiveness.clientEnvironment");
       if (env) used.push("attractiveness.clientEnvironment");
       used.push("need.businessUnit");
+      if (get("need.practice")) used.push("need.practice");
       const availability = get("profile.availability");
       if (!env) warnings.push("Klantomgeving is niet ingevuld; het standaard teamblok wordt aangevuld met alleen businessunit en standplaats.");
       return done([
@@ -318,7 +319,7 @@ function generateStrategy(v) {
 
   const card = {
     roleCore: e0 ? v.publicTitle + ": " + clause(e0.outcome || e0.title) + (e0.stakeholder ? " voor " + clause(e0.stakeholder) : "") + "."
-      : v.publicTitle + " binnen " + (v.businessUnit || "Retail & Consumer Services") + ".",
+      : v.publicTitle + " binnen " + (v.practice || v.businessUnit) + ".",
     idealCandidate: [
       primary.length ? "Nu actief als " + primary.slice(0, 3).join(" / ") : "",
       p.minYearsExperience ? p.minYearsExperience + "+ jaar relevante ervaring" : "",

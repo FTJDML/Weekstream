@@ -10,12 +10,12 @@ function blankVacancy(over) {
   const year = new Date().getFullYear();
   const v = {
     id: uid("v"), internalId: "CGI-RCS-" + year + "-" + String(DB.seq).padStart(3, "0"),
-    publicTitle: "", internalRole: "", businessUnit: "",
+    publicTitle: "", internalRole: "", businessUnit: BUSINESS_UNIT, practice: "",
     hiringManagerId: null, recruiterId: null,
     status: "CONCEPT", createdAt: new Date().toISOString(),
     atsVacancyId: "", atsVacancyUrl: "", linkedInJobUrl: "",
     need: { hires: 1, seniority: "SENIOR", desiredStartDate: null, latestStartDate: null,
-      salaryMin: null, salaryMax: null, contractType: "PERMANENT", hoursPerWeek: 40,
+      salaryMin: null, salaryMax: null, contractType: "FULL_TIME", hoursPerWeek: 40,
       location: "", workModel: "HYBRID", onsiteDays: null, travelRequired: false, travelNotes: "",
       whyNeeded: "", impactIfUnfilled: "" },
     priority: { level: "P3_STANDARD", reason: "", businessDeadline: null, revenueCritical: false,
@@ -45,6 +45,7 @@ function blankVacancy(over) {
     })),
     targetCompanies: [], jobTitles: [],
     search: { primaryTitles: "", alternativeTitles: "", mustKeywords: "", extraKeywords: "", excludeKeywords: "",
+      searchRegions: "", excludeRegions: "", locationNote: "",
       searchBreadth: "BALANCED", outreachLanguage: "NL", mentionSalary: false,
       sectors: "", targetCompanies: "", regions: "", languages: "", certificates: "", sender: "" },
     interviewStages: [], weeklyActivities: [],
@@ -60,12 +61,12 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
   id: "v-architect", internalId: "CGI-RCS-2026-021",
   publicTitle: "Lead Solution Architect Omnichannel Commerce",
   internalRole: "Solution Architect — Lead",
-  businessUnit: "Commerce & Supply Chain",
+  businessUnit: BUSINESS_UNIT, practice: "Commerce & Supply Chain",
   hiringManagerId: "u-jk", recruiterId: "u-natrah",
   status: "IN_INTAKE", createdAt: inDays(-11),
   need: {
     hires: 1, seniority: "LEAD", desiredStartDate: inDays(28), latestStartDate: inDays(60),
-    salaryMin: 7200, salaryMax: 9100, contractType: "PERMANENT", hoursPerWeek: 40,
+    salaryMin: 7200, salaryMax: 9100, contractType: "FULL_TIME", hoursPerWeek: 40,
     location: "Rotterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
     travelNotes: "Klantlocaties in Rotterdam en Utrecht.",
     whyNeeded: "Een bestaande retailklant heeft een omnichannel-programma verlengd en vraagt expliciet om een lead architect.",
@@ -138,6 +139,9 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
     mustKeywords: "commercetools, API management, event-driven, Azure",
     extraKeywords: "SAP Commerce, Shopify Plus, MACH",
     excludeKeywords: "recruiter, sales, student",
+    searchRegions: "Rotterdam, Utrecht, Zuid-Holland",
+    excludeRegions: "",
+    locationNote: "",
   }),
   log: [{ at: inDays(-11), who: "JK", action: "CREATE", entity: "Vacancy", summary: "Vacature aangemaakt." }],
 }));
@@ -146,7 +150,7 @@ DB.vacancies.push(Object.assign(blankVacancy(), {
 DB.vacancies.push(Object.assign(blankVacancy(), {
   id: "v-managed", internalId: "CGI-RCS-2026-030",
   publicTitle: "Managed Services Engineer Retail Platforms",
-  businessUnit: "Managed Services Retail",
+  businessUnit: BUSINESS_UNIT, practice: "Managed Services",
   hiringManagerId: "u-chris", recruiterId: null,
   status: "CONCEPT", createdAt: inDays(-3),
   need: Object.assign(blankVacancy().need, {
