@@ -141,8 +141,11 @@ export async function createVacancy(fd: FormData) {
   redirect(`/vacatures/${vacancy.id}?tab=kandidaatprofiel`);
 }
 
-/** Koppelt de beheerde CGI-standaardteksten aan de blokken die ze gebruiken. */
-export async function linkStandardBlocks(vacancyId: string) {
+/**
+ * Koppelt de beheerde CGI-standaardteksten aan de blokken die ze gebruiken.
+ * Bewust niet geëxporteerd: dit is interne logica en geen formulier-endpoint.
+ */
+async function linkStandardBlocks(vacancyId: string) {
   const specs = BLOCK_SPECS.filter((s) => s.standardBlockId);
   const standards = await prisma.standardTextBlock.findMany({
     where: {

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HealthBadge, PriorityBadge, StatusBadge } from "@/components/badges";
-import { Separator } from "@/components/ui/separator";
 import type { VacancyFull } from "@/lib/vacancy";
 import type { HealthResult } from "@/lib/health";
 import { definitionOfReady } from "@/lib/readiness";
@@ -181,5 +180,3 @@ function Row({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-export { Separator };

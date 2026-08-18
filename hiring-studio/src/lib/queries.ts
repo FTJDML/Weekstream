@@ -3,6 +3,7 @@ import { getSettings } from "./settings";
 import { healthForSync, funnelTotals, oldestNoActionDays, vacancyInclude } from "./vacancy";
 import type { VacancyFull } from "./vacancy";
 import { isoWeekLabel, previousWeekLabel } from "./utils";
+import { OPEN_STATUSES } from "./enums";
 
 export type VacancyRow = {
   id: string;
@@ -173,7 +174,7 @@ export type DashboardKpis = {
 };
 
 export function dashboardKpis(rows: VacancyRow[]): DashboardKpis {
-  const openStatuses = ["ACTIVE", "INTERVIEWING", "OFFER", "READY_TO_PUBLISH"];
+  const openStatuses = OPEN_STATUSES as readonly string[];
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);

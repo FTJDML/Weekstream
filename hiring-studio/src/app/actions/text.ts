@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { assertCan } from "@/lib/auth";
 import { logChange } from "@/lib/audit";
-import { bool, date, int, reqEnum, reqStr, rowBool, rows, str } from "@/lib/forms";
+import { bool, date, reqEnum, reqStr, rowBool, rows, str } from "@/lib/forms";
 import {
   BLOCK_SPECS,
   ContentLanguage,
@@ -718,17 +718,4 @@ async function snapshot(
       note,
     },
   });
-}
-
-export async function reorderBlocks(fd: FormData) {
-  await assertCan("vacancy.editText");
-  const vacancyId = reqStr(fd, "vacancyId");
-  const order = int(fd, "sortOrder");
-  const blockId = reqStr(fd, "blockId");
-  if (order === null) return;
-  await prisma.vacancyTextBlock.update({
-    where: { id: blockId },
-    data: { sortOrder: order },
-  });
-  refresh(vacancyId);
 }
