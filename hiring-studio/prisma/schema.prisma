@@ -1,0 +1,849 @@
+// CGI Retail Hiring Studio — datamodel
+//
+// PORTABILITEIT: de provider staat op "sqlite" zodat het prototype zonder
+// database-infrastructuur draait. Voor PostgreSQL/Supabase is dit een
+// one-line wijziging (provider = "postgresql"). Om die switch triviaal te
+// houden gebruiken we bewust:
+//   - String-kolommen i.p.v. native enums  -> waarden worden gevalideerd met
+//     Zod (zie src/lib/enums.ts), dus de constraint zit in de applicatielaag.
+//   - JSON opgeslagen als String            -> parse/stringify in de repolaag.
+//   - geen scalar lists                     -> child-tabellen of JSON-string.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Gebruikers en rollen
+// ---------------------------------------------------------------------------
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      String // Role enum: VP | DCS | RECRUITER | ADMIN
+  jobTitle  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  vacanciesAsHiringManager Vacancy[] @relation("hiringManager")
+  vacanciesAsRecruiter     Vacancy[] @relation("recruiter")
+  vacanciesAsDcs           Vacancy[] @relation("dcs")
+  approvals                Approval[]
+  weeklyUpdates            WeeklyUpdate[]
+  changeLogs               ChangeLog[]
+}
+
+// ---------------------------------------------------------------------------
+// Vacature (aggregate root)
+// ---------------------------------------------------------------------------
+
+model Vacancy {
+  id         String @id @default(cuid())
+  internalId String @unique // interne vacature-ID, bv. CGI-RCS-2026-014
+
+  publicTitle  String
+  internalRole String?
+  businessUnit String?
+
+  dcsId            String?
+  dcs              User?   @relation("dcs", fields: [dcsId], references: [id])
+  hiringManagerId  String?
+  hiringManager    User?   @relation("hiringManager", fields: [hiringManagerId], references: [id])
+  recruiterId      String?
+  recruiter        User?   @relation("recruiter", fields: [recruiterId], references: [id])
+
+  status String @default("CONCEPT") // VacancyStatus enum
+  health String @default("ON_TRACK") // Health enum (berekend, kan overschreven)
+  healthOverride       String? // handmatige override, bv. ON_HOLD
+  healthOverrideReason String?
+
+  // Optionele externe referenties (geen ATS-integratie in de MVP)
+  atsVacancyUrl   String?
+  atsVacancyId    String?
+  linkedInJobUrl  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  need              VacancyNeed?
+  priority          Priority?
+  candidateProfile  CandidateProfile?
+  publicationConfig PublicationConfig?
+  strategy          RecruitmentStrategy?
+  linkedInInput     LinkedInInput?
+  linkedInStrategy  LinkedInStrategy?
+  recruiterScript   RecruiterScript?
+
+  expectations     FunctionExpectation[]
+  attractiveness   RoleAttractiveness?
+  textBlocks       VacancyTextBlock[]
+  channelVariants  ChannelVariant[]
+  channels         RecruitmentChannel[]
+  targetCompanies  TargetCompany[]
+  jobTitles        JobTitle[]
+  funnelTargets    FunnelTarget[]
+  funnelActuals    FunnelActual[]
+  weeklyActivities WeeklyActivityTarget[]
+  weeklyUpdates    WeeklyUpdate[]
+  decisions        Decision[]
+  actionItems      ActionItem[]
+  interviewStages  InterviewStage[]
+  scorecard        ScorecardCriterion[]
+  approvals        Approval[]
+  changeLogs       ChangeLog[]
+  rejections       RejectionReasonEntry[]
+}
+
+model VacancyNeed {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  hires        Int     @default(1)
+  seniority    String? // JUNIOR | MEDIOR | SENIOR | LEAD | PRINCIPAL | MANAGER
+  newOrReplace String? // NEW | REPLACEMENT
+
+  desiredStartDate DateTime?
+  latestStartDate  DateTime?
+
+  salaryMin Int?
+  salaryMax Int?
+
+  contractType String? // PERMANENT | FIXED_TERM | INTERNSHIP | TRAINEE
+  hoursPerWeek Int?
+
+  location     String?
+  workModel    String? // HYBRID | REMOTE | ONSITE
+  onsiteDays   Int?
+  travelRequired Boolean @default(false)
+  travelNotes  String?
+
+  whyNeeded      String?
+  impactIfUnfilled String?
+
+  headcountApproved Boolean @default(false)
+  budgetApproved    Boolean @default(false)
+
+  updatedAt DateTime @updatedAt
+}
+
+model Priority {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  level      String @default("P3_STANDARD") // Priority enum
+  reason     String?
+  setById    String?
+  setByName  String?
+  setAt      DateTime @default(now())
+  reviewDate DateTime?
+
+  vpApproved     Boolean   @default(false)
+  vpApprovedById String?
+  vpApprovedAt   DateTime?
+
+  businessDeadline DateTime?
+  revenueCritical  Boolean @default(false)
+
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Kandidaatprofiel
+// ---------------------------------------------------------------------------
+
+model CandidateProfile {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  // A. Praktische beschikbaarheid
+  sponsorshipAvailable    Boolean @default(false)
+  sponsorshipNotes        String?
+  workRightRequiredAtStart Boolean @default(true)
+  mustBeBasedInNL         Boolean @default(true)
+  desiredRegion           String?
+  specificArea            String?
+  availableFrom           DateTime?
+  onsitePresenceRequired  String?
+  onsiteDays              Int?
+  travelWillingness       String?
+  internationalTravel     Boolean @default(false)
+  availabilityPublic      Boolean @default(true)
+
+  // C. Opleiding
+  educationRequired    Boolean @default(false)
+  educationLevel       String?
+  educationField       String?
+  educationAltFields   String?
+  equivalentExperienceAllowed Boolean @default(true)
+  educationPublic      Boolean @default(true)
+  educationImportance  String  @default("PREFERENCE") // Importance enum
+
+  // E. Werkervaring
+  minYearsExperience     Int?
+  yearsIsHardRequirement Boolean @default(false)
+  desiredSectors         String?
+  retailExperienceRequired Boolean @default(false)
+  retailExperienceType   String?
+  consultancyExperienceRequired Boolean @default(false)
+  desiredCurrentTitles   String?
+  alternativeTitles      String?
+  desiredPreviousTitles  String?
+  desiredEmployers       String?
+  alternativeSectors     String?
+  achievedResults        String?
+  desiredComplexity      String?
+  experiencePublic       Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
+
+  languages    LanguageRequirement[]
+  certificates CertificateRequirement[]
+  mustHaves    MustHave[]
+  preferences  Preference[]
+  blockers     Blocker[]
+}
+
+model LanguageRequirement {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  language   String
+  importance String @default("MUST_HAVE") // Importance enum
+  speaking   String? // A1..C2
+  writing    String?
+  reading    String?
+  businessReason String?
+  isPublic   Boolean @default(true)
+  useInSourcing Boolean @default(true)
+  howAssessed String?
+  neededFor  String?
+  sortOrder  Int     @default(0)
+}
+
+model CertificateRequirement {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  name        String
+  importance  String  @default("PREFERENCE") // MUST_HAVE | PREFERENCE
+  alternativeAllowed Boolean @default(false)
+  alternatives String?
+  isPublic    Boolean @default(true)
+  verification String?
+  sortOrder   Int     @default(0)
+}
+
+model MustHave {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  description String
+  whyNecessary String?
+  howVerified String?
+  isPublic    Boolean @default(true)
+  sortOrder   Int     @default(0)
+  alternativeEvidenceAllowed Boolean @default(false)
+  exceptionApprover String?
+}
+
+model Preference {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  description   String
+  whyDesired    String?
+  isPublic      Boolean @default(true)
+  useAsSourcingHint Boolean @default(true)
+  sortOrder     Int     @default(0)
+}
+
+model Blocker {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  description   String
+  kind          String  @default("REVIEW_POINT") // HARD_BLOCKER | REVIEW_POINT
+  reason        String?
+  exceptionPossible Boolean @default(false)
+  exceptionDecider String?
+  internalOnly  Boolean @default(true)
+  discussInStage String?
+  recruiterNote String?
+  sortOrder     Int     @default(0)
+}
+
+// ---------------------------------------------------------------------------
+// Functieverwachtingen en aantrekkelijkheid
+// ---------------------------------------------------------------------------
+
+model FunctionExpectation {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  title          String
+  outcome        String? // wat moet de persoon bereiken
+  activities     String? // welke werkzaamheden
+  stakeholder    String? // voor welke klant of stakeholder
+  timeframe      String?
+  responsibilityLevel String?
+  successCriteria String?
+  isPublic       Boolean @default(true)
+  sortOrder      Int     @default(0)
+}
+
+model RoleAttractiveness {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  whatToBuild      String?
+  autonomy         String?
+  professionalGrowth String?
+  technologies     String?
+  clientEnvironment String?
+  careerPath       String?
+  differentiator   String?
+  publicNotes      String?
+  updatedAt        DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Recruitmentaanpak
+// ---------------------------------------------------------------------------
+
+model RecruitmentChannel {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  channel     String // ChannelType enum
+  customName  String?
+  inUse       Boolean @default(true)
+  targetPersona String?
+  purpose     String?
+  startDate   DateTime?
+  endDate     DateTime?
+  evaluationDate DateTime?
+  owner       String?
+  budget      String?
+  keyMessage  String?
+  extraInstructions String?
+  weeklyActivity String?
+  stopAdjustScaleRule String?
+  result      String?
+  sortOrder   Int     @default(0)
+}
+
+model TargetCompany {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  companyName String
+  businessUnit String?
+  desiredTitles String?
+  alternativeTitles String?
+  includeAlumni Boolean @default(false)
+  priority    String  @default("MEDIUM") // HIGH | MEDIUM | LOW
+  outreachAllowed Boolean @default(true)
+  accountConflict Boolean @default(false)
+  conflictNote String?
+  extraInstruction String?
+  aiSuggested Boolean @default(false)
+  approved    Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+model JobTitle {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  title       String
+  kind        String  @default("PRIMARY") // PRIMARY | ALTERNATIVE | PREVIOUS
+  aiSuggested Boolean @default(false)
+  approved    Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+model LinkedInInput {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  primaryTitles     String?
+  alternativeTitles String?
+  requiredSkills    String?
+  desiredSkills     String?
+  sectors           String?
+  targetCompanies   String?
+  regions           String?
+  languages         String?
+  certificates      String?
+  excludeKeywords   String?
+  searchBreadth     String  @default("BALANCED") // NARROW | BALANCED | BROAD
+  desiredCandidateCount Int? @default(40)
+  outreachLanguage  String  @default("NL") // NL | EN | BOTH
+  sender            String?
+  mentionSalaryInFirstMessage Boolean @default(false)
+  updatedAt         DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Vacaturetekst
+// ---------------------------------------------------------------------------
+
+model VacancyTextBlock {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  blockKey  String // TextBlockKey enum, bv. PITCH
+  language  String @default("NL") // NL | EN
+  sortOrder Int    @default(0)
+
+  include    Boolean @default(true)
+  source     String  @default("AI") // TextSource enum
+  status     String  @default("MISSING") // TextStatus enum
+  aiInstruction String?
+  exactText  String? // "exacte tekst opnemen"
+  length     String  @default("NORMAL") // SHORT | NORMAL | EXTENSIVE
+  tone       String  @default("BUSINESS") // BUSINESS | PERSONAL | ENERGETIC
+
+  content         String?
+  standardBlockId String?
+  standardBlock   StandardTextBlock? @relation(fields: [standardBlockId], references: [id])
+
+  sourceFieldIds String? // JSON array (string)
+  warnings       String? // JSON array (string)
+
+  locked     Boolean @default(false)
+  approvedById String?
+  approvedAt DateTime?
+
+  generatedAt DateTime?
+  updatedAt   DateTime @updatedAt
+
+  history TextBlockVersion[]
+
+  @@unique([vacancyId, blockKey, language])
+}
+
+model TextBlockVersion {
+  id          String           @id @default(cuid())
+  textBlockId String
+  textBlock   VacancyTextBlock @relation(fields: [textBlockId], references: [id], onDelete: Cascade)
+
+  version   Int
+  content   String?
+  source    String
+  status    String
+  createdAt DateTime @default(now())
+  createdBy String?
+  note      String?
+}
+
+model ChannelVariant {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  channel   String // WEBSITE | LINKEDIN_JOB | LINKEDIN_POST | REFERRAL | JOB_PLATFORM
+  language  String @default("NL")
+  content   String
+  warnings  String? // JSON array
+  generatedAt DateTime @default(now())
+
+  @@unique([vacancyId, channel, language])
+}
+
+model StandardTextBlock {
+  id        String @id @default(cuid())
+  blockId   String @unique // functioneel ID, bv. CGI-STD-BENEFITS-FULL
+  name      String
+  category  String
+
+  contentNl      String?
+  contentEn      String?
+  shortContentNl String?
+  shortContentEn String?
+
+  validFrom DateTime?
+  validTo   DateTime?
+  owner     String?
+  version   Int      @default(1)
+  allowedChannels String? // JSON array
+  active    Boolean  @default(true)
+  adminOnly Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usedBy VacancyTextBlock[]
+}
+
+// ---------------------------------------------------------------------------
+// Publicatie-instellingen
+// ---------------------------------------------------------------------------
+
+model PublicationConfig {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  language          String  @default("NL") // NL | EN | BOTH
+  mentionHiringManager Boolean @default(false)
+  mentionRecruiter  Boolean @default(true)
+  includeSalary     Boolean @default(false)
+  coverLetterRequired Boolean @default(false)
+  cvRequired        Boolean @default(true)
+  portfolioRequired Boolean @default(false)
+  includeClosingDate Boolean @default(false)
+  closingDate       DateTime?
+  tone              String  @default("BUSINESS")
+  length            String  @default("NORMAL")
+  channels          String? // JSON array
+  autoAppendStandardBlocks Boolean @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Recruitmentstrategie
+// ---------------------------------------------------------------------------
+
+model RecruitmentStrategy {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  // Strategy Card
+  roleCore          String?
+  idealCandidate    String?
+  minimumAcceptable String?
+  keyLanguageRequirement String?
+  workRightPolicy   String?
+  locationExpectation String?
+  salaryRangeText   String?
+  biggestRisk       String?
+  nextEvaluationDate DateTime?
+
+  // Risico en fallback
+  marketRisk        String?
+  processRisk       String?
+  candidateRisk     String?
+  firstCriterionToRevisit String?
+  alternativeSector String?
+  alternativeTitle  String?
+  locationFlexPossible Boolean @default(false)
+  salaryFlexPossible   Boolean @default(false)
+  startDateFlexPossible Boolean @default(false)
+  extraChannel      String?
+  agencyOption      Boolean @default(false)
+  escalationDate    DateTime?
+  escalationOwner   String?
+
+  status      String  @default("MISSING") // TextStatus enum
+  warnings    String? // JSON array
+  generatedAt DateTime?
+  approvedById String?
+  approvedAt  DateTime?
+  updatedAt   DateTime @updatedAt
+
+  personas TalentPersona[]
+}
+
+model TalentPersona {
+  id         String              @id @default(cuid())
+  strategyId String
+  strategy   RecruitmentStrategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  kind        String // DIRECT | ADJACENT | POTENTIAL
+  name        String
+  titles      String?
+  employers   String?
+  experience  String?
+  coreSkills  String?
+  switchMotivation String?
+  cgiProposition String?
+  transferableSkills String?
+  mayLack     String?
+  learnableFast String?
+  whySuccessful String?
+  aiSuggested Boolean @default(true)
+  approved    Boolean @default(false)
+  sortOrder   Int     @default(0)
+}
+
+model WeeklyActivityTarget {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  activity  String
+  targetPerWeek Int    @default(0)
+  owner     String?
+  note      String?
+  sortOrder Int     @default(0)
+}
+
+model FunnelTarget {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  stage      String // FunnelStage enum
+  target     Int     @default(0)
+  conversionToNextPct Int? // handmatig aanpasbaar
+  sortOrder  Int     @default(0)
+
+  @@unique([vacancyId, stage])
+}
+
+model FunnelActual {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  stage     String
+  weekLabel String // ISO week, bv. 2026-W34
+  count     Int    @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([vacancyId, stage, weekLabel])
+}
+
+// ---------------------------------------------------------------------------
+// Selectieproces
+// ---------------------------------------------------------------------------
+
+model InterviewStage {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  name      String
+  owner     String?
+  durationMinutes Int?
+  goal      String?
+  sortOrder Int     @default(0)
+
+  questions InterviewQuestion[]
+}
+
+model InterviewQuestion {
+  id      String         @id @default(cuid())
+  stageId String
+  stage   InterviewStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  question    String
+  rationale   String?
+  language    String  @default("NL")
+  derivedFrom String? // bv. MUST_HAVE:<id>
+  aiSuggested Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+model RecruiterScript {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  payload     String // JSON: secties van de gespreksleidraad
+  status      String  @default("MISSING")
+  warnings    String? // JSON array
+  generatedAt DateTime?
+  updatedAt   DateTime @updatedAt
+}
+
+model ScorecardCriterion {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  criterion String
+  origin    String? // MUST_HAVE | PREFERENCE | EXPECTATION | LANGUAGE | PRACTICAL
+  sortOrder Int     @default(0)
+}
+
+// ---------------------------------------------------------------------------
+// LinkedIn-strategie (AI-output)
+// ---------------------------------------------------------------------------
+
+model LinkedInStrategy {
+  id        String  @id @default(cuid())
+  vacancyId String  @unique
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  payload     String // JSON: searches, booleans, outreach, follow-ups, kpi's
+  status      String  @default("MISSING")
+  warnings    String? // JSON array
+  generatedAt DateTime?
+  approvedById String?
+  approvedAt  DateTime?
+  updatedAt   DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Weekly execution
+// ---------------------------------------------------------------------------
+
+model WeeklyUpdate {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  weekLabel String
+  authorId  String?
+  author    User?   @relation(fields: [authorId], references: [id])
+
+  resultsLastWeek   String?
+  currentPipeline   String?
+  sourcingActivities String?
+  candidatesPerStage String? // JSON
+  keyRejectionReasons String?
+  biggestBottleneck String?
+  decisionNeeded    String?
+  nextWeekActions   String?
+  owner             String?
+  deadline          DateTime?
+  oldestCandidateNoActionDays Int?
+
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([vacancyId, weekLabel])
+}
+
+model Decision {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  topic     String
+  context   String?
+  decision  String?
+  decidedBy String?
+  decidedAt DateTime?
+  status    String  @default("OPEN") // OPEN | DECIDED | PARKED
+  weekLabel String?
+  createdAt DateTime @default(now())
+}
+
+model ActionItem {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  action        String
+  owner         String?
+  deadline      DateTime?
+  expectedResult String?
+  status        String  @default("OPEN") // OPEN | DONE | CANCELLED
+  weekLabel     String?
+  createdAt     DateTime @default(now())
+  completedAt   DateTime?
+}
+
+model RejectionReasonEntry {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  reason      String // RejectionReason enum
+  otherReason String?
+  stage       String?
+  count       Int     @default(1)
+  weekLabel   String?
+  note        String?
+  createdAt   DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Goedkeuring, historie en instellingen
+// ---------------------------------------------------------------------------
+
+model Approval {
+  id        String  @id @default(cuid())
+  vacancyId String
+  vacancy   Vacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  scope     String // ApprovalScope enum
+  status    String  @default("PENDING") // PENDING | APPROVED | REJECTED
+  approverId String?
+  approver  User?   @relation(fields: [approverId], references: [id])
+  comment   String?
+  requestedAt DateTime @default(now())
+  decidedAt DateTime?
+
+  @@unique([vacancyId, scope])
+}
+
+model ChangeLog {
+  id        String   @id @default(cuid())
+  vacancyId String?
+  vacancy   Vacancy? @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  actorName String?
+  entity    String
+  entityId  String?
+  action    String // CREATE | UPDATE | DELETE | GENERATE | APPROVE | LOCK | UNLOCK | STATUS
+  summary   String
+  details   String? // JSON diff
+  createdAt DateTime @default(now())
+}
+
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String // JSON
+  category  String   @default("GENERAL")
+  label     String?
+  updatedAt DateTime @updatedAt
+}
+
+model PriorityDefault {
+  id    String @id @default(cuid())
+  level String @unique // Priority enum
+
+  label                 String
+  description           String?
+  vpApprovalRequired    Boolean @default(false)
+  activeSourcingFromDayOne Boolean @default(true)
+  discussEveryMonday    Boolean @default(true)
+  midweekPulse          Boolean @default(false)
+  feedbackSlaHours      Int     @default(72)
+  firstRecalibrationDays Int    @default(15)
+  reviewCadence         String  @default("WEEKLY") // WEEKLY | MONTHLY
+  activityTemplate      String? // JSON: default weekly activities
+  minPipelinePerHire    Int     @default(4)
+  sortOrder             Int     @default(0)
+}
+
+model PicklistOption {
+  id       String  @id @default(cuid())
+  listKey  String
+  value    String
+  labelNl  String
+  labelEn  String?
+  active   Boolean @default(true)
+  sortOrder Int    @default(0)
+
+  @@unique([listKey, value])
+}
