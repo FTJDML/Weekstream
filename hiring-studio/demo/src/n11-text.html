@@ -3,12 +3,28 @@
 
 /* ---------- tab: vacaturetekst (driekolomseditor) ---------- */
 
+/* Eén keer per vacature en taal vult de tool de tekst automatisch uit de
+   voorgaande stappen. Wat nog niet gevuld kan worden blijft leeg, met de reden
+   erbij — dat is de bedoeling van "Ontbreekt". */
+const AUTOGEN = {};
+
 function tabText(v) {
   const ed = can("vacancy.editText");
   const canApprove = can("vacancy.approveText");
   const canLock = can("vacancy.lockText");
   const lang = route.lang;
   const b = (path) => bindPath(v, path);
+
+  const autoKey = v.id + "|" + lang;
+  if (ed && !AUTOGEN[autoKey]) {
+    AUTOGEN[autoKey] = true;
+    const gen = v.textBlocks.filter((x) => x.lang === lang && x.include && !x.locked &&
+      (x.source === "AI" || x.source === "STANDARD_PLUS_CUSTOM"));
+    if (gen.length && !gen.some((x) => (x.content || "").trim())) {
+      const n = doGenerate(v, [], lang, { auto: true });
+      if (n) toast(n + " blok(ken) automatisch gevuld uit stap 1 en 2. Pas aan waar dat nodig is.");
+    }
+  }
 
   const blocks = v.textBlocks.filter((x) => x.lang === lang).sort((a, c) => a.order - c.order);
   const langsPresent = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
@@ -32,6 +48,8 @@ function tabText(v) {
     '<span class="small"><b>Taal:</b></span>' + langButtons +
     '<span style="width:12px"></span>' +
     (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
+    (ed && v.textBlocks.some((x) => x.lang === lang && x.status === "STALE")
+      ? btn("Verouderde blokken bijwerken", "genStale", { vid: v.id, lang }, { variant: "quiet" }) : "") +
     (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
     chip("Mock-AI — geen key geconfigureerd", "warn") +
     '<span class="xs faint">De vaste CGI-blokken zijn voorbeeldteksten; HR vervangt die door de officiële versie.</span>' +
@@ -43,7 +61,9 @@ function tabText(v) {
       '<a href="' + base + "&block=" + x.key + '"' + (selected && x.key === selected.key ? ' aria-current="true"' : "") +
       (x.include ? "" : ' class="off"') + '><span class="bl-top"><span><span class="idx">' + x.order + ".</span> " + esc(L.block[x.key]) + "</span>" +
       (x.locked ? '<span aria-hidden="true" title="Vergrendeld">🔒</span>' : "") + "</span>" +
-      '<span class="row" style="gap:4px;margin-top:4px">' + textStatusChip(x.status) + (x.include ? "" : chip("Niet opnemen", "")) + "</span></a>").join("") +
+      '<span class="row" style="gap:4px;margin-top:4px">' + textStatusChip(x.status) + (x.include ? "" : chip("Niet opnemen", "")) + "</span>" +
+      (x.status === "MISSING" ? '<span class="xs faint" style="display:block;margin-top:3px">' + esc(missingReason(x)) + "</span>" : "") +
+      "</a>").join("") +
     "</div></section></div>";
 
   /* --- middenkolom: preview + blokbewerking --- */
@@ -146,4 +166,15 @@ function tabText(v) {
 }
 
 function warnsOf(block) { return block.warnings || []; }
+
+/* Waarom staat dit blok nog leeg? Eerst de waarschuwing van de generator,
+   anders de bronvelden die het blok voeden. */
+function missingReason(block) {
+  const w = (block.warnings || [])[0];
+  if (w) return w;
+  const spec = BLOCK_SPECS.find((s) => s.key === block.key);
+  if (block.source === "STANDARD") return "Vaste tekst: klik op “Vaste CGI-teksten invoegen”.";
+  if (spec && spec.fields.length) return "Wordt gevuld uit: " + spec.fields.join(", ") + ".";
+  return "Nog niet gegenereerd.";
+}
 </script>

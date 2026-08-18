@@ -2018,6 +2018,365 @@ function generateStrategy(v) {
 <script>
 "use strict";
 
+/* =====================================================================
+   Meedenken op basis van wat je in stap 1 invult.
+
+   Dit is een beheerde suggestiebibliotheek per rolfamilie, geen verzonnen
+   inhoud: elke suggestie staat hieronder letterlijk in de code en is door
+   recruitment aan te passen. Niets wordt automatisch toegepast — je vinkt aan
+   wat je wil overnemen, en daarna is het gewoon jouw tekst.
+
+   Met een echte AI-provider vult het model dezelfde lijst: dezelfde slots,
+   dezelfde categorieën, dezelfde regel dat de gebruiker kiest.
+   ===================================================================== */
+
+const ROLE_LIBRARY = [
+  {
+    id: "data",
+    label: "Data, analytics & AI",
+    match: /data\s*(scientist|analist|analyst|engineer|consultant|architect)|analytics|business intelligence|\bbi\b|machine learning|\bai\b|data\s*&\s*ai/i,
+    titles: {
+      PRIMARY: ["Data Scientist", "Data Analyst", "Data Engineer", "Analytics Consultant", "Senior Data Consultant"],
+      ALTERNATIVE: ["Analytics Translator", "Data Product Owner", "Business Intelligence Consultant", "Machine Learning Engineer"],
+      PREVIOUS: ["Business Analyst", "Rapportagespecialist", "Data Steward"],
+    },
+    skills: ["SQL", "Python", "Data modelling", "Power BI", "Azure Data Platform"],
+    extraSkills: ["Databricks", "dbt", "Demand forecasting", "Pricing analytics", "MLOps", "Generatieve AI"],
+    certificates: [
+      { name: "Azure Data Engineer Associate (DP-203)", alternatives: "Databricks Certified Data Engineer, Google Professional Data Engineer" },
+      { name: "Azure Data Scientist Associate (DP-100)", alternatives: "AWS Certified Machine Learning" },
+      { name: "Microsoft Power BI Data Analyst (PL-300)", alternatives: "Tableau Desktop Specialist, Qlik Sense Business Analyst" },
+      { name: "Databricks Certified Data Engineer Associate", alternatives: "Azure DP-203" },
+      { name: "SAFe Practitioner of Scrum Master", alternatives: "PSM I, PRINCE2 Agile" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring met data- en analyticsvraagstukken, waarvan aantoonbaar in een klantgerichte of adviserende rol.",
+        why: "De consultant werkt zelfstandig bij de klant en moet zonder begeleiding kunnen leveren.",
+        how: "Recruiterscreen: twee concrete trajecten uitvragen op rol, aanpak en resultaat." },
+      { text: "Aantoonbaar ervaring met SQL en Python (of een vergelijkbare taal) in productieomgevingen, niet alleen in analyses.",
+        why: "Het werk gaat verder dan losse analyses; oplossingen moeten in productie werken.",
+        how: "Recruiterscreen: wat heeft de kandidaat zelf gebouwd en wie gebruikt het nu." },
+      { text: "Ervaring met een modern cloud-dataplatform, bijvoorbeeld Azure, Databricks, Snowflake of een vergelijkbaar platform.",
+        why: "Programma's starten met de inrichting van het datafundament.",
+        how: "Recruiterscreen: welke componenten zelf ontworpen en in productie gebracht." },
+      { text: "Kan een technisch verhaal begrijpelijk maken voor niet-technische stakeholders in de business.",
+        why: "De rol staat tussen de data-organisatie en de commerciële kant van de klant.",
+        how: "Vraag om een uitleg van een eigen model of dashboard in twee minuten, zonder jargon." },
+    ],
+    preferences: [
+      { text: "Ervaring met het toepassen van generatieve AI in een zakelijke context, met aandacht voor bruikbaarheid en risico's.", why: "Klanten vragen hier actief naar." },
+      { text: "Ervaring met het begeleiden of coachen van junior data-collega's.", why: "Senioren dragen kennis over binnen het team." },
+      { text: "Ervaring met forecasting, assortiments- of prijsvraagstukken.", why: "Dit zijn de terugkerende retailvraagstukken." },
+    ],
+    retailMustHave: { text: "Aantoonbare retailervaring: heeft gewerkt aan retailprocessen zoals forecasting, assortiment, pricing, supply chain of omnichannel klantdata.",
+      why: "De klant verwacht domeinkennis en geen inleesperiode.",
+      how: "Recruiterscreen: welke retailorganisaties en welk type vraagstuk, met een concreet voorbeeld." },
+    sectors: ["Food retail", "Non-food retail", "E-commerce", "FMCG", "Consultancy"],
+    expectations: [
+      { title: "Datavraagstukken van de klant omzetten in werkende oplossingen",
+        outcome: "meetbaar betere besluitvorming op basis van data die in productie draait",
+        activities: "voert intake- en ontwerpsessies, bouwt of begeleidt de oplossing en draagt die over aan de beheerorganisatie",
+        successCriteria: "Minimaal één oplossing draait in productie en wordt aantoonbaar gebruikt door de business." },
+      { title: "De datavolwassenheid van de klant een stap verder brengen",
+        outcome: "een geaccepteerde roadmap met prioriteiten die de klant zelf uitdraagt",
+        activities: "brengt de huidige situatie in kaart, stelt de roadmap op en presenteert die aan de stuurgroep",
+        successCriteria: "De roadmap is vastgesteld en de eerste stap is gestart." },
+    ],
+  },
+  {
+    id: "architect",
+    label: "Architectuur & platform",
+    match: /architect|platform|commerce|omnichannel|integratie|\bapi\b|solution/i,
+    titles: {
+      PRIMARY: ["Solution Architect", "Lead Architect", "Domain Architect", "Principal Engineer"],
+      ALTERNATIVE: ["Tech Lead", "Integratiearchitect", "Enterprise Architect"],
+      PREVIOUS: ["Senior Developer", "Technisch Consultant"],
+    },
+    skills: ["Solution design", "API management", "Event-driven architectuur", "Azure", "Integratiepatronen"],
+    extraSkills: ["commercetools", "SAP Commerce", "Shopify Plus", "MACH-architectuur", "Kubernetes"],
+    certificates: [
+      { name: "Azure Solutions Architect Expert (AZ-305)", alternatives: "AWS Solutions Architect Professional" },
+      { name: "TOGAF 10 Foundation", alternatives: "Archimate 3, ArchiMate Practitioner" },
+      { name: "commercetools Certified Developer", alternatives: "SAP Commerce Cloud certificering" },
+      { name: "SAFe Architect", alternatives: "SAFe Practitioner" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring met het ontwerpen van oplossingsarchitectuur, waarvan aantoonbaar als eindverantwoordelijk architect.",
+        why: "De rol is inhoudelijk eindverantwoordelijk voor de architectuur van het programma.",
+        how: "Recruiterscreen: twee programma's uitvragen op omvang, rol en gemaakte keuzes." },
+      { text: "Ervaring met een modern platform in dit domein en met de integratie daarvan in een bestaand landschap.",
+        why: "Het werk is nooit greenfield; koppelen met het bestaande landschap is de kern.",
+        how: "Recruiterscreen: welk platform, welke koppelingen, wat ging er mis en hoe is dat opgelost." },
+      { text: "Kan architectuurkeuzes onderbouwen en verdedigen tegenover zowel IT als de business van de klant.",
+        why: "Keuzes moeten door beide kanten gedragen worden.",
+        how: "Vraag naar een keuze waar de klant het aanvankelijk niet mee eens was." },
+    ],
+    preferences: [
+      { text: "Ervaring met internationale uitrol over meerdere landenorganisaties.", why: "Programma's lopen vaak over landsgrenzen." },
+      { text: "Ervaring met het opleiden van ontwikkelteams in de gekozen architectuur.", why: "De architectuur moet blijven staan na oplevering." },
+    ],
+    retailMustHave: { text: "Ervaring met retail- of e-commerceplatformen, bij een retailer of bij een implementatiepartner.",
+      why: "De klantprocessen en pieken in retail zijn specifiek.",
+      how: "Recruiterscreen: welke retailorganisaties, welke schaal en welke piekmomenten." },
+    sectors: ["Non-food retail", "E-commerce", "Food retail", "Wholesale", "Consultancy"],
+    expectations: [
+      { title: "De doelarchitectuur neerzetten en laten accepteren",
+        outcome: "een vastgestelde doelarchitectuur met een realistisch migratiepad",
+        activities: "leidt ontwerpsessies, legt keuzes vast en begeleidt de implementatieteams",
+        successCriteria: "De doelarchitectuur is vastgesteld en de eerste migratiestap is live." },
+    ],
+  },
+  {
+    id: "managed",
+    label: "Managed services & engineering",
+    match: /engineer|managed services|beheer|support|operations|devops|sre/i,
+    titles: {
+      PRIMARY: ["Managed Services Engineer", "Application Engineer", "DevOps Engineer", "Site Reliability Engineer"],
+      ALTERNATIVE: ["Cloud Engineer", "Platform Engineer", "Technisch Beheerder"],
+      PREVIOUS: ["Servicedeskmedewerker", "Junior Developer"],
+    },
+    skills: ["Incidentmanagement", "Monitoring", "Azure of AWS", "CI/CD", "Scripting"],
+    extraSkills: ["Kubernetes", "Terraform", "ITIL-processen", "Observability", "Automatisering van beheertaken"],
+    certificates: [
+      { name: "ITIL 4 Foundation", alternatives: "ASL/BiSL" },
+      { name: "Azure Administrator Associate (AZ-104)", alternatives: "AWS SysOps Administrator" },
+      { name: "Certified Kubernetes Administrator (CKA)", alternatives: "Azure AZ-400" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring met het beheren en verbeteren van bedrijfskritische applicaties of platformen.",
+        why: "De dienstverlening loopt door; storingen raken de klant direct.",
+        how: "Recruiterscreen: welke omgeving, welke afspraken over beschikbaarheid, en een voorbeeld van een grote storing." },
+      { text: "Ervaring met het automatiseren van terugkerend beheerwerk in plaats van het handmatig uitvoeren.",
+        why: "De marge in managed services zit in automatisering.",
+        how: "Recruiterscreen: wat heeft de kandidaat concreet geautomatiseerd en wat leverde dat op." },
+      { text: "Bereid tot deelname aan een consignatie- of piketregeling.",
+        why: "De dienstverlening kent afspraken buiten kantoortijden.",
+        how: "Expliciet bespreken bij de praktische aansluiting." },
+    ],
+    preferences: [
+      { text: "Ervaring met retailpieken zoals Black Friday of de feestdagenperiode.", why: "Retail heeft harde piekmomenten." },
+      { text: "Ervaring met het opzetten van monitoring en rapportage over beschikbaarheid.", why: "De klant vraagt aantoonbare kwaliteit." },
+    ],
+    retailMustHave: { text: "Ervaring met retailapplicaties of -platformen, bijvoorbeeld kassa-, voorraad-, e-commerce- of logistieke systemen.",
+      why: "Kennis van de keten voorkomt inleestijd bij incidenten.",
+      how: "Recruiterscreen: welke systemen en welke rol in de keten." },
+    sectors: ["Food retail", "Non-food retail", "E-commerce", "Logistiek"],
+    expectations: [
+      { title: "De afgesproken dienstverlening waarmaken en verbeteren",
+        outcome: "een stabiele omgeving met minder terugkerende incidenten",
+        activities: "lost incidenten op, voert wijzigingen door en automatiseert terugkerend werk",
+        successCriteria: "De afspraken over beschikbaarheid worden gehaald en het aantal terugkerende incidenten daalt aantoonbaar." },
+    ],
+  },
+  {
+    id: "consulting",
+    label: "Consulting & advies",
+    match: /consultant|adviseur|manager|lead|business|proces|supply chain|transformatie/i,
+    titles: {
+      PRIMARY: ["Business Consultant", "Management Consultant", "Supply Chain Consultant", "Retail Consultant"],
+      ALTERNATIVE: ["Transformatiemanager", "Programmamanager", "Product Owner"],
+      PREVIOUS: ["Business Analyst", "Projectleider"],
+    },
+    skills: ["Stakeholdermanagement", "Procesanalyse", "Businesscase", "Workshopfacilitatie"],
+    extraSkills: ["Verandermanagement", "Lean", "Data-onderbouwd adviseren", "Programmamanagement"],
+    certificates: [
+      { name: "PRINCE2 Practitioner", alternatives: "IPMA-C, PMP" },
+      { name: "Lean Six Sigma Green Belt", alternatives: "Lean Black Belt" },
+      { name: "Professional Scrum Product Owner", alternatives: "SAFe POPM" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring in een adviserende rol bij externe klanten, met eigen verantwoordelijkheid voor het resultaat.",
+        why: "De rol staat vanaf dag één zelfstandig bij de klant.",
+        how: "Recruiterscreen: twee opdrachten uitvragen op rol, mandaat en resultaat." },
+      { text: "Kan een advies onderbouwen met cijfers en het draagvlak ervoor organiseren binnen de klantorganisatie.",
+        why: "Advies zonder draagvlak wordt niet uitgevoerd.",
+        how: "Vraag naar een advies dat is overgenomen en hoe dat is gelukt." },
+    ],
+    preferences: [
+      { text: "Ervaring met het begeleiden van een verandering tot en met de implementatie, niet alleen het advies.", why: "CGI adviseert én realiseert." },
+    ],
+    retailMustHave: { text: "Ervaring met retailprocessen, bijvoorbeeld inkoop, assortiment, filiaalorganisatie, supply chain of omnichannel.",
+      why: "De klant verwacht dat de consultant de keten kent.",
+      how: "Recruiterscreen: welk proces, bij welke organisatie, met welk resultaat." },
+    sectors: ["Food retail", "Non-food retail", "Wholesale", "FMCG", "Consultancy"],
+    expectations: [
+      { title: "Een concreet klantvraagstuk van analyse naar besluit brengen",
+        outcome: "een gedragen advies met een besluit van de klant erop",
+        activities: "analyseert, faciliteert werksessies en presenteert aan de stuurgroep",
+        successCriteria: "Het advies is vastgesteld en de eerste stap in de uitvoering is gezet." },
+    ],
+  },
+];
+
+/* Suggesties die altijd van toepassing zijn binnen Retail & Consumer Services. */
+const BASE_SUGGESTIONS = {
+  languages: [
+    { language: "Nederlands", speaking: "VLOEIEND", writing: "VLOEIEND",
+      neededFor: "Klantgesprekken, workshops en stuurgroepen bij Nederlandse retailklanten.",
+      businessReason: "je zelfstandig met Nederlandse klanten en stakeholders werkt" },
+    { language: "Nederlands", speaking: "GOED", writing: "GOED",
+      neededFor: "Overleg met het klantteam en interne samenwerking.", businessReason: "" },
+    { language: "Engels", speaking: "GOED", writing: "GOED",
+      neededFor: "Interne documentatie en samenwerking met CGI-collega's in Europa.", businessReason: "" },
+  ],
+  mustHaves: [
+    { text: "Beschikbaar om gemiddeld {onsite} dagen per week op klantlocatie te werken.",
+      why: "De klant verwacht fysieke aanwezigheid tijdens de opstartfase.",
+      how: "Expliciet bespreken bij de praktische aansluiting." },
+    { text: "Mag op de startdatum zelfstandig in Nederland werken.",
+      why: "Voor deze vacature is geen visumsponsoring beschikbaar.",
+      how: "Vroeg in het eerste gesprek bespreken, vriendelijk en feitelijk." },
+  ],
+  preferences: [
+    { text: "Woont binnen redelijke reisafstand van de standplaats.", why: "Beperkt reistijd en vergroot de kans op een langdurige match." },
+  ],
+  blockers: [
+    { description: "Kandidaat heeft visumsponsoring nodig terwijl dat voor deze vacature niet beschikbaar is.",
+      kind: "HARD_BLOCKER", reason: "Er is geen sponsorshipbudget en geen doorlooptijd voor een IND-traject vóór de startdatum.",
+      recruiterNote: "Bespreek dit vroeg en vriendelijk; leg uit dat het per vacature verschilt." },
+    { description: "Salarisverwachting ligt boven de interne maximumrange.",
+      kind: "REVIEW_POINT", reason: "Er is ruimte tot het maximum van de range; daarboven is afstemming nodig.",
+      recruiterNote: "Toets de verwachting vroeg. Bij meer dan tien procent verschil eerst afstemmen met de hiring manager." },
+    { description: "Kandidaat kan of wil niet op de gevraagde dagen op klantlocatie werken.",
+      kind: "REVIEW_POINT", reason: "De klantafspraak gaat over aanwezigheid tijdens de opstartfase.",
+      recruiterNote: "Vraag door op wat wél kan en leg een afwijking voor aan de hiring manager." },
+  ],
+  excludeKeywords: ["recruiter", "sales", "student", "stagiair", "intern", "freelance", "zzp"],
+};
+
+/* ---------- afleiden uit wat er al is ingevuld ---------- */
+
+const SENIORITY_YEARS = { JUNIOR: 1, MEDIOR: 3, SENIOR: 6, LEAD: 8, PRINCIPAL: 10, MANAGER: 8 };
+
+function roleText(v) {
+  return [v.publicTitle, v.internalRole, v.practice, v.need.whyNeeded,
+    v.profile.desiredCurrentTitles, v.profile.alternativeTitles].filter(Boolean).join(" ");
+}
+
+/* Mensen typen "drie jaar" net zo vaak als "3 jaar". */
+const NUMBER_WORDS = { een: 1, "één": 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
+
+function yearsText(v) {
+  return [roleText(v), v.profile.retailExperienceType, v.profile.achievedResults,
+    v.profile.mustHaves.map((m) => m.description).join(" ")].filter(Boolean).join(" ");
+}
+
+function guessYears(v) {
+  if (v.profile.minYearsExperience) return v.profile.minYearsExperience;
+  const text = yearsText(v);
+  const digits = text.match(/(\d+)\s*(?:\+)?\s*(?:jaar|jr|year)/i);
+  if (digits) return Number(digits[1]);
+  const words = text.match(new RegExp("\\b(" + Object.keys(NUMBER_WORDS).join("|") + ")\\s+jaar", "i"));
+  if (words) return NUMBER_WORDS[words[1].toLowerCase()];
+  return SENIORITY_YEARS[v.need.seniority] || 3;
+}
+
+function isRetailContext(v) {
+  return !!v.profile.retailExperienceRequired || /retail|winkel|e-?commerce|fmcg|assortiment|filiaal|supply chain/i.test(roleText(v));
+}
+
+function matchedFamilies(v) {
+  const text = roleText(v);
+  const hits = ROLE_LIBRARY.filter((f) => f.match.test(text));
+  return hits.length ? hits : [];
+}
+
+/* Alle suggesties voor deze vacature, met de al aanwezige items eruit gefilterd. */
+function suggestFor(v) {
+  const fams = matchedFamilies(v);
+  const years = guessYears(v);
+  const onsite = v.need.onsiteDays || v.profile.onsiteDays || 2;
+  const retail = isRetailContext(v);
+  const fill = (t) => String(t).replace("{years}", years).replace("{onsite}", onsite);
+  const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 60);
+
+  const havePrefs = new Set(v.profile.preferences.map((x) => norm(x.description)));
+  const haveMust = new Set(v.profile.mustHaves.map((x) => norm(x.description)));
+  const haveCert = new Set(v.profile.certificates.map((x) => norm(x.name)));
+  const haveLang = new Set(v.profile.languages.map((x) => (x.language || "").toLowerCase()));
+  const haveBlock = new Set(v.profile.blockers.map((x) => norm(x.description)));
+  const haveExp = new Set(v.expectations.map((x) => norm(x.title)));
+  const haveTitles = new Set(splitList(v.search.primaryTitles).concat(splitList(v.search.alternativeTitles),
+    v.jobTitles.map((t) => t.title)).map((x) => x.toLowerCase()));
+
+  const out = { families: fams.map((f) => f.label), years, retail,
+    mustHaves: [], preferences: [], certificates: [], languages: [], blockers: [], expectations: [],
+    titles: [], skills: [], extraSkills: [], sectors: [], excludeKeywords: [] };
+
+  fams.forEach((f) => {
+    f.mustHaves.forEach((m) => {
+      const text = fill(m.text);
+      if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: f.label });
+    });
+    if (retail && f.retailMustHave && !haveMust.has(norm(f.retailMustHave.text))) {
+      out.mustHaves.push({ text: f.retailMustHave.text, why: f.retailMustHave.why, how: f.retailMustHave.how, from: f.label });
+    }
+    f.preferences.forEach((x) => { if (!havePrefs.has(norm(x.text))) out.preferences.push({ text: x.text, why: x.why, from: f.label }); });
+    f.certificates.forEach((c) => { if (!haveCert.has(norm(c.name))) out.certificates.push({ name: c.name, alternatives: c.alternatives, from: f.label }); });
+    (f.expectations || []).forEach((e) => { if (!haveExp.has(norm(e.title))) out.expectations.push(Object.assign({ from: f.label }, e)); });
+    Object.entries(f.titles).forEach(([kind, list]) => list.forEach((t) => {
+      if (!haveTitles.has(t.toLowerCase())) out.titles.push({ title: t, kind, from: f.label });
+    }));
+    f.skills.forEach((sk) => { if (!out.skills.includes(sk)) out.skills.push(sk); });
+    f.extraSkills.forEach((sk) => { if (!out.extraSkills.includes(sk)) out.extraSkills.push(sk); });
+    f.sectors.forEach((sc) => { if (!out.sectors.includes(sc)) out.sectors.push(sc); });
+  });
+
+  BASE_SUGGESTIONS.mustHaves.forEach((m) => {
+    const text = fill(m.text);
+    if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: "Altijd relevant" });
+  });
+  BASE_SUGGESTIONS.preferences.forEach((x) => { if (!havePrefs.has(norm(x.text))) out.preferences.push({ text: x.text, why: x.why, from: "Altijd relevant" }); });
+  BASE_SUGGESTIONS.languages.forEach((l) => { if (!haveLang.has(l.language.toLowerCase())) out.languages.push(Object.assign({ from: "Altijd relevant" }, l)); });
+  BASE_SUGGESTIONS.blockers.forEach((b) => { if (!haveBlock.has(norm(b.description))) out.blockers.push(Object.assign({ from: "Altijd relevant" }, b)); });
+  out.excludeKeywords = BASE_SUGGESTIONS.excludeKeywords.slice();
+
+  /* Nooit twee keer dezelfde taal voorstellen. */
+  const seenLang = new Set();
+  out.languages = out.languages.filter((l) => { const k = l.language.toLowerCase(); if (seenLang.has(k)) return false; seenLang.add(k); return true; });
+
+  out.total = out.mustHaves.length + out.preferences.length + out.certificates.length +
+    out.languages.length + out.blockers.length + out.expectations.length;
+  return out;
+}
+
+/* Alle certificaten uit de bibliotheek, voor de dropdown. */
+function certificateLibrary() {
+  const out = [];
+  const seen = new Set();
+  ROLE_LIBRARY.forEach((f) => f.certificates.forEach((c) => {
+    if (seen.has(c.name)) return;
+    seen.add(c.name);
+    out.push({ name: c.name, alternatives: c.alternatives, family: f.label });
+  }));
+  return out;
+}
+
+/* De dropdown zet de certificaten van de herkende rolfamilie bovenaan. */
+function certificateOptions(v) {
+  const fams = matchedFamilies(v).map((f) => f.label);
+  const have = new Set(v.profile.certificates.map((c) => c.name.toLowerCase()));
+  const lib = certificateLibrary().filter((c) => !have.has(c.name.toLowerCase()));
+  const relevant = lib.filter((c) => fams.includes(c.family));
+  const rest = lib.filter((c) => !fams.includes(c.family));
+  return relevant.concat(rest).map((c) => ({ value: c.name, label: c.name + (fams.includes(c.family) ? "" : " — " + c.family) }));
+}
+
+/* Wat de tool uit je invoer heeft opgemaakt, in gewone taal. */
+function suggestSummary(v, sug) {
+  const bits = [];
+  bits.push(sug.families.length ? "rolfamilie: " + sug.families.join(" en ") : "geen rolfamilie herkend uit de titel");
+  const fromText = /(\d+)\s*(?:\+)?\s*(?:jaar|jr|year)/i.test(yearsText(v)) ||
+    new RegExp("\\b(" + Object.keys(NUMBER_WORDS).join("|") + ")\\s+jaar", "i").test(yearsText(v));
+  bits.push(sug.years + " jaar ervaring als richtlijn" + (v.profile.minYearsExperience ? ""
+    : " (afgeleid uit " + (fromText ? "je tekst" : "het functieniveau") + ")"));
+  bits.push(sug.retail ? "retailcontext" : "geen expliciete retailcontext");
+  return bits.join(" · ");
+}
+</script>
+<script>
+"use strict";
+
 /* ---------- LinkedIn Recruiter-strategie ---------- */
 
 function q(list) { return list.map((s) => '"' + s.trim() + '"').join(" OR "); }
@@ -2536,6 +2895,33 @@ function copyBtn(text, label) {
   return btn(label || "Kopiëren", "copy", { copy: id }, { variant: "outline", sm: true });
 }
 
+/* ---------- suggesties aanvinken ----------
+   Suggesties worden nooit automatisch toegepast. Je vinkt aan wat je wil
+   overnemen; daarna is het gewoon jouw tekst, die je kunt aanpassen. */
+
+const SEL = {};
+function selCount(kind) { return Object.keys(SEL[kind] || {}).filter((k) => SEL[kind][k]).length; }
+function isSel(kind, i) { return !!(SEL[kind] && SEL[kind][i]); }
+
+function suggestBlock(v, cfg) {
+  if (!cfg.items.length) return "";
+  const n = selCount(cfg.kind);
+  const shown = cfg.items.slice(0, cfg.max || 10);
+  return '<div class="subcard tint">' +
+    '<div class="subcard-head"><p class="eyebrow">' + esc(cfg.title) + "</p>" +
+      chip(cfg.items.length + (cfg.items.length === 1 ? " suggestie" : " suggesties"), "accent") + "</div>" +
+    (cfg.hint ? '<p class="xs faint">' + esc(cfg.hint) + "</p>" : "") +
+    '<div class="stack stack-6">' + shown.map((it, i) =>
+      '<label class="checkline"><input type="checkbox" data-bind="sel.' + cfg.kind + "." + i + '"' +
+      (isSel(cfg.kind, i) ? " checked" : "") + '><span class="small">' + cfg.label(it) +
+      (it.from ? ' <span class="chip">' + esc(it.from) + "</span>" : "") + "</span></label>").join("") + "</div>" +
+    (cfg.items.length > shown.length ? '<p class="xs faint">' + (cfg.items.length - shown.length) + " meer beschikbaar; voeg eerst deze toe.</p>" : "") +
+    '<div class="row">' + btn("Geselecteerde toevoegen", "addSuggestions", { vid: v.id, kind: cfg.kind },
+      { sm: true, variant: n ? "quiet" : "outline", disabled: !n }) +
+      '<span class="xs faint">' + (n ? n + " geselecteerd" : "Vink aan wat je wil overnemen.") + "</span></div>" +
+  "</div>";
+}
+
 function note(html, tone) { return '<div class="note ' + (tone || "") + '">' + html + "</div>"; }
 function empty(title, desc) { return '<div class="empty"><p><b>' + esc(title) + "</b></p>" + (desc ? '<p class="small muted">' + esc(desc) + "</p>" : "") + "</div>"; }
 function bar(pct) { return '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>'; }
@@ -2856,6 +3242,13 @@ function tabRole(v) {
         ["Evaluatiemoment", "elke " + priorityDefaults(v).evalDays + " werkdagen"],
         ["Minimale pipeline", priorityDefaults(v).minPipelinePerHire + " gekwalificeerde kandidaten per hire"],
       ]) + "</div>") +
+    (ed && suggestFor(v).expectations.length
+      ? card("Voorbeeldverwachtingen bij deze rol",
+          note("<p>Op basis van de functietitel. Vink aan wat past; daarna pas je de tekst aan op jouw situatie. " +
+            "Deze kaarten voeden de vacaturetekst, de interviewvragen en het profielprofiel voor recruitment.</p>", "info") +
+          suggestBlock(v, { kind: "expectations", title: "Functieverwachtingen", items: suggestFor(v).expectations,
+            label: (x) => "<b>" + esc(x.title) + "</b> — " + esc(x.outcome) }))
+      : "") +
     card("Functieverwachtingen (maximaal 5)",
       '<p class="small muted">Deze kaarten worden hergebruikt in de pitch, &ldquo;Jouw rol in ons team&rdquo;, de verantwoordelijkheden, ' +
       "het profielprofiel voor recruitment en de interviewvragen. Je voert ze dus één keer in.</p>" +
@@ -2925,7 +3318,8 @@ function repeat(v, listPath, items, cfg) {
       return '<div style="grid-column:span ' + (f.span || 6) + '">' +
         field(f.label, ctl, { required: f.required, visibility: f.visibility, importance: f.importance, hint: f.hint }) + "</div>";
     }).join("");
-    return '<div class="subcard"><div class="subcard-head"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
+    return '<div class="subcard"><div class="subcard-head"><div class="row"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
+      (item.aiSuggested ? chip("Overgenomen suggestie", "accent") : "") + "</div>" +
       (ed ? btn("Verwijderen", "removeItem", { vid: v.id, list: listPath, item: item.id }, { variant: "danger", sm: true }) : "") + "</div>" +
       '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">' + controls + "</div></div>";
   }).join("");
@@ -2947,8 +3341,33 @@ function tabProfile(v) {
   const LEVELS = Object.entries(L.langLevel).map(([value, label]) => ({ value, label }));
   const dis = { disabled: !ed };
 
+  const sug = suggestFor(v);
+
+  const suggestCard = ed && sug.total
+    ? card("Voorstellen op basis van stap 1",
+        note("<p>Uit wat je hebt ingevuld leid ik dit af: <b>" + esc(suggestSummary(v, sug)) + "</b>. " +
+          "Hieronder staan bijpassende must-haves, talen, certificaten en aandachtspunten. " +
+          "Niets wordt automatisch overgenomen — vink aan wat past, pas het daarna aan.</p>", "info") +
+        (sug.families.length ? "" : note("<p>De functietitel levert nog geen rolfamilie op. Vul bij stap 1 een concretere titel in " +
+          "(bijvoorbeeld “Data Analyst” of “Solution Architect”), dan worden de voorstellen specifieker.</p>", "warn")) +
+        suggestBlock(v, { kind: "mustHaves", title: "Must-haves", items: sug.mustHaves, max: 8,
+          hint: "Maximaal vijf must-haves in totaal; kies de eisen waarop je écht selecteert.",
+          label: (x) => esc(x.text) }) +
+        suggestBlock(v, { kind: "languages", title: "Taaleisen", items: sug.languages,
+          label: (x) => "<b>" + esc(x.language) + "</b> — spreken " + esc((L.langLevel[x.speaking] || "").toLowerCase()) +
+            ", schrijven " + esc((L.langLevel[x.writing] || "").toLowerCase()) + ". " + esc(x.neededFor) }) +
+        suggestBlock(v, { kind: "certificates", title: "Certificaten", items: sug.certificates, max: 8,
+          hint: "Standaard als voorkeur toegevoegd, met een alternatief. Zet op verplicht als de klant dat eist.",
+          label: (x) => esc(x.name) + (x.alternatives ? ' <span class="xs faint">of ' + esc(x.alternatives) + "</span>" : "") }) +
+        suggestBlock(v, { kind: "preferences", title: "Voorkeuren", items: sug.preferences,
+          label: (x) => esc(x.text) }) +
+        suggestBlock(v, { kind: "blockers", title: "Aandachtspunten voor de screen", items: sug.blockers,
+          label: (x) => "<b>" + esc(L.blockerKind[x.kind]) + ":</b> " + esc(x.description) }))
+    : "";
+
   return '<div class="stack stack-20">' +
     ownerNote("vacancy.editProfile") +
+    suggestCard +
     card("Must-haves (maximaal 5)",
       '<p class="small muted">Must-haves worden in de vacaturetekst als eis geformuleerd en vormen de basis voor de interviewvragen ' +
       "en de reviewcriteria voor recruitment. Hou het bij vijf: elke extra eis maakt de pool kleiner.</p>" +
@@ -2985,6 +3404,10 @@ function tabProfile(v) {
     card("Certificaten",
       '<p class="small muted">Vermeld alleen wat de werkpraktijk vraagt, met een alternatief waar dat kan. ' +
       "De verificatiemethode komt in de reviewcriteria voor recruitment.</p>" +
+      (ed ? '<div class="row-end"><div class="field" style="flex:1;min-width:260px">' +
+        '<div class="field-head"><label>Uit de lijst kiezen</label></div>' +
+        sel("newCert", SCRATCH.newCert || "", certificateOptions(v), { placeholder: "Kies een certificaat" }) + "</div>" +
+        btn("Toevoegen", "addCertFromList", { vid: v.id }, { variant: "outline", sm: true }) + "</div>" : "") +
       repeat(v, "profile.certificates", p.certificates, {
         cardLabel: "Certificaat", addLabel: "Certificaat toevoegen", editable: ed,
         fields: [
@@ -3093,12 +3516,28 @@ function tabProfile(v) {
 
 /* ---------- tab: vacaturetekst (driekolomseditor) ---------- */
 
+/* Eén keer per vacature en taal vult de tool de tekst automatisch uit de
+   voorgaande stappen. Wat nog niet gevuld kan worden blijft leeg, met de reden
+   erbij — dat is de bedoeling van "Ontbreekt". */
+const AUTOGEN = {};
+
 function tabText(v) {
   const ed = can("vacancy.editText");
   const canApprove = can("vacancy.approveText");
   const canLock = can("vacancy.lockText");
   const lang = route.lang;
   const b = (path) => bindPath(v, path);
+
+  const autoKey = v.id + "|" + lang;
+  if (ed && !AUTOGEN[autoKey]) {
+    AUTOGEN[autoKey] = true;
+    const gen = v.textBlocks.filter((x) => x.lang === lang && x.include && !x.locked &&
+      (x.source === "AI" || x.source === "STANDARD_PLUS_CUSTOM"));
+    if (gen.length && !gen.some((x) => (x.content || "").trim())) {
+      const n = doGenerate(v, [], lang, { auto: true });
+      if (n) toast(n + " blok(ken) automatisch gevuld uit stap 1 en 2. Pas aan waar dat nodig is.");
+    }
+  }
 
   const blocks = v.textBlocks.filter((x) => x.lang === lang).sort((a, c) => a.order - c.order);
   const langsPresent = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
@@ -3122,6 +3561,8 @@ function tabText(v) {
     '<span class="small"><b>Taal:</b></span>' + langButtons +
     '<span style="width:12px"></span>' +
     (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
+    (ed && v.textBlocks.some((x) => x.lang === lang && x.status === "STALE")
+      ? btn("Verouderde blokken bijwerken", "genStale", { vid: v.id, lang }, { variant: "quiet" }) : "") +
     (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
     chip("Mock-AI — geen key geconfigureerd", "warn") +
     '<span class="xs faint">De vaste CGI-blokken zijn voorbeeldteksten; HR vervangt die door de officiële versie.</span>' +
@@ -3133,7 +3574,9 @@ function tabText(v) {
       '<a href="' + base + "&block=" + x.key + '"' + (selected && x.key === selected.key ? ' aria-current="true"' : "") +
       (x.include ? "" : ' class="off"') + '><span class="bl-top"><span><span class="idx">' + x.order + ".</span> " + esc(L.block[x.key]) + "</span>" +
       (x.locked ? '<span aria-hidden="true" title="Vergrendeld">🔒</span>' : "") + "</span>" +
-      '<span class="row" style="gap:4px;margin-top:4px">' + textStatusChip(x.status) + (x.include ? "" : chip("Niet opnemen", "")) + "</span></a>").join("") +
+      '<span class="row" style="gap:4px;margin-top:4px">' + textStatusChip(x.status) + (x.include ? "" : chip("Niet opnemen", "")) + "</span>" +
+      (x.status === "MISSING" ? '<span class="xs faint" style="display:block;margin-top:3px">' + esc(missingReason(x)) + "</span>" : "") +
+      "</a>").join("") +
     "</div></section></div>";
 
   /* --- middenkolom: preview + blokbewerking --- */
@@ -3236,6 +3679,17 @@ function tabText(v) {
 }
 
 function warnsOf(block) { return block.warnings || []; }
+
+/* Waarom staat dit blok nog leeg? Eerst de waarschuwing van de generator,
+   anders de bronvelden die het blok voeden. */
+function missingReason(block) {
+  const w = (block.warnings || [])[0];
+  if (w) return w;
+  const spec = BLOCK_SPECS.find((s) => s.key === block.key);
+  if (block.source === "STANDARD") return "Vaste tekst: klik op “Vaste CGI-teksten invoegen”.";
+  if (spec && spec.fields.length) return "Wordt gevuld uit: " + spec.fields.join(", ") + ".";
+  return "Nog niet gegenereerd.";
+}
 </script>
 <script>
 "use strict";
@@ -3469,7 +3923,8 @@ function inputSection(v) {
     field("Taal van de outreach", sel(bindPath(v, "search.outreachLanguage"), v.search.outreachLanguage, L.outLang), { required: false }) +
     "</div>" +
     '<div class="row">' + check(bindPath(v, "search.mentionSalary"), v.search.mentionSalary, "Salarisindicatie in het eerste bericht noemen") +
-    btn("Titels overnemen uit profiel", "prefillSearch", { vid: v.id }, { variant: "outline", sm: true }) + "</div>" +
+    (ed ? btn("Zoektermen voorstellen", "suggestSearch", { vid: v.id }, { variant: "quiet", sm: true }) : "") +
+    (ed ? btn("Titels overnemen uit profiel", "prefillSearch", { vid: v.id }, { variant: "outline", sm: true }) : "") + "</div>" +
     "</div></div></details>";
 }
 
@@ -4062,6 +4517,13 @@ function applyBind(path, value, el) {
   if (head === "user") { DB.users[Number(parts[1])][parts[2]] = value; toast("Teamlid bijgewerkt."); return true; }
   if (head === "newPick") { SCRATCH[path] = value; return false; }
   if (path === "importText") { SCRATCH.importText = value; return false; }
+  if (path === "newCert") { SCRATCH.newCert = value; return false; }
+  if (head === "sel") {
+    const kind = parts[1], i = parts[2];
+    SEL[kind] = SEL[kind] || {};
+    SEL[kind][i] = !!value;
+    return true;
+  }
 
   if (head === "vac") {
     const v = vacancy(parts[1]);
@@ -4118,6 +4580,9 @@ function applyBind(path, value, el) {
     const last = rest[rest.length - 1];
     const before = target[last];
     target[last] = value;
+    if (target.aiSuggested && before !== value && ["description", "title", "name", "neededFor", "outcome"].includes(last)) {
+      target.aiSuggested = false;
+    }
 
     const full = rest.join(".");
     if (full === "status" && before !== value) {
@@ -4170,7 +4635,8 @@ function pushHistory(blk, note) {
 
 /* ---------- blokgeneratie ---------- */
 
-function doGenerate(v, keys, lang) {
+function doGenerate(v, keys, lang, opts) {
+  opts = opts || {};
   const ctx = publicContext(v, lang);
   const candidates = v.textBlocks.filter((b) =>
     b.lang === lang && b.include && !b.locked &&
@@ -4179,11 +4645,14 @@ function doGenerate(v, keys, lang) {
   const skippedLocked = v.textBlocks.filter((b) => b.locked && keys.includes(b.key)).length;
 
   if (!candidates.length) {
-    toast(skippedLocked
-      ? "Generatie overgeslagen: het gevraagde blok is vergrendeld."
-      : "Geen blokken die door AI gevuld mogen worden. Zet de tekstbron op AI of standaard + custom.");
+    if (!opts.auto) {
+      toast(skippedLocked
+        ? "Generatie overgeslagen: het gevraagde blok is vergrendeld."
+        : "Geen blokken die door AI gevuld mogen worden. Zet de tekstbron op AI of standaard + custom.");
+    }
     return 0;
   }
+  let filled = 0;
 
   candidates.forEach((blk) => {
     const res = generateBlock(blk.key, ctx, lang);
@@ -4200,17 +4669,27 @@ function doGenerate(v, keys, lang) {
     if (lang === "EN" && content) {
       warnings.push("Mock-AI vertaalt niet: de vaste zinnen zijn Engels, maar de inhoud uit de intake staat in het Nederlands. Met een echte AI-provider wordt dit wél vertaald.");
     }
-    blk.content = content;
-    blk.status = "GENERATED";
+    /* Bij een automatische ronde laten we een blok dat nog niet gevuld kan
+       worden gewoon leeg staan, met de reden erbij. Dat is duidelijker dan een
+       tekst die zegt dat er nog niets is. */
+    const placeholder = /^\(/.test((content || "").trim());
     blk.sourceFieldIds = Array.from(new Set(res.sourceFieldIds));
     blk.warnings = warnings;
+    if (opts.auto && (placeholder || !(content || "").trim())) {
+      blk.content = null;
+      blk.status = "MISSING";
+      return;
+    }
+    blk.content = content;
+    blk.status = "GENERATED";
     blk.generatedAt = new Date().toISOString();
     blk.approvedAt = null;
+    filled++;
   });
 
-  logChange(v, "GENERATE", "VacancyTextBlock", candidates.length + " tekstblok(ken) gegenereerd in het " +
+  logChange(v, "GENERATE", "VacancyTextBlock", filled + " tekstblok(ken) gegenereerd in het " +
     (lang === "NL" ? "Nederlands" : "Engels") + (skippedLocked ? "; " + skippedLocked + " vergrendeld blok overgeslagen" : "") + ".");
-  return candidates.length;
+  return opts.auto ? filled : candidates.length;
 }
 
 /* ---------- acties ---------- */
@@ -4316,6 +4795,13 @@ const ACTIONS = {
     toast("Blokkenset voor " + L.outLang[d.lang] + " aangemaakt.");
     go(vLink(v, "tekst") + "?lang=" + d.lang);
     return false;
+  },
+  genStale: (d) => {
+    const v = vacancy(d.vid);
+    const keys = v.textBlocks.filter((b) => b.lang === d.lang && b.status === "STALE" && !b.locked).map((b) => b.key);
+    if (!keys.length) { toast("Er staat geen blok op “opnieuw controleren”."); return; }
+    const n = doGenerate(v, keys, d.lang);
+    if (n) toast(n + " verouderde blok(ken) bijgewerkt. De rest is niet aangeraakt.");
   },
   genVariants: (d) => {
     const v = vacancy(d.vid);
@@ -4441,6 +4927,89 @@ const ACTIONS = {
     logChange(v, "UPDATE", "Search", "Zoektitels overgenomen uit het kandidaatprofiel (één bron van waarheid).");
     toast("Titels overgenomen uit het profiel. Sectoren, regio en talen worden bij generatie automatisch meegenomen.");
   },
+  /* Suggesties overnemen: alleen wat is aangevinkt, en daarna is het gewoon
+     tekst in het profiel die je kunt aanpassen. */
+  addSuggestions: (d) => {
+    const v = vacancy(d.vid);
+    const sug = suggestFor(v);
+    const kind = d.kind;
+    const picked = Object.keys(SEL[kind] || {}).filter((k) => SEL[kind][k]).map(Number)
+      .map((i) => (sug[kind] || [])[i]).filter(Boolean);
+    if (!picked.length) { toast("Vink eerst een suggestie aan."); return; }
+    let added = 0, skipped = 0;
+
+    picked.forEach((x) => {
+      if (kind === "mustHaves") {
+        if (v.profile.mustHaves.length >= 5) { skipped++; return; }
+        v.profile.mustHaves.push({ id: uid("m"), description: x.text, whyNecessary: x.why || "", howVerified: x.how || "",
+          exceptionApprover: userName(v.hiringManagerId) || "", isPublic: true, altEvidence: true, aiSuggested: true });
+      } else if (kind === "preferences") {
+        if (v.profile.preferences.length >= 5) { skipped++; return; }
+        v.profile.preferences.push({ id: uid("p"), description: x.text, whyDesired: x.why || "", isPublic: true, aiSuggested: true });
+      } else if (kind === "certificates") {
+        v.profile.certificates.push({ id: uid("c"), name: x.name, importance: "PREFERENCE", alternativeAllowed: !!x.alternatives,
+          alternatives: x.alternatives || "", verification: "Certificaat opvragen of controleren in het gesprek.", isPublic: true, aiSuggested: true });
+      } else if (kind === "languages") {
+        v.profile.languages.push({ id: uid("l"), language: x.language, importance: "MUST_HAVE", speaking: x.speaking, writing: x.writing,
+          neededFor: x.neededFor || "", businessReason: x.businessReason || "",
+          howAssessed: "Een deel van het gesprek in deze taal voeren.", isPublic: true, aiSuggested: true });
+      } else if (kind === "blockers") {
+        v.profile.blockers.push({ id: uid("b"), description: x.description, kind: x.kind, reason: x.reason || "",
+          discussInStage: "Recruiterscreen", recruiterNote: x.recruiterNote || "",
+          exceptionPossible: x.kind !== "HARD_BLOCKER", exceptionDecider: userName(v.hiringManagerId) || "", aiSuggested: true });
+      } else if (kind === "expectations") {
+        if (v.expectations.length >= 5) { skipped++; return; }
+        v.expectations.push({ id: uid("e"), title: x.title, outcome: x.outcome || "", activities: x.activities || "",
+          stakeholder: "", timeframe: "", responsibilityLevel: "", successCriteria: x.successCriteria || "",
+          isPublic: true, aiSuggested: true });
+      } else { return; }
+      added++;
+    });
+
+    delete SEL[kind];
+    const fieldMap = { mustHaves: "profile.mustHaves", preferences: "profile.preferences",
+      certificates: "profile.certificates", languages: "profile.languages", expectations: "expectations" };
+    if (fieldMap[kind]) markStale(v, [fieldMap[kind]]);
+    logChange(v, "UPDATE", "Profile", added + " suggestie(s) overgenomen (" + kind + ").");
+    toast(added + " overgenomen. Pas de tekst aan waar dat nodig is." +
+      (skipped ? " " + skipped + " overgeslagen: het maximum is bereikt." : ""));
+  },
+
+  addCertFromList: (d) => {
+    const v = vacancy(d.vid);
+    const name = SCRATCH.newCert;
+    if (!name) { toast("Kies eerst een certificaat uit de lijst."); return; }
+    if (v.profile.certificates.some((c) => c.name.toLowerCase() === name.toLowerCase())) { toast("Dit certificaat staat er al."); return; }
+    const known = certificateLibrary().find((c) => c.name === name);
+    v.profile.certificates.push({ id: uid("c"), name, importance: "PREFERENCE", alternativeAllowed: !!(known && known.alternatives),
+      alternatives: known ? known.alternatives : "", verification: "Certificaat opvragen of controleren in het gesprek.", isPublic: true, aiSuggested: true });
+    delete SCRATCH.newCert;
+    markStale(v, ["profile.certificates"]);
+    logChange(v, "UPDATE", "Certificate", "Certificaat uit de lijst toegevoegd: " + name);
+    toast("Certificaat toegevoegd als voorkeur. Zet het op verplicht als de klant dat eist.");
+  },
+
+  suggestSearch: (d) => {
+    const v = vacancy(d.vid);
+    const sug = suggestFor(v);
+    const merge = (cur, add) => {
+      const have = new Set(splitList(cur).map((x) => x.toLowerCase()));
+      return splitList(cur).concat(add.filter((x) => !have.has(x.toLowerCase()))).join(", ");
+    };
+    const titles = sug.titles.filter((t) => t.kind === "PRIMARY").map((t) => t.title);
+    const alts = sug.titles.filter((t) => t.kind !== "PRIMARY").map((t) => t.title);
+    v.search.primaryTitles = merge(v.search.primaryTitles || v.profile.desiredCurrentTitles, titles);
+    v.search.alternativeTitles = merge(v.search.alternativeTitles || v.profile.alternativeTitles, alts);
+    v.search.mustKeywords = merge(v.search.mustKeywords, sug.skills);
+    v.search.extraKeywords = merge(v.search.extraKeywords, sug.extraSkills);
+    v.search.excludeKeywords = merge(v.search.excludeKeywords, sug.excludeKeywords);
+    if (!v.profile.desiredSectors) v.profile.desiredSectors = sug.sectors.join(", ");
+    if (!v.search.searchRegions) v.search.searchRegions = [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ");
+    logChange(v, "UPDATE", "Search", "Zoektermen voorgesteld op basis van de rolfamilie" +
+      (sug.families.length ? " (" + sug.families.join(", ") + ")" : "") + ".");
+    toast("Zoektermen aangevuld. Haal weg wat niet past; niets is definitief.");
+  },
+
   addPicklist: (d) => {
     const val = SCRATCH["newPick." + d.list];
     if (!val) { toast("Vul eerst een waarde in."); return; }

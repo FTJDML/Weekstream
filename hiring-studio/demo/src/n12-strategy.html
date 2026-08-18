@@ -230,7 +230,8 @@ function inputSection(v) {
     field("Taal van de outreach", sel(bindPath(v, "search.outreachLanguage"), v.search.outreachLanguage, L.outLang), { required: false }) +
     "</div>" +
     '<div class="row">' + check(bindPath(v, "search.mentionSalary"), v.search.mentionSalary, "Salarisindicatie in het eerste bericht noemen") +
-    btn("Titels overnemen uit profiel", "prefillSearch", { vid: v.id }, { variant: "outline", sm: true }) + "</div>" +
+    (ed ? btn("Zoektermen voorstellen", "suggestSearch", { vid: v.id }, { variant: "quiet", sm: true }) : "") +
+    (ed ? btn("Titels overnemen uit profiel", "prefillSearch", { vid: v.id }, { variant: "outline", sm: true }) : "") + "</div>" +
     "</div></div></details>";
 }
 

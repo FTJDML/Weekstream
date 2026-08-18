@@ -124,6 +124,33 @@ function copyBtn(text, label) {
   return btn(label || "Kopiëren", "copy", { copy: id }, { variant: "outline", sm: true });
 }
 
+/* ---------- suggesties aanvinken ----------
+   Suggesties worden nooit automatisch toegepast. Je vinkt aan wat je wil
+   overnemen; daarna is het gewoon jouw tekst, die je kunt aanpassen. */
+
+const SEL = {};
+function selCount(kind) { return Object.keys(SEL[kind] || {}).filter((k) => SEL[kind][k]).length; }
+function isSel(kind, i) { return !!(SEL[kind] && SEL[kind][i]); }
+
+function suggestBlock(v, cfg) {
+  if (!cfg.items.length) return "";
+  const n = selCount(cfg.kind);
+  const shown = cfg.items.slice(0, cfg.max || 10);
+  return '<div class="subcard tint">' +
+    '<div class="subcard-head"><p class="eyebrow">' + esc(cfg.title) + "</p>" +
+      chip(cfg.items.length + (cfg.items.length === 1 ? " suggestie" : " suggesties"), "accent") + "</div>" +
+    (cfg.hint ? '<p class="xs faint">' + esc(cfg.hint) + "</p>" : "") +
+    '<div class="stack stack-6">' + shown.map((it, i) =>
+      '<label class="checkline"><input type="checkbox" data-bind="sel.' + cfg.kind + "." + i + '"' +
+      (isSel(cfg.kind, i) ? " checked" : "") + '><span class="small">' + cfg.label(it) +
+      (it.from ? ' <span class="chip">' + esc(it.from) + "</span>" : "") + "</span></label>").join("") + "</div>" +
+    (cfg.items.length > shown.length ? '<p class="xs faint">' + (cfg.items.length - shown.length) + " meer beschikbaar; voeg eerst deze toe.</p>" : "") +
+    '<div class="row">' + btn("Geselecteerde toevoegen", "addSuggestions", { vid: v.id, kind: cfg.kind },
+      { sm: true, variant: n ? "quiet" : "outline", disabled: !n }) +
+      '<span class="xs faint">' + (n ? n + " geselecteerd" : "Vink aan wat je wil overnemen.") + "</span></div>" +
+  "</div>";
+}
+
 function note(html, tone) { return '<div class="note ' + (tone || "") + '">' + html + "</div>"; }
 function empty(title, desc) { return '<div class="empty"><p><b>' + esc(title) + "</b></p>" + (desc ? '<p class="small muted">' + esc(desc) + "</p>" : "") + "</div>"; }
 function bar(pct) { return '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>'; }

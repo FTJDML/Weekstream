@@ -209,6 +209,13 @@ function tabRole(v) {
         ["Evaluatiemoment", "elke " + priorityDefaults(v).evalDays + " werkdagen"],
         ["Minimale pipeline", priorityDefaults(v).minPipelinePerHire + " gekwalificeerde kandidaten per hire"],
       ]) + "</div>") +
+    (ed && suggestFor(v).expectations.length
+      ? card("Voorbeeldverwachtingen bij deze rol",
+          note("<p>Op basis van de functietitel. Vink aan wat past; daarna pas je de tekst aan op jouw situatie. " +
+            "Deze kaarten voeden de vacaturetekst, de interviewvragen en het profielprofiel voor recruitment.</p>", "info") +
+          suggestBlock(v, { kind: "expectations", title: "Functieverwachtingen", items: suggestFor(v).expectations,
+            label: (x) => "<b>" + esc(x.title) + "</b> — " + esc(x.outcome) }))
+      : "") +
     card("Functieverwachtingen (maximaal 5)",
       '<p class="small muted">Deze kaarten worden hergebruikt in de pitch, &ldquo;Jouw rol in ons team&rdquo;, de verantwoordelijkheden, ' +
       "het profielprofiel voor recruitment en de interviewvragen. Je voert ze dus één keer in.</p>" +

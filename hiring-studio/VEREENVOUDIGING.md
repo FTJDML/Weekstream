@@ -113,6 +113,31 @@ achter het scherm zit. De matrix staat onder Beheer → Team → "Wie mag wat wi
   waren door mij geschreven en zijn niet de officiële CGI-teksten; cgi.com en cgi.njoyn.com zijn
   vanaf de bouwomgeving niet bereikbaar, dus ik kan ze daar niet aan controleren.
 
+## Vierde ronde: de tool denkt mee
+
+- **"Ontbreekt" was onlogisch.** De tekstblokken werden pas gevuld als je op genereren klikte,
+  terwijl je in stap 1 en 2 al alles had ingevuld. Stap 3 vult nu automatisch wat gevuld kan worden,
+  één keer per vacature en taal. Blokken die nog niet kunnen, blijven leeg met de reden eronder in
+  de blokkenlijst — "wordt gevuld uit: expectations, attractiveness" — in plaats van "Ontbreekt"
+  zonder uitleg. Staat er een blok op "opnieuw controleren", dan werkt één knop precies die
+  blokken bij.
+- **Suggestiebibliotheek per rolfamilie** (`demo/src/n6b-suggest.html`). Uit de functietitel, het
+  expertisegebied en de onderbouwing leidt de tool af om welke rolfamilie het gaat, hoeveel jaar
+  ervaring de richtlijn is (ook uit "drie jaar", niet alleen "3 jaar") en of er retailcontext is.
+  Daarop volgen voorstellen voor must-haves, taaleisen, certificaten, voorkeuren, aandachtspunten
+  voor de screen, functieverwachtingen en zoektermen.
+- **Kiezen, niet ondergaan.** Elke suggestie is een aanvinkbare regel; je neemt over wat past.
+  Overgenomen items krijgen het label "Overgenomen suggestie", dat verdwijnt zodra je de tekst
+  aanpast. De custom velden blijven onveranderd beschikbaar voor wat specifiek is aan deze rol.
+- **Certificaten uit een dropdown**, met de certificaten van de herkende rolfamilie bovenaan en de
+  rest daaronder, inclusief een alternatief per certificaat.
+- **Zoektermen laten voorstellen** in stap 4: titels, verplichte en extra zoektermen,
+  uitsluitwoorden en sectoren, samengevoegd met wat er al staat.
+
+De suggesties zijn een beheerde bibliotheek in de code, geen verzonnen inhoud: alles is na te
+lezen en aan te passen. Met een echte AI-provider vult het model dezelfde categorieën, onder
+dezelfde regel dat de gebruiker kiest.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

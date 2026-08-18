@@ -1,0 +1,359 @@
+<script>
+"use strict";
+
+/* =====================================================================
+   Meedenken op basis van wat je in stap 1 invult.
+
+   Dit is een beheerde suggestiebibliotheek per rolfamilie, geen verzonnen
+   inhoud: elke suggestie staat hieronder letterlijk in de code en is door
+   recruitment aan te passen. Niets wordt automatisch toegepast — je vinkt aan
+   wat je wil overnemen, en daarna is het gewoon jouw tekst.
+
+   Met een echte AI-provider vult het model dezelfde lijst: dezelfde slots,
+   dezelfde categorieën, dezelfde regel dat de gebruiker kiest.
+   ===================================================================== */
+
+const ROLE_LIBRARY = [
+  {
+    id: "data",
+    label: "Data, analytics & AI",
+    match: /data\s*(scientist|analist|analyst|engineer|consultant|architect)|analytics|business intelligence|\bbi\b|machine learning|\bai\b|data\s*&\s*ai/i,
+    titles: {
+      PRIMARY: ["Data Scientist", "Data Analyst", "Data Engineer", "Analytics Consultant", "Senior Data Consultant"],
+      ALTERNATIVE: ["Analytics Translator", "Data Product Owner", "Business Intelligence Consultant", "Machine Learning Engineer"],
+      PREVIOUS: ["Business Analyst", "Rapportagespecialist", "Data Steward"],
+    },
+    skills: ["SQL", "Python", "Data modelling", "Power BI", "Azure Data Platform"],
+    extraSkills: ["Databricks", "dbt", "Demand forecasting", "Pricing analytics", "MLOps", "Generatieve AI"],
+    certificates: [
+      { name: "Azure Data Engineer Associate (DP-203)", alternatives: "Databricks Certified Data Engineer, Google Professional Data Engineer" },
+      { name: "Azure Data Scientist Associate (DP-100)", alternatives: "AWS Certified Machine Learning" },
+      { name: "Microsoft Power BI Data Analyst (PL-300)", alternatives: "Tableau Desktop Specialist, Qlik Sense Business Analyst" },
+      { name: "Databricks Certified Data Engineer Associate", alternatives: "Azure DP-203" },
+      { name: "SAFe Practitioner of Scrum Master", alternatives: "PSM I, PRINCE2 Agile" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring met data- en analyticsvraagstukken, waarvan aantoonbaar in een klantgerichte of adviserende rol.",
+        why: "De consultant werkt zelfstandig bij de klant en moet zonder begeleiding kunnen leveren.",
+        how: "Recruiterscreen: twee concrete trajecten uitvragen op rol, aanpak en resultaat." },
+      { text: "Aantoonbaar ervaring met SQL en Python (of een vergelijkbare taal) in productieomgevingen, niet alleen in analyses.",
+        why: "Het werk gaat verder dan losse analyses; oplossingen moeten in productie werken.",
+        how: "Recruiterscreen: wat heeft de kandidaat zelf gebouwd en wie gebruikt het nu." },
+      { text: "Ervaring met een modern cloud-dataplatform, bijvoorbeeld Azure, Databricks, Snowflake of een vergelijkbaar platform.",
+        why: "Programma's starten met de inrichting van het datafundament.",
+        how: "Recruiterscreen: welke componenten zelf ontworpen en in productie gebracht." },
+      { text: "Kan een technisch verhaal begrijpelijk maken voor niet-technische stakeholders in de business.",
+        why: "De rol staat tussen de data-organisatie en de commerciële kant van de klant.",
+        how: "Vraag om een uitleg van een eigen model of dashboard in twee minuten, zonder jargon." },
+    ],
+    preferences: [
+      { text: "Ervaring met het toepassen van generatieve AI in een zakelijke context, met aandacht voor bruikbaarheid en risico's.", why: "Klanten vragen hier actief naar." },
+      { text: "Ervaring met het begeleiden of coachen van junior data-collega's.", why: "Senioren dragen kennis over binnen het team." },
+      { text: "Ervaring met forecasting, assortiments- of prijsvraagstukken.", why: "Dit zijn de terugkerende retailvraagstukken." },
+    ],
+    retailMustHave: { text: "Aantoonbare retailervaring: heeft gewerkt aan retailprocessen zoals forecasting, assortiment, pricing, supply chain of omnichannel klantdata.",
+      why: "De klant verwacht domeinkennis en geen inleesperiode.",
+      how: "Recruiterscreen: welke retailorganisaties en welk type vraagstuk, met een concreet voorbeeld." },
+    sectors: ["Food retail", "Non-food retail", "E-commerce", "FMCG", "Consultancy"],
+    expectations: [
+      { title: "Datavraagstukken van de klant omzetten in werkende oplossingen",
+        outcome: "meetbaar betere besluitvorming op basis van data die in productie draait",
+        activities: "voert intake- en ontwerpsessies, bouwt of begeleidt de oplossing en draagt die over aan de beheerorganisatie",
+        successCriteria: "Minimaal één oplossing draait in productie en wordt aantoonbaar gebruikt door de business." },
+      { title: "De datavolwassenheid van de klant een stap verder brengen",
+        outcome: "een geaccepteerde roadmap met prioriteiten die de klant zelf uitdraagt",
+        activities: "brengt de huidige situatie in kaart, stelt de roadmap op en presenteert die aan de stuurgroep",
+        successCriteria: "De roadmap is vastgesteld en de eerste stap is gestart." },
+    ],
+  },
+  {
+    id: "architect",
+    label: "Architectuur & platform",
+    match: /architect|platform|commerce|omnichannel|integratie|\bapi\b|solution/i,
+    titles: {
+      PRIMARY: ["Solution Architect", "Lead Architect", "Domain Architect", "Principal Engineer"],
+      ALTERNATIVE: ["Tech Lead", "Integratiearchitect", "Enterprise Architect"],
+      PREVIOUS: ["Senior Developer", "Technisch Consultant"],
+    },
+    skills: ["Solution design", "API management", "Event-driven architectuur", "Azure", "Integratiepatronen"],
+    extraSkills: ["commercetools", "SAP Commerce", "Shopify Plus", "MACH-architectuur", "Kubernetes"],
+    certificates: [
+      { name: "Azure Solutions Architect Expert (AZ-305)", alternatives: "AWS Solutions Architect Professional" },
+      { name: "TOGAF 10 Foundation", alternatives: "Archimate 3, ArchiMate Practitioner" },
+      { name: "commercetools Certified Developer", alternatives: "SAP Commerce Cloud certificering" },
+      { name: "SAFe Architect", alternatives: "SAFe Practitioner" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring met het ontwerpen van oplossingsarchitectuur, waarvan aantoonbaar als eindverantwoordelijk architect.",
+        why: "De rol is inhoudelijk eindverantwoordelijk voor de architectuur van het programma.",
+        how: "Recruiterscreen: twee programma's uitvragen op omvang, rol en gemaakte keuzes." },
+      { text: "Ervaring met een modern platform in dit domein en met de integratie daarvan in een bestaand landschap.",
+        why: "Het werk is nooit greenfield; koppelen met het bestaande landschap is de kern.",
+        how: "Recruiterscreen: welk platform, welke koppelingen, wat ging er mis en hoe is dat opgelost." },
+      { text: "Kan architectuurkeuzes onderbouwen en verdedigen tegenover zowel IT als de business van de klant.",
+        why: "Keuzes moeten door beide kanten gedragen worden.",
+        how: "Vraag naar een keuze waar de klant het aanvankelijk niet mee eens was." },
+    ],
+    preferences: [
+      { text: "Ervaring met internationale uitrol over meerdere landenorganisaties.", why: "Programma's lopen vaak over landsgrenzen." },
+      { text: "Ervaring met het opleiden van ontwikkelteams in de gekozen architectuur.", why: "De architectuur moet blijven staan na oplevering." },
+    ],
+    retailMustHave: { text: "Ervaring met retail- of e-commerceplatformen, bij een retailer of bij een implementatiepartner.",
+      why: "De klantprocessen en pieken in retail zijn specifiek.",
+      how: "Recruiterscreen: welke retailorganisaties, welke schaal en welke piekmomenten." },
+    sectors: ["Non-food retail", "E-commerce", "Food retail", "Wholesale", "Consultancy"],
+    expectations: [
+      { title: "De doelarchitectuur neerzetten en laten accepteren",
+        outcome: "een vastgestelde doelarchitectuur met een realistisch migratiepad",
+        activities: "leidt ontwerpsessies, legt keuzes vast en begeleidt de implementatieteams",
+        successCriteria: "De doelarchitectuur is vastgesteld en de eerste migratiestap is live." },
+    ],
+  },
+  {
+    id: "managed",
+    label: "Managed services & engineering",
+    match: /engineer|managed services|beheer|support|operations|devops|sre/i,
+    titles: {
+      PRIMARY: ["Managed Services Engineer", "Application Engineer", "DevOps Engineer", "Site Reliability Engineer"],
+      ALTERNATIVE: ["Cloud Engineer", "Platform Engineer", "Technisch Beheerder"],
+      PREVIOUS: ["Servicedeskmedewerker", "Junior Developer"],
+    },
+    skills: ["Incidentmanagement", "Monitoring", "Azure of AWS", "CI/CD", "Scripting"],
+    extraSkills: ["Kubernetes", "Terraform", "ITIL-processen", "Observability", "Automatisering van beheertaken"],
+    certificates: [
+      { name: "ITIL 4 Foundation", alternatives: "ASL/BiSL" },
+      { name: "Azure Administrator Associate (AZ-104)", alternatives: "AWS SysOps Administrator" },
+      { name: "Certified Kubernetes Administrator (CKA)", alternatives: "Azure AZ-400" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring met het beheren en verbeteren van bedrijfskritische applicaties of platformen.",
+        why: "De dienstverlening loopt door; storingen raken de klant direct.",
+        how: "Recruiterscreen: welke omgeving, welke afspraken over beschikbaarheid, en een voorbeeld van een grote storing." },
+      { text: "Ervaring met het automatiseren van terugkerend beheerwerk in plaats van het handmatig uitvoeren.",
+        why: "De marge in managed services zit in automatisering.",
+        how: "Recruiterscreen: wat heeft de kandidaat concreet geautomatiseerd en wat leverde dat op." },
+      { text: "Bereid tot deelname aan een consignatie- of piketregeling.",
+        why: "De dienstverlening kent afspraken buiten kantoortijden.",
+        how: "Expliciet bespreken bij de praktische aansluiting." },
+    ],
+    preferences: [
+      { text: "Ervaring met retailpieken zoals Black Friday of de feestdagenperiode.", why: "Retail heeft harde piekmomenten." },
+      { text: "Ervaring met het opzetten van monitoring en rapportage over beschikbaarheid.", why: "De klant vraagt aantoonbare kwaliteit." },
+    ],
+    retailMustHave: { text: "Ervaring met retailapplicaties of -platformen, bijvoorbeeld kassa-, voorraad-, e-commerce- of logistieke systemen.",
+      why: "Kennis van de keten voorkomt inleestijd bij incidenten.",
+      how: "Recruiterscreen: welke systemen en welke rol in de keten." },
+    sectors: ["Food retail", "Non-food retail", "E-commerce", "Logistiek"],
+    expectations: [
+      { title: "De afgesproken dienstverlening waarmaken en verbeteren",
+        outcome: "een stabiele omgeving met minder terugkerende incidenten",
+        activities: "lost incidenten op, voert wijzigingen door en automatiseert terugkerend werk",
+        successCriteria: "De afspraken over beschikbaarheid worden gehaald en het aantal terugkerende incidenten daalt aantoonbaar." },
+    ],
+  },
+  {
+    id: "consulting",
+    label: "Consulting & advies",
+    match: /consultant|adviseur|manager|lead|business|proces|supply chain|transformatie/i,
+    titles: {
+      PRIMARY: ["Business Consultant", "Management Consultant", "Supply Chain Consultant", "Retail Consultant"],
+      ALTERNATIVE: ["Transformatiemanager", "Programmamanager", "Product Owner"],
+      PREVIOUS: ["Business Analyst", "Projectleider"],
+    },
+    skills: ["Stakeholdermanagement", "Procesanalyse", "Businesscase", "Workshopfacilitatie"],
+    extraSkills: ["Verandermanagement", "Lean", "Data-onderbouwd adviseren", "Programmamanagement"],
+    certificates: [
+      { name: "PRINCE2 Practitioner", alternatives: "IPMA-C, PMP" },
+      { name: "Lean Six Sigma Green Belt", alternatives: "Lean Black Belt" },
+      { name: "Professional Scrum Product Owner", alternatives: "SAFe POPM" },
+    ],
+    mustHaves: [
+      { text: "Minimaal {years} jaar ervaring in een adviserende rol bij externe klanten, met eigen verantwoordelijkheid voor het resultaat.",
+        why: "De rol staat vanaf dag één zelfstandig bij de klant.",
+        how: "Recruiterscreen: twee opdrachten uitvragen op rol, mandaat en resultaat." },
+      { text: "Kan een advies onderbouwen met cijfers en het draagvlak ervoor organiseren binnen de klantorganisatie.",
+        why: "Advies zonder draagvlak wordt niet uitgevoerd.",
+        how: "Vraag naar een advies dat is overgenomen en hoe dat is gelukt." },
+    ],
+    preferences: [
+      { text: "Ervaring met het begeleiden van een verandering tot en met de implementatie, niet alleen het advies.", why: "CGI adviseert én realiseert." },
+    ],
+    retailMustHave: { text: "Ervaring met retailprocessen, bijvoorbeeld inkoop, assortiment, filiaalorganisatie, supply chain of omnichannel.",
+      why: "De klant verwacht dat de consultant de keten kent.",
+      how: "Recruiterscreen: welk proces, bij welke organisatie, met welk resultaat." },
+    sectors: ["Food retail", "Non-food retail", "Wholesale", "FMCG", "Consultancy"],
+    expectations: [
+      { title: "Een concreet klantvraagstuk van analyse naar besluit brengen",
+        outcome: "een gedragen advies met een besluit van de klant erop",
+        activities: "analyseert, faciliteert werksessies en presenteert aan de stuurgroep",
+        successCriteria: "Het advies is vastgesteld en de eerste stap in de uitvoering is gezet." },
+    ],
+  },
+];
+
+/* Suggesties die altijd van toepassing zijn binnen Retail & Consumer Services. */
+const BASE_SUGGESTIONS = {
+  languages: [
+    { language: "Nederlands", speaking: "VLOEIEND", writing: "VLOEIEND",
+      neededFor: "Klantgesprekken, workshops en stuurgroepen bij Nederlandse retailklanten.",
+      businessReason: "je zelfstandig met Nederlandse klanten en stakeholders werkt" },
+    { language: "Nederlands", speaking: "GOED", writing: "GOED",
+      neededFor: "Overleg met het klantteam en interne samenwerking.", businessReason: "" },
+    { language: "Engels", speaking: "GOED", writing: "GOED",
+      neededFor: "Interne documentatie en samenwerking met CGI-collega's in Europa.", businessReason: "" },
+  ],
+  mustHaves: [
+    { text: "Beschikbaar om gemiddeld {onsite} dagen per week op klantlocatie te werken.",
+      why: "De klant verwacht fysieke aanwezigheid tijdens de opstartfase.",
+      how: "Expliciet bespreken bij de praktische aansluiting." },
+    { text: "Mag op de startdatum zelfstandig in Nederland werken.",
+      why: "Voor deze vacature is geen visumsponsoring beschikbaar.",
+      how: "Vroeg in het eerste gesprek bespreken, vriendelijk en feitelijk." },
+  ],
+  preferences: [
+    { text: "Woont binnen redelijke reisafstand van de standplaats.", why: "Beperkt reistijd en vergroot de kans op een langdurige match." },
+  ],
+  blockers: [
+    { description: "Kandidaat heeft visumsponsoring nodig terwijl dat voor deze vacature niet beschikbaar is.",
+      kind: "HARD_BLOCKER", reason: "Er is geen sponsorshipbudget en geen doorlooptijd voor een IND-traject vóór de startdatum.",
+      recruiterNote: "Bespreek dit vroeg en vriendelijk; leg uit dat het per vacature verschilt." },
+    { description: "Salarisverwachting ligt boven de interne maximumrange.",
+      kind: "REVIEW_POINT", reason: "Er is ruimte tot het maximum van de range; daarboven is afstemming nodig.",
+      recruiterNote: "Toets de verwachting vroeg. Bij meer dan tien procent verschil eerst afstemmen met de hiring manager." },
+    { description: "Kandidaat kan of wil niet op de gevraagde dagen op klantlocatie werken.",
+      kind: "REVIEW_POINT", reason: "De klantafspraak gaat over aanwezigheid tijdens de opstartfase.",
+      recruiterNote: "Vraag door op wat wél kan en leg een afwijking voor aan de hiring manager." },
+  ],
+  excludeKeywords: ["recruiter", "sales", "student", "stagiair", "intern", "freelance", "zzp"],
+};
+
+/* ---------- afleiden uit wat er al is ingevuld ---------- */
+
+const SENIORITY_YEARS = { JUNIOR: 1, MEDIOR: 3, SENIOR: 6, LEAD: 8, PRINCIPAL: 10, MANAGER: 8 };
+
+function roleText(v) {
+  return [v.publicTitle, v.internalRole, v.practice, v.need.whyNeeded,
+    v.profile.desiredCurrentTitles, v.profile.alternativeTitles].filter(Boolean).join(" ");
+}
+
+/* Mensen typen "drie jaar" net zo vaak als "3 jaar". */
+const NUMBER_WORDS = { een: 1, "één": 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
+
+function yearsText(v) {
+  return [roleText(v), v.profile.retailExperienceType, v.profile.achievedResults,
+    v.profile.mustHaves.map((m) => m.description).join(" ")].filter(Boolean).join(" ");
+}
+
+function guessYears(v) {
+  if (v.profile.minYearsExperience) return v.profile.minYearsExperience;
+  const text = yearsText(v);
+  const digits = text.match(/(\d+)\s*(?:\+)?\s*(?:jaar|jr|year)/i);
+  if (digits) return Number(digits[1]);
+  const words = text.match(new RegExp("\\b(" + Object.keys(NUMBER_WORDS).join("|") + ")\\s+jaar", "i"));
+  if (words) return NUMBER_WORDS[words[1].toLowerCase()];
+  return SENIORITY_YEARS[v.need.seniority] || 3;
+}
+
+function isRetailContext(v) {
+  return !!v.profile.retailExperienceRequired || /retail|winkel|e-?commerce|fmcg|assortiment|filiaal|supply chain/i.test(roleText(v));
+}
+
+function matchedFamilies(v) {
+  const text = roleText(v);
+  const hits = ROLE_LIBRARY.filter((f) => f.match.test(text));
+  return hits.length ? hits : [];
+}
+
+/* Alle suggesties voor deze vacature, met de al aanwezige items eruit gefilterd. */
+function suggestFor(v) {
+  const fams = matchedFamilies(v);
+  const years = guessYears(v);
+  const onsite = v.need.onsiteDays || v.profile.onsiteDays || 2;
+  const retail = isRetailContext(v);
+  const fill = (t) => String(t).replace("{years}", years).replace("{onsite}", onsite);
+  const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 60);
+
+  const havePrefs = new Set(v.profile.preferences.map((x) => norm(x.description)));
+  const haveMust = new Set(v.profile.mustHaves.map((x) => norm(x.description)));
+  const haveCert = new Set(v.profile.certificates.map((x) => norm(x.name)));
+  const haveLang = new Set(v.profile.languages.map((x) => (x.language || "").toLowerCase()));
+  const haveBlock = new Set(v.profile.blockers.map((x) => norm(x.description)));
+  const haveExp = new Set(v.expectations.map((x) => norm(x.title)));
+  const haveTitles = new Set(splitList(v.search.primaryTitles).concat(splitList(v.search.alternativeTitles),
+    v.jobTitles.map((t) => t.title)).map((x) => x.toLowerCase()));
+
+  const out = { families: fams.map((f) => f.label), years, retail,
+    mustHaves: [], preferences: [], certificates: [], languages: [], blockers: [], expectations: [],
+    titles: [], skills: [], extraSkills: [], sectors: [], excludeKeywords: [] };
+
+  fams.forEach((f) => {
+    f.mustHaves.forEach((m) => {
+      const text = fill(m.text);
+      if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: f.label });
+    });
+    if (retail && f.retailMustHave && !haveMust.has(norm(f.retailMustHave.text))) {
+      out.mustHaves.push({ text: f.retailMustHave.text, why: f.retailMustHave.why, how: f.retailMustHave.how, from: f.label });
+    }
+    f.preferences.forEach((x) => { if (!havePrefs.has(norm(x.text))) out.preferences.push({ text: x.text, why: x.why, from: f.label }); });
+    f.certificates.forEach((c) => { if (!haveCert.has(norm(c.name))) out.certificates.push({ name: c.name, alternatives: c.alternatives, from: f.label }); });
+    (f.expectations || []).forEach((e) => { if (!haveExp.has(norm(e.title))) out.expectations.push(Object.assign({ from: f.label }, e)); });
+    Object.entries(f.titles).forEach(([kind, list]) => list.forEach((t) => {
+      if (!haveTitles.has(t.toLowerCase())) out.titles.push({ title: t, kind, from: f.label });
+    }));
+    f.skills.forEach((sk) => { if (!out.skills.includes(sk)) out.skills.push(sk); });
+    f.extraSkills.forEach((sk) => { if (!out.extraSkills.includes(sk)) out.extraSkills.push(sk); });
+    f.sectors.forEach((sc) => { if (!out.sectors.includes(sc)) out.sectors.push(sc); });
+  });
+
+  BASE_SUGGESTIONS.mustHaves.forEach((m) => {
+    const text = fill(m.text);
+    if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: "Altijd relevant" });
+  });
+  BASE_SUGGESTIONS.preferences.forEach((x) => { if (!havePrefs.has(norm(x.text))) out.preferences.push({ text: x.text, why: x.why, from: "Altijd relevant" }); });
+  BASE_SUGGESTIONS.languages.forEach((l) => { if (!haveLang.has(l.language.toLowerCase())) out.languages.push(Object.assign({ from: "Altijd relevant" }, l)); });
+  BASE_SUGGESTIONS.blockers.forEach((b) => { if (!haveBlock.has(norm(b.description))) out.blockers.push(Object.assign({ from: "Altijd relevant" }, b)); });
+  out.excludeKeywords = BASE_SUGGESTIONS.excludeKeywords.slice();
+
+  /* Nooit twee keer dezelfde taal voorstellen. */
+  const seenLang = new Set();
+  out.languages = out.languages.filter((l) => { const k = l.language.toLowerCase(); if (seenLang.has(k)) return false; seenLang.add(k); return true; });
+
+  out.total = out.mustHaves.length + out.preferences.length + out.certificates.length +
+    out.languages.length + out.blockers.length + out.expectations.length;
+  return out;
+}
+
+/* Alle certificaten uit de bibliotheek, voor de dropdown. */
+function certificateLibrary() {
+  const out = [];
+  const seen = new Set();
+  ROLE_LIBRARY.forEach((f) => f.certificates.forEach((c) => {
+    if (seen.has(c.name)) return;
+    seen.add(c.name);
+    out.push({ name: c.name, alternatives: c.alternatives, family: f.label });
+  }));
+  return out;
+}
+
+/* De dropdown zet de certificaten van de herkende rolfamilie bovenaan. */
+function certificateOptions(v) {
+  const fams = matchedFamilies(v).map((f) => f.label);
+  const have = new Set(v.profile.certificates.map((c) => c.name.toLowerCase()));
+  const lib = certificateLibrary().filter((c) => !have.has(c.name.toLowerCase()));
+  const relevant = lib.filter((c) => fams.includes(c.family));
+  const rest = lib.filter((c) => !fams.includes(c.family));
+  return relevant.concat(rest).map((c) => ({ value: c.name, label: c.name + (fams.includes(c.family) ? "" : " — " + c.family) }));
+}
+
+/* Wat de tool uit je invoer heeft opgemaakt, in gewone taal. */
+function suggestSummary(v, sug) {
+  const bits = [];
+  bits.push(sug.families.length ? "rolfamilie: " + sug.families.join(" en ") : "geen rolfamilie herkend uit de titel");
+  const fromText = /(\d+)\s*(?:\+)?\s*(?:jaar|jr|year)/i.test(yearsText(v)) ||
+    new RegExp("\\b(" + Object.keys(NUMBER_WORDS).join("|") + ")\\s+jaar", "i").test(yearsText(v));
+  bits.push(sug.years + " jaar ervaring als richtlijn" + (v.profile.minYearsExperience ? ""
+    : " (afgeleid uit " + (fromText ? "je tekst" : "het functieniveau") + ")"));
+  bits.push(sug.retail ? "retailcontext" : "geen expliciete retailcontext");
+  return bits.join(" · ");
+}
+</script>

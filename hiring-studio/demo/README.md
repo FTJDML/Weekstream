@@ -15,10 +15,10 @@ Het bestand wordt samengesteld uit de losse delen in `src/`, in numerieke volgor
 
 ```
 cat src/n1-head.html src/n2-data.html src/n3-seed.html src/n4-seed2.html \
-    src/n5-engine.html src/n6-gen.html src/n7-gen2.html src/n8-ui.html \
-    src/n9-detail.html src/n10-profile.html src/n11-text.html src/n12-strategy.html \
-    src/n13-docs.html src/n14-pages.html src/n15-actions.html src/n16-boot.html \
-    > hiring-studio-demo.html
+    src/n5-engine.html src/n6-gen.html src/n6b-suggest.html src/n7-gen2.html \
+    src/n8-ui.html src/n9-detail.html src/n10-profile.html src/n11-text.html \
+    src/n12-strategy.html src/n13-docs.html src/n14-pages.html src/n15-actions.html \
+    src/n16-boot.html > hiring-studio-demo.html
 ```
 
 De delen zijn functioneel gescheiden:
@@ -28,8 +28,9 @@ De delen zijn functioneel gescheiden:
 | `n1-head` | CGI-huisstijl: tokens, componenten, print-CSS |
 | `n2-data` | labels, enums, vaste CGI-teksten, urgentiestandaarden, team |
 | `n3-seed`, `n4-seed2` | helpers, vacature-fabriek en drie voorbeeldvacatures |
-| `n5-engine` | gereedheidschecklist, voortgang, planning, publiek/intern-scheiding |
+| `n5-engine` | opslag, gereedheidschecklist, voortgang, planning, publiek/intern-scheiding |
 | `n6-gen`, `n7-gen2` | generatoren: vacaturetekst, strategie, LinkedIn, gespreksleidraad |
+| `n6b-suggest` | suggestiebibliotheek per rolfamilie: must-haves, talen, certificaten, titels, zoektermen |
 | `n8-ui` … `n14-pages` | weergavelaag per pagina en tabblad |
 | `n15-actions`, `n16-boot` | bindingen, acties, intakewizard, routing |
 
@@ -46,6 +47,25 @@ De delen zijn functioneel gescheiden:
 6. **Documenten** — de drie printbare uitvoerdocumenten.
 
 Onder elke stap staat waar je heen gaat, zodat de route van intake naar overdracht compleet is.
+
+## Meedenken
+
+`n6b-suggest.html` bevat een beheerde suggestiebibliotheek per rolfamilie (data & analytics,
+architectuur & platform, managed services, consulting) plus suggesties die altijd gelden binnen
+Retail & Consumer Services. Uit de functietitel, het expertisegebied en de onderbouwing leidt de
+tool de rolfamilie af, plus het aantal jaren ervaring (ook uit uitgeschreven getallen: "drie jaar")
+en of er retailcontext is. Daarop volgen voorstellen voor must-haves, taaleisen, certificaten,
+voorkeuren, aandachtspunten voor de screen, functieverwachtingen en zoektermen.
+
+Niets wordt automatisch toegepast: je vinkt aan wat je wil overnemen. Een overgenomen suggestie
+krijgt het label "Overgenomen suggestie", dat verdwijnt zodra je de tekst zelf aanpast.
+Certificaten kunnen ook los uit een dropdown worden gekozen, met de certificaten van de herkende
+rolfamilie bovenaan. Elke suggestie staat letterlijk in de bibliotheek en is dus na te lezen en
+aan te passen; met een echte AI-provider vult het model dezelfde categorieën.
+
+Stap 3 vult zichzelf één keer per vacature en taal uit de voorgaande stappen. Blokken die nog niet
+gevuld kunnen worden blijven leeg, met de reden eronder in de blokkenlijst ("wordt gevuld uit …"),
+in plaats van een tekst die zegt dat er nog niets is.
 
 ## Opslag
 
@@ -91,7 +111,7 @@ npm install playwright   # eenmalig, of gebruik een bestaande installatie
 node acceptatie.mjs
 ```
 
-48 browsergestuurde controles: alle pagina's en tabbladen, generatie van alle blokken,
+56 browsergestuurde controles: alle pagina's en tabbladen, generatie van alle blokken,
 vergrendeling die bulkgeneratie overleeft, stale-markering, de drie documenten, de wizard,
 de rolverdeling met "Toch aanpassen", CGI-huisstijl, darkmode en het ontbreken van horizontale
 paginascroll. Ook getest: elk veld op stap 1 achter elkaar invullen zonder dat de pagina breekt,

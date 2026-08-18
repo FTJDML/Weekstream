@@ -20,7 +20,8 @@ function repeat(v, listPath, items, cfg) {
       return '<div style="grid-column:span ' + (f.span || 6) + '">' +
         field(f.label, ctl, { required: f.required, visibility: f.visibility, importance: f.importance, hint: f.hint }) + "</div>";
     }).join("");
-    return '<div class="subcard"><div class="subcard-head"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
+    return '<div class="subcard"><div class="subcard-head"><div class="row"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
+      (item.aiSuggested ? chip("Overgenomen suggestie", "accent") : "") + "</div>" +
       (ed ? btn("Verwijderen", "removeItem", { vid: v.id, list: listPath, item: item.id }, { variant: "danger", sm: true }) : "") + "</div>" +
       '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">' + controls + "</div></div>";
   }).join("");
@@ -42,8 +43,33 @@ function tabProfile(v) {
   const LEVELS = Object.entries(L.langLevel).map(([value, label]) => ({ value, label }));
   const dis = { disabled: !ed };
 
+  const sug = suggestFor(v);
+
+  const suggestCard = ed && sug.total
+    ? card("Voorstellen op basis van stap 1",
+        note("<p>Uit wat je hebt ingevuld leid ik dit af: <b>" + esc(suggestSummary(v, sug)) + "</b>. " +
+          "Hieronder staan bijpassende must-haves, talen, certificaten en aandachtspunten. " +
+          "Niets wordt automatisch overgenomen — vink aan wat past, pas het daarna aan.</p>", "info") +
+        (sug.families.length ? "" : note("<p>De functietitel levert nog geen rolfamilie op. Vul bij stap 1 een concretere titel in " +
+          "(bijvoorbeeld “Data Analyst” of “Solution Architect”), dan worden de voorstellen specifieker.</p>", "warn")) +
+        suggestBlock(v, { kind: "mustHaves", title: "Must-haves", items: sug.mustHaves, max: 8,
+          hint: "Maximaal vijf must-haves in totaal; kies de eisen waarop je écht selecteert.",
+          label: (x) => esc(x.text) }) +
+        suggestBlock(v, { kind: "languages", title: "Taaleisen", items: sug.languages,
+          label: (x) => "<b>" + esc(x.language) + "</b> — spreken " + esc((L.langLevel[x.speaking] || "").toLowerCase()) +
+            ", schrijven " + esc((L.langLevel[x.writing] || "").toLowerCase()) + ". " + esc(x.neededFor) }) +
+        suggestBlock(v, { kind: "certificates", title: "Certificaten", items: sug.certificates, max: 8,
+          hint: "Standaard als voorkeur toegevoegd, met een alternatief. Zet op verplicht als de klant dat eist.",
+          label: (x) => esc(x.name) + (x.alternatives ? ' <span class="xs faint">of ' + esc(x.alternatives) + "</span>" : "") }) +
+        suggestBlock(v, { kind: "preferences", title: "Voorkeuren", items: sug.preferences,
+          label: (x) => esc(x.text) }) +
+        suggestBlock(v, { kind: "blockers", title: "Aandachtspunten voor de screen", items: sug.blockers,
+          label: (x) => "<b>" + esc(L.blockerKind[x.kind]) + ":</b> " + esc(x.description) }))
+    : "";
+
   return '<div class="stack stack-20">' +
     ownerNote("vacancy.editProfile") +
+    suggestCard +
     card("Must-haves (maximaal 5)",
       '<p class="small muted">Must-haves worden in de vacaturetekst als eis geformuleerd en vormen de basis voor de interviewvragen ' +
       "en de reviewcriteria voor recruitment. Hou het bij vijf: elke extra eis maakt de pool kleiner.</p>" +
@@ -80,6 +106,10 @@ function tabProfile(v) {
     card("Certificaten",
       '<p class="small muted">Vermeld alleen wat de werkpraktijk vraagt, met een alternatief waar dat kan. ' +
       "De verificatiemethode komt in de reviewcriteria voor recruitment.</p>" +
+      (ed ? '<div class="row-end"><div class="field" style="flex:1;min-width:260px">' +
+        '<div class="field-head"><label>Uit de lijst kiezen</label></div>' +
+        sel("newCert", SCRATCH.newCert || "", certificateOptions(v), { placeholder: "Kies een certificaat" }) + "</div>" +
+        btn("Toevoegen", "addCertFromList", { vid: v.id }, { variant: "outline", sm: true }) + "</div>" : "") +
       repeat(v, "profile.certificates", p.certificates, {
         cardLabel: "Certificaat", addLabel: "Certificaat toevoegen", editable: ed,
         fields: [

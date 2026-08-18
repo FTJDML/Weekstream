@@ -212,6 +212,94 @@ await step("vijf must-haves is het maximum", async () => {
   if (!(await page.locator('button[data-act="removeItem"][data-list="profile.mustHaves"]').count() === 5)) throw new Error("terug op 5 mislukt");
 });
 
+await step("nieuwe vacature: stap 3 vult zichzelf uit stap 1 en 2", async () => {
+  const nid = await page.evaluate(() => {
+    const v = blankVacancy();
+    v.publicTitle = "Data Analyst Retail";
+    v.practice = "Data & AI";
+    v.hiringManagerId = "u-mirjam";
+    v.recruiterId = "u-kimberley";
+    v.need.location = "Utrecht";
+    v.need.desiredStartDate = new Date(Date.now() + 90 * 86400000).toISOString();
+    v.attractiveness.differentiator = "Je werkt aan één retailklant van analyse tot productie.";
+    v.expectations.push({ id: "ex1", title: "Rapportages omzetten in beslissingen",
+      outcome: "besluiten die aantoonbaar op data rusten", activities: "analyseert en presenteert aan de business",
+      stakeholder: "de commercie van een retailer", timeframe: "eerste half jaar", responsibilityLevel: "",
+      successCriteria: "De business gebruikt de analyses aantoonbaar.", isPublic: true });
+    v.profile.mustHaves.push({ id: "mm1", description: "Minimaal drie jaar ervaring met retaildata en rapportage.",
+      whyNecessary: "", howVerified: "Recruiterscreen", isPublic: true, altEvidence: true });
+    DB.vacancies.push(v);
+    return v.id;
+  });
+  await goHash("#/vacature/" + nid + "/tekst");
+  await page.waitForTimeout(600);
+  const txt = (await page.locator("article.vacancytext").innerText()).toLowerCase();
+  if (!txt.includes("data analyst retail")) throw new Error("pitch is niet automatisch gevuld");
+  if (!txt.includes("dit breng je mee")) throw new Error("“Dit breng je mee” is niet automatisch gevuld");
+  if (!txt.includes("drie jaar ervaring met retaildata")) throw new Error("must-have staat niet in de tekst");
+  const left = await page.locator(".blocklist").innerText();
+  if (!/Wordt gevuld uit|ontbreekt|Vaste tekst/i.test(left)) throw new Error("geen reden bij een leeg blok");
+});
+
+await step("suggesties: dropdown en aanvinken vullen het profiel", async () => {
+  const nid = await page.evaluate(() => DB.vacancies[DB.vacancies.length - 1].id);
+  await asUser("u-mirjam");
+  await goHash("#/vacature/" + nid + "/profiel");
+  const t = await bodyText();
+  if (!t.includes("Voorstellen op basis van stap 1")) throw new Error("suggestiekaart ontbreekt");
+  if (!t.includes("Data, analytics & AI")) throw new Error("rolfamilie niet herkend uit de titel");
+  if (!/3 jaar ervaring als richtlijn/.test(t)) throw new Error("jaren niet afgeleid: " + t.slice(0, 400));
+
+  const before = await page.evaluate((id) => DB.vacancies.find((v) => v.id === id).profile.mustHaves.length, nid);
+  await page.locator('input[data-bind="sel.mustHaves.0"]').check();
+  await page.waitForTimeout(200);
+  await page.locator('input[data-bind="sel.mustHaves.1"]').check();
+  await page.waitForTimeout(200);
+  await page.locator('button[data-act="addSuggestions"][data-kind="mustHaves"]').click();
+  await page.waitForTimeout(300);
+  const after = await page.evaluate((id) => DB.vacancies.find((v) => v.id === id).profile.mustHaves.length, nid);
+  if (after !== before + 2) throw new Error("must-haves: " + before + " -> " + after);
+  if (!(await bodyText()).includes("Overgenomen suggestie")) throw new Error("suggestielabel ontbreekt op de kaart");
+
+  const opts = await page.locator('select[data-bind="newCert"] option').allTextContents();
+  if (!opts.some((o) => /DP-203|PL-300/.test(o))) throw new Error("certificaatdropdown bevat geen data-certificaten: " + opts.join("|"));
+  await page.locator('select[data-bind="newCert"]').selectOption({ index: 1 });
+  await page.waitForTimeout(200);
+  await page.locator('button[data-act="addCertFromList"]').click();
+  await page.waitForTimeout(300);
+  const certs = await page.evaluate((id) => DB.vacancies.find((v) => v.id === id).profile.certificates.length, nid);
+  if (certs !== 1) throw new Error("certificaat niet toegevoegd via de dropdown");
+});
+
+await step("suggesties: zoektermen laten voorstellen", async () => {
+  const nid = await page.evaluate(() => DB.vacancies[DB.vacancies.length - 1].id);
+  await asUser("u-kimberley");
+  await goHash("#/vacature/" + nid + "/strategie");
+  await page.locator("details.disclose summary").first().click();
+  await page.waitForTimeout(240);
+  await clickText("Zoektermen voorstellen");
+  const kw = await page.locator('input[data-bind$="search.mustKeywords"]').inputValue();
+  const titles = await page.locator('input[data-bind$="search.primaryTitles"]').inputValue();
+  if (!/SQL|Python/.test(kw)) throw new Error("zoektermen niet gevuld: " + kw);
+  if (!/Data Analyst|Data Scientist/.test(titles)) throw new Error("titels niet gevuld: " + titles);
+  await asUser("u-mirjam");
+});
+
+await step("verouderde blokken bijwerken raakt alleen die blokken", async () => {
+  await goHash("#/vacature/" + VID + "/rol");
+  const ta = page.locator('textarea[data-bind$="attractiveness.technologies"]');
+  await ta.fill("Azure, Databricks en generatieve AI in de retailketen.");
+  await ta.blur();
+  await page.waitForTimeout(300);
+  await goHash("#/vacature/" + VID + "/tekst");
+  const t = await bodyText();
+  if (!t.includes("Opnieuw controleren")) throw new Error("geen verouderd blok");
+  await clickText("Verouderde blokken bijwerken");
+  const na = await bodyText();
+  if (na.includes("Opnieuw controleren")) throw new Error("verouderde blokken zijn niet bijgewerkt");
+  if (!na.includes("Vergrendeld")) throw new Error("vergrendeld blok verloor zijn slot");
+});
+
 await step("alle AI-blokken genereren", async () => {
   await goHash("#/vacature/" + VID + "/tekst");
   await clickText("Alle AI-blokken genereren");
