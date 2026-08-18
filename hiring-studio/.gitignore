@@ -11,3 +11,5 @@ prisma/dev.db*
 tsconfig.tsbuildinfo
 e2e/e2e-out.txt
 e2e/e2e-error.png
+e2e-out.txt
+e2e-error.png
