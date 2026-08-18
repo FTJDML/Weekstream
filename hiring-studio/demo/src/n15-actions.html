@@ -1,0 +1,439 @@
+<script>
+"use strict";
+
+/* =====================================================================
+   Actielaag: bindingen naar de state en de acties achter de knoppen.
+   ===================================================================== */
+
+const ARRAY_FIELDS = { titles: 1, employers: 1, coreSkills: 1 };
+const SCRATCH = {};
+
+function coerce(el, raw) {
+  if (el.type === "checkbox") return el.checked;
+  if (el.type === "number") return raw === "" ? null : Number(raw);
+  if (el.type === "date") return raw ? new Date(raw + "T09:00:00").toISOString() : null;
+  return raw;
+}
+
+function applyBind(path, value, el) {
+  const parts = path.split(".");
+  const head = parts[0];
+
+  if (path === "session.user") { DB.currentUserId = value; toast("Je werkt nu als " + me().name + " (" + L.role[me().role] + ")."); return true; }
+
+  if (head === "filter") {
+    const key = parts[1];
+    const f = Object.assign({}, route.filters);
+    if (value === "" || value === null) delete f[key]; else f[key] = value;
+    const qs = new URLSearchParams(f).toString();
+    go("#/" + route.page + (qs ? "?" + qs : ""));
+    return false;
+  }
+
+  if (head === "settings") { DB.settings.conversions[parts[2]] = value; toast("Standaardconversie bijgewerkt."); return true; }
+  if (head === "ud") { DB.urgencyDefaults[Number(parts[1])][parts[2]] = value; toast("Standaardinzet bijgewerkt."); return true; }
+  if (head === "std") {
+    const sb = DB.standardBlocks[Number(parts[1])];
+    const fieldName = parts[2];
+    if (["nl", "en"].includes(fieldName) && sb[fieldName] !== value) sb.version += 1;
+    sb[fieldName] = value;
+    toast("Vaste tekst bijgewerkt" + (["nl", "en"].includes(fieldName) ? " naar versie " + sb.version + "." : "."));
+    return true;
+  }
+  if (head === "user") { DB.users[Number(parts[1])][parts[2]] = value; toast("Teamlid bijgewerkt."); return true; }
+  if (head === "newPick") { SCRATCH[path] = value; return false; }
+
+  if (head === "vac") {
+    const v = vacancy(parts[1]);
+    if (!v) return false;
+    const rest = parts.slice(2);
+    const changed = [];
+
+    /* tekstblokken: textBlocks#KEY|LANG.field */
+    if (rest[0].startsWith("textBlocks#")) {
+      const spec = rest[0].slice("textBlocks#".length).split("|");
+      const blk = v.textBlocks.find((b) => b.key === spec[0] && b.lang === spec[1]);
+      if (!blk || blk.locked) { toast("Dit blok is vergrendeld en wordt niet overschreven."); return true; }
+      const f = rest[1];
+      if (f === "content" && blk.content !== value) {
+        pushHistory(blk, "Vóór handmatige bewerking");
+        blk.content = value;
+        blk.status = "EDITED";
+        if (blk.source === "AI") blk.source = "CUSTOM";
+        logChange(v, "UPDATE", "VacancyTextBlock", 'Blok "' + L.block[blk.key] + '" handmatig aangepast.');
+        toast("Blok handmatig aangepast. Status: handmatig aangepast.");
+      } else if (f !== "content") {
+        blk[f] = value;
+        logChange(v, "UPDATE", "VacancyTextBlock", 'Instellingen van blok "' + L.block[blk.key] + '" bijgewerkt.');
+      }
+      return true;
+    }
+
+    if (rest[0] === "funnelTargets") { v.funnelTargets[rest[1]] = value === null ? 0 : value; return true; }
+    if (rest[0] === "conv") { v.conversions = Object.assign({}, conversionsFor(v)); v.conversions[rest[1]] = value; return true; }
+
+    /* strategie-persona: strategy.personas#KIND.field */
+    if (rest[0] === "strategy" && rest[1] && rest[1].startsWith("personas#")) {
+      const kind = rest[1].slice("personas#".length);
+      const pers = v.strategy && v.strategy.personas.find((x) => x.kind === kind);
+      if (!pers) return false;
+      const f = rest[2];
+      pers[f] = ARRAY_FIELDS[f] ? splitList(value) : value;
+      return true;
+    }
+
+    /* generiek pad, met #id voor array-items */
+    let target = v;
+    for (let i = 0; i < rest.length - 1; i++) {
+      const seg = rest[i];
+      if (seg.includes("#")) {
+        const [listName, itemId] = seg.split("#");
+        const list = target[listName];
+        target = Array.isArray(list) ? list.find((x) => x.id === itemId) : undefined;
+      } else {
+        target = target[seg];
+      }
+      if (!target) return false;
+    }
+    const last = rest[rest.length - 1];
+    const before = target[last];
+    target[last] = value;
+
+    const full = rest.join(".");
+    if (full === "status" && before !== value) {
+      logChange(v, "STATUS", "Vacancy", "Fase gewijzigd naar " + L.status[value] + " (was " + L.status[before] + ").");
+      const open = readiness(v).filter((i) => !i.ok);
+      if (value === "HANDOVER" && open.length) {
+        toast("Overgedragen aan recruitment. Let op: " + open.length + " punt(en) uit de checklist staan nog open.");
+      } else {
+        toast("Fase gewijzigd naar " + L.status[value] + ".");
+      }
+      return true;
+    }
+    if (full === "urgency.level" && before !== value) {
+      logChange(v, "UPDATE", "Urgency", "Urgentie gezet op " + L.urgency[value] + ".");
+      toast("Urgentie gewijzigd. De standaardinzet en feedbacktermijn in het recruitmentplan volgen dit niveau.");
+      return true;
+    }
+
+    /* stale-markering op bronvelden */
+    const map = [
+      [/^publicTitle$/, ["need.title"]], [/^businessUnit$/, ["need.businessUnit"]],
+      [/^need\.(location|workModel|onsiteDays)$/, ["need.location", "need.workModel"]],
+      [/^need\.seniority$/, ["need.seniority"]],
+      [/^profile\.mustHaves/, ["profile.mustHaves"]], [/^profile\.preferences/, ["profile.preferences"]],
+      [/^profile\.languages/, ["profile.languages"]], [/^profile\.certificates/, ["profile.certificates"]],
+      [/^profile\.(education|minYears|desiredSectors|retail|consultancy|experiencePublic)/, ["profile.education", "profile.experience"]],
+      [/^profile\.sponsorship/, ["profile.sponsorship"]],
+      [/^expectations/, ["expectations"]], [/^attractiveness/, ["attractiveness"]],
+      [/^publication\./, ["publication"]], [/^recruiterId$/, ["publication"]],
+    ];
+    map.forEach(([re, fields]) => { if (re.test(full)) fields.forEach((f) => changed.push(f)); });
+    if (changed.length) {
+      const n = markStale(v, changed);
+      if (n) toast(n + " tekstblok(ken) op “opnieuw controleren” gezet. Vergrendelde blokken bleven ongemoeid.");
+    }
+    return true;
+  }
+  return false;
+}
+
+function pushHistory(blk, note) {
+  if (blk.content === null || blk.content === undefined) return;
+  blk.history.unshift({ at: new Date().toISOString(), content: blk.content, source: blk.source, status: blk.status, by: me().name, note });
+  blk.history = blk.history.slice(0, 10);
+}
+
+/* ---------- blokgeneratie ---------- */
+
+function doGenerate(v, keys, lang) {
+  const ctx = publicContext(v, lang);
+  const candidates = v.textBlocks.filter((b) =>
+    b.lang === lang && b.include && !b.locked &&
+    (b.source === "AI" || b.source === "STANDARD_PLUS_CUSTOM") &&
+    (!keys.length || keys.includes(b.key)));
+  const skippedLocked = v.textBlocks.filter((b) => b.locked && keys.includes(b.key)).length;
+
+  if (!candidates.length) {
+    toast(skippedLocked
+      ? "Generatie overgeslagen: het gevraagde blok is vergrendeld."
+      : "Geen blokken die door AI gevuld mogen worden. Zet de tekstbron op AI of standaard + custom.");
+    return 0;
+  }
+
+  candidates.forEach((blk) => {
+    const res = generateBlock(blk.key, ctx, lang);
+    pushHistory(blk, "Vóór generatie");
+    let content = res.content;
+    if (blk.source === "STANDARD_PLUS_CUSTOM" && blk.standardBlockId) {
+      const std = DB.standardBlocks.find((s) => s.blockId === blk.standardBlockId);
+      const stdText = std ? (lang === "EN" ? std.en || std.nl : std.nl) : "";
+      if (stdText) content = [stdText, content].filter(Boolean).join("\n\n");
+    }
+    const exact = (blk.exactText || "").trim();
+    if (exact && !content.includes(exact)) content = content + "\n\n" + exact;
+    const warnings = res.warnings.slice();
+    if (lang === "EN" && content) {
+      warnings.push("Mock-AI vertaalt niet: de vaste zinnen zijn Engels, maar de inhoud uit de intake staat in het Nederlands. Met een echte AI-provider wordt dit wél vertaald.");
+    }
+    blk.content = content;
+    blk.status = "GENERATED";
+    blk.sourceFieldIds = Array.from(new Set(res.sourceFieldIds));
+    blk.warnings = warnings;
+    blk.generatedAt = new Date().toISOString();
+    blk.approvedAt = null;
+  });
+
+  logChange(v, "GENERATE", "VacancyTextBlock", candidates.length + " tekstblok(ken) gegenereerd in het " +
+    (lang === "NL" ? "Nederlands" : "Engels") + (skippedLocked ? "; " + skippedLocked + " vergrendeld blok overgeslagen" : "") + ".");
+  return candidates.length;
+}
+
+/* ---------- acties ---------- */
+
+const ACTIONS = {
+  goto: (d) => go(d.href),
+  clearFilters: () => go("#/" + route.page),
+  print: () => { window.print(); return false; },
+  copy: (d, el) => {
+    const text = COPY_STORE[d.copy] || "";
+    const done = () => { const old = el.textContent; el.textContent = "Gekopieerd"; setTimeout(() => { el.textContent = old; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    else fallbackCopy(text, done);
+    return false;
+  },
+  switchUser: (d) => { DB.currentUserId = d.user; toast("Je werkt nu als " + me().name + " (" + L.role[me().role] + ")."); },
+  newVacancy: () => go("#/nieuw"),
+
+  genBlock: (d) => { const v = vacancy(d.vid); if (doGenerate(v, [d.key], d.lang)) toast("Blok gegenereerd. Andere blokken zijn niet aangeraakt."); },
+  genAll: (d) => { const v = vacancy(d.vid); const n = doGenerate(v, [], d.lang); if (n) toast(n + " blokken gegenereerd. Vergrendelde blokken zijn overgeslagen."); },
+  approveBlock: (d) => {
+    const v = vacancy(d.vid);
+    const blk = v.textBlocks.find((b) => b.key === d.key && b.lang === d.lang);
+    if (!blk.content || !blk.content.trim()) { toast("Een leeg blok kan niet worden goedgekeurd."); return; }
+    blk.status = "APPROVED"; blk.approvedAt = new Date().toISOString();
+    logChange(v, "APPROVE", "VacancyTextBlock", 'Blok "' + L.block[blk.key] + '" goedgekeurd.');
+    toast("Blok goedgekeurd.");
+  },
+  toggleLock: (d) => {
+    const v = vacancy(d.vid);
+    const blk = v.textBlocks.find((b) => b.key === d.key && b.lang === d.lang);
+    blk.locked = !blk.locked;
+    blk.status = blk.locked ? "LOCKED" : (blk.approvedAt ? "APPROVED" : "EDITED");
+    logChange(v, blk.locked ? "LOCK" : "UNLOCK", "VacancyTextBlock", 'Blok "' + L.block[blk.key] + '" ' + (blk.locked ? "vergrendeld" : "ontgrendeld") + ".");
+    toast(blk.locked ? "Blok vergrendeld. Het wordt nooit overschreven, ook niet bij bulkgeneratie." : "Blok ontgrendeld.");
+  },
+  restoreBlock: (d) => {
+    const v = vacancy(d.vid);
+    const blk = v.textBlocks.find((b) => b.key === d.key && b.lang === d.lang);
+    if (!blk.history.length) { toast("Er is geen eerdere versie om naar terug te zetten."); return; }
+    const prev = blk.history.shift();
+    pushHistory(blk, "Vóór herstellen");
+    blk.content = prev.content; blk.source = prev.source; blk.status = "EDITED"; blk.approvedAt = null;
+    logChange(v, "UPDATE", "VacancyTextBlock", 'Blok "' + L.block[blk.key] + '" hersteld naar een eerdere versie.');
+    toast("Vorige versie teruggezet.");
+  },
+  resetStandard: (d) => {
+    const v = vacancy(d.vid);
+    const blk = v.textBlocks.find((b) => b.key === d.key && b.lang === d.lang);
+    const std = DB.standardBlocks.find((s) => s.blockId === blk.standardBlockId);
+    if (!std) { toast("Dit blok is niet gekoppeld aan een vaste tekst."); return; }
+    pushHistory(blk, "Vóór herstel vaste tekst");
+    blk.content = d.lang === "EN" ? std.en || std.nl : std.nl;
+    blk.status = "APPROVED"; blk.locked = true;
+    logChange(v, "UPDATE", "StandardTextBlock", 'Vaste tekst "' + std.name + '" opnieuw ingevoegd.');
+    toast("Vaste tekst opnieuw ingevoegd en vergrendeld.");
+  },
+  insertStandard: (d) => {
+    const v = vacancy(d.vid);
+    let n = 0;
+    BLOCK_SPECS.filter((s) => s.std).forEach((spec) => {
+      const std = DB.standardBlocks.find((s) => s.blockId === spec.std && s.active);
+      const blk = v.textBlocks.find((b) => b.key === spec.key && b.lang === d.lang);
+      if (!std || !blk) return;
+      blk.standardBlockId = std.blockId;
+      if (spec.source === "STANDARD") {
+        blk.content = d.lang === "EN" ? std.en || std.nl : std.nl;
+        blk.status = "APPROVED"; blk.locked = true; blk.generatedAt = new Date().toISOString();
+        n++;
+      }
+    });
+    logChange(v, "UPDATE", "StandardTextBlock", "Vaste CGI-teksten ingevoegd: " + n + " vergrendeld blok(ken) gevuld.");
+    toast(n + " vaste CGI-teksten ingevoegd en vergrendeld. AI herschrijft die nooit.");
+  },
+  addLanguage: (d) => {
+    const v = vacancy(d.vid);
+    if (v.textBlocks.some((b) => b.lang === d.lang)) return;
+    v.textBlocks = v.textBlocks.concat(makeTextBlocks(d.lang));
+    logChange(v, "CREATE", "VacancyTextBlock", "Tekstblokken aangemaakt voor taal " + d.lang + ".");
+    toast("Blokkenset voor " + L.outLang[d.lang] + " aangemaakt.");
+    go(vLink(v, "tekst") + "?lang=" + d.lang);
+    return false;
+  },
+  genVariants: (d) => {
+    const v = vacancy(d.vid);
+    const { master, unapproved } = buildMaster(v, d.lang, false);
+    if (!master.trim()) { toast("Er is nog geen mastervacature. Genereer eerst de tekstblokken."); return; }
+    ["WEBSITE", "LINKEDIN_JOB", "LINKEDIN_POST", "REFERRAL"].forEach((ch) => {
+      const res = generateVariant(v, ch, d.lang);
+      if (unapproved.length) res.warnings.unshift("Let op: " + unapproved.length + " blok(ken) in de mastervacature zijn nog niet goedgekeurd (" + unapproved.join(", ") + ").");
+      res.generatedAt = new Date().toISOString();
+      const i = v.channelVariants.findIndex((x) => x.channel === ch && x.lang === d.lang);
+      if (i >= 0) v.channelVariants[i] = res; else v.channelVariants.push(res);
+    });
+    logChange(v, "GENERATE", "ChannelVariant", "Kanaalvarianten gegenereerd: website, LinkedIn-vacature, LinkedIn-post en referral (" + d.lang + ").");
+    toast("Vier kanaalvarianten gegenereerd uit de mastervacature.");
+  },
+
+  genStrategy: (d) => {
+    const v = vacancy(d.vid);
+    v.strategy = generateStrategy(v);
+    if (!v.weeklyActivities.length) {
+      v.weeklyActivities = v.strategy.weeklyActivities.map((a) => ({ id: uid("wa"), activity: a.activity, target: a.target, owner: a.owner, note: a.note }));
+    }
+    if (!Object.keys(v.funnelTargets).length) {
+      v.funnelTargets = backCalculateFunnel(v.need.hires, conversionsFor(v), v.inboundSharePct);
+    }
+    v.strategy.channelPlan.forEach((plan) => {
+      const ch = v.channels.find((c) => L.channel[c.channel] === plan.channel);
+      if (!ch) return;
+      if (!ch.weeklyActivity) ch.weeklyActivity = plan.weeklyActivity;
+      if (!ch.stopRule) ch.stopRule = plan.stopRule;
+    });
+    logChange(v, "GENERATE", "RecruitmentStrategy", "Recruitmentstrategie gegenereerd met 3 talentpersona's.");
+    toast("Strategie gegenereerd: Strategy Card, drie persona's, kanaalplan en risico's.");
+  },
+  approvePersona: (d) => {
+    const v = vacancy(d.vid);
+    const p = v.strategy.personas.find((x) => x.kind === d.kind);
+    p.approved = true;
+    logChange(v, "APPROVE", "TalentPersona", "Talentpersona " + L.persona[d.kind] + " goedgekeurd.");
+    toast("Persona goedgekeurd. Hij doet nu mee in de sourcing.");
+  },
+  genLinkedIn: (d) => {
+    const v = vacancy(d.vid);
+    v.linkedInStrategy = generateLinkedIn(v);
+    const existing = new Set(v.jobTitles.map((t) => t.title.toLowerCase()));
+    let added = 0;
+    v.linkedInStrategy.suggestedExtraTitles.forEach((t) => {
+      if (existing.has(t.toLowerCase())) return;
+      v.jobTitles.push({ id: uid("jt"), title: t, kind: "ALTERNATIVE", aiSuggested: true, approved: false });
+      added++;
+    });
+    logChange(v, "GENERATE", "LinkedInStrategy", "LinkedIn Recruiter-strategie gegenereerd met 3 zoekvarianten. " + added + " titelsuggestie(s) toegevoegd.");
+    toast("LinkedIn-strategie gegenereerd. " + added + " titelsuggesties wachten op goedkeuring.");
+  },
+  genScript: (d) => {
+    const v = vacancy(d.vid);
+    v.recruiterScript = generateScript(v, 30);
+    v.scorecard = v.recruiterScript.scorecard;
+    if (!v.interviewStages.length) {
+      v.interviewStages.push({ id: uid("s"), name: "Recruiterscreen", owner: userName(v.recruiterId) || "", durationMinutes: 30,
+        goal: "Praktische aansluiting, relevante ervaring en motivatie." });
+    }
+    const nq = v.recruiterScript.sections.reduce((s, x) => s + x.questions.length, 0);
+    logChange(v, "GENERATE", "RecruiterScript", "Gespreksleidraad van circa " + v.recruiterScript.totalMinutes +
+      " minuten gegenereerd (" + nq + " vragen, " + v.scorecard.length + " reviewcriteria).");
+    toast("Gespreksleidraad gegenereerd: " + nq + " vragen en " + v.scorecard.length + " reviewcriteria.");
+  },
+  recalcFunnel: (d) => {
+    const v = vacancy(d.vid);
+    v.funnelTargets = backCalculateFunnel(v.need.hires, conversionsFor(v), v.inboundSharePct);
+    logChange(v, "UPDATE", "FunnelTarget", "Funneldoelen teruggerekend vanaf " + v.need.hires + " hire(s), " + v.inboundSharePct + "% instroom via inbound.");
+    toast("Funnel teruggerekend vanaf " + v.need.hires + " hire(s).");
+  },
+  proposePlan: (d) => {
+    const v = vacancy(d.vid);
+    const p = proposePlan(v);
+    if (!p) { toast("Vul eerst een gewenste startdatum in bij Rol & context."); return; }
+    v.plan = p;
+    logChange(v, "UPDATE", "Plan", "Planning voorgesteld, teruggerekend vanaf " + fmtDate(v.need.desiredStartDate) + ".");
+    toast("Planning voorgesteld vanaf de startdatum. Pas de data aan waar dat nodig is.");
+  },
+
+  addItem: (d) => {
+    const v = vacancy(d.vid);
+    const list = resolveList(v, d.list);
+    if (!list) return;
+    list.push(newItemFor(d.list, v));
+    toast("Toegevoegd. Vul de velden in; ze worden direct opgeslagen.");
+  },
+  removeItem: (d) => {
+    const v = vacancy(d.vid);
+    const list = resolveList(v, d.list);
+    const i = list.findIndex((x) => x.id === d.item);
+    if (i >= 0) { list.splice(i, 1); toast("Verwijderd."); }
+    if (d.list === "profile.mustHaves") markStale(v, ["profile.mustHaves"]);
+    if (d.list === "profile.preferences") markStale(v, ["profile.preferences"]);
+    if (d.list === "profile.languages") markStale(v, ["profile.languages"]);
+    if (d.list === "expectations") markStale(v, ["expectations"]);
+  },
+  approveTitle: (d) => {
+    const v = vacancy(d.vid);
+    const t = v.jobTitles.find((x) => x.id === d.item);
+    t.approved = true; t.aiSuggested = false;
+    const cur = splitList(v.search.alternativeTitles);
+    if (!cur.some((x) => x.toLowerCase() === t.title.toLowerCase())) {
+      v.search.alternativeTitles = cur.concat([t.title]).join(", ");
+    }
+    logChange(v, "APPROVE", "JobTitle", "AI-suggestie goedgekeurd en toegevoegd aan de zoektermen: " + t.title);
+    toast("Titel goedgekeurd en toegevoegd aan de alternatieve zoektitels.");
+  },
+  rejectTitle: (d) => {
+    const v = vacancy(d.vid);
+    const i = v.jobTitles.findIndex((x) => x.id === d.item);
+    const t = v.jobTitles[i];
+    v.jobTitles.splice(i, 1);
+    logChange(v, "DELETE", "JobTitle", "AI-suggestie verworpen: " + t.title);
+    toast("Suggestie verworpen.");
+  },
+  prefillSearch: (d) => {
+    const v = vacancy(d.vid), p = v.profile;
+    v.search.primaryTitles = p.desiredCurrentTitles || v.search.primaryTitles;
+    v.search.alternativeTitles = p.alternativeTitles || v.search.alternativeTitles;
+    logChange(v, "UPDATE", "Search", "Zoektitels overgenomen uit het kandidaatprofiel (één bron van waarheid).");
+    toast("Titels overgenomen uit het profiel. Sectoren, regio en talen worden bij generatie automatisch meegenomen.");
+  },
+  addPicklist: (d) => {
+    const val = SCRATCH["newPick." + d.list];
+    if (!val) { toast("Vul eerst een waarde in."); return; }
+    if (!DB.picklists[d.list].includes(val)) DB.picklists[d.list].push(val);
+    delete SCRATCH["newPick." + d.list];
+    toast("Optie toegevoegd aan de keuzelijst.");
+  },
+};
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.setAttribute("readonly", "");
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e) { /* klembord niet beschikbaar */ }
+  document.body.removeChild(ta);
+  done();
+}
+
+function resolveList(v, path) {
+  const parts = path.split(".");
+  let t = v;
+  for (let i = 0; i < parts.length - 1; i++) t = t[parts[i]];
+  return t[parts[parts.length - 1]];
+}
+
+function newItemFor(list, v) {
+  const id = uid("n");
+  switch (list) {
+    case "profile.languages": return { id, language: "", importance: "MUST_HAVE", speaking: "", writing: "", neededFor: "", businessReason: "", isPublic: true };
+    case "profile.certificates": return { id, name: "", importance: "PREFERENCE", alternativeAllowed: false, alternatives: "", isPublic: true };
+    case "profile.mustHaves": return { id, description: "", whyNecessary: "", howVerified: "", isPublic: true, altEvidence: false };
+    case "profile.preferences": return { id, description: "", whyDesired: "", isPublic: true };
+    case "profile.blockers": return { id, description: "", kind: "REVIEW_POINT", discussInStage: "", recruiterNote: "" };
+    case "expectations": return { id, title: "", outcome: "", activities: "", stakeholder: "", timeframe: "", responsibilityLevel: "", successCriteria: "", isPublic: true };
+    case "channels": return { id, channel: "CUSTOM", inUse: true, evaluationDate: null, weeklyActivity: "", stopRule: "", note: "" };
+    case "targetCompanies": return { id, companyName: "", desiredTitles: "", priority: "MEDIUM", outreachAllowed: true, conflictNote: "" };
+    case "weeklyActivities": return { id, activity: "", target: 0, owner: userName(v.recruiterId) || "", note: "" };
+    case "interviewStages": return { id, name: "", owner: "", durationMinutes: 30, goal: "" };
+    default: return { id };
+  }
+}
+</script>

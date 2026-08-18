@@ -1,0 +1,223 @@
+<script>
+"use strict";
+
+/* =====================================================================
+   Weergavelaag: hash-routing, gedelegeerde events en een set kleine
+   bouwstenen. Velden schrijven direct naar de state zodra je het veld
+   verlaat.
+   ===================================================================== */
+
+const NAV = [
+  { href: "#/vacatures", label: "Vacatures" },
+  { href: "#/beheer", label: "Beheer" },
+];
+
+const TABS = [
+  { id: "rol", label: "Rol & context", pk: "rol" },
+  { id: "profiel", label: "Kandidaatprofiel", pk: "profiel" },
+  { id: "tekst", label: "Vacaturetekst", pk: "tekst" },
+  { id: "strategie", label: "Recruitmentplan", pk: "strategie" },
+  { id: "linkedin", label: "LinkedIn-strategie", pk: "linkedin" },
+  { id: "documenten", label: "Documenten" },
+];
+
+let route = { page: "vacatures", id: null, tab: "rol", lang: "NL", block: null, doc: null, filters: {} };
+
+function parseHash() {
+  const raw = (location.hash || "#/vacatures").replace(/^#\/?/, "");
+  const [pathPart, queryPart] = raw.split("?");
+  const seg = pathPart.split("/").filter(Boolean);
+  const qs = new URLSearchParams(queryPart || "");
+  const r = { page: seg[0] || "vacatures", id: null, tab: "rol",
+    lang: qs.get("lang") === "EN" ? "EN" : "NL", block: qs.get("block"), doc: qs.get("doc"), filters: {} };
+  if (r.page === "vacature") { r.id = seg[1] || null; r.tab = seg[2] || "rol"; }
+  ["status", "recruiter", "q"].forEach((k) => { const val = qs.get(k); if (val) r.filters[k] = val; });
+  return r;
+}
+
+function go(hash) { location.hash = hash; }
+function toast(msg) {
+  const box = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3600);
+}
+
+/* ---------- bouwstenen ---------- */
+
+function chip(text, tone) { return '<span class="chip' + (tone ? " " + tone : "") + '">' + esc(text) + "</span>"; }
+const URGENCY_TONE = { HIGH: "crit", NORMAL: "", LOW: "hold" };
+const STATUS_TONE = { CONCEPT: "", IN_INTAKE: "warn", HANDOVER: "accent", LIVE: "ok", CLOSED: "hold" };
+const TEXT_TONE = { MISSING: "", GENERATED: "accent", EDITED: "accent", STALE: "warn", APPROVED: "ok", LOCKED: "hold" };
+
+function urgencyChip(level, short) { return level ? chip(short ? L.urgencyShort[level] : L.urgency[level], URGENCY_TONE[level]) : ""; }
+function statusChip(s) { return chip(L.status[s], STATUS_TONE[s]); }
+function textStatusChip(s) { return chip(L.textStatus[s], TEXT_TONE[s]); }
+function aiChip() { return chip("AI-suggestie — nog goedkeuren", "accent"); }
+
+function card(title, bodyHtml, headExtra, cls) {
+  return '<section class="card ' + (cls || "") + '">' +
+    (title ? '<div class="card-head"><h2>' + esc(title) + "</h2>" + (headExtra || "") + "</div>" : "") +
+    '<div class="card-body">' + bodyHtml + "</div></section>";
+}
+
+function field(label, controlHtml, opts) {
+  opts = opts || {};
+  const meta = [];
+  if (opts.required === true) meta.push('<span class="chip plain" title="Verplicht veld">verplicht</span>');
+  if (opts.required === false) meta.push('<span class="xs faint">optioneel</span>');
+  if (opts.visibility) meta.push(chip(opts.visibility === "PUBLIC" ? "Publiek" : "Intern", opts.visibility === "PUBLIC" ? "accent" : ""));
+  if (opts.importance) meta.push(chip(L.importance[opts.importance], opts.importance === "MUST_HAVE" ? "crit" : opts.importance === "PREFERENCE" ? "warn" : "accent"));
+  return '<div class="field"><div class="field-head"><label>' + esc(label) + "</label>" + meta.join("") + "</div>" +
+    controlHtml + (opts.hint ? '<p class="xs faint">' + esc(opts.hint) + "</p>" : "") + "</div>";
+}
+
+function inp(bind, value, opts) {
+  opts = opts || {};
+  return '<input data-bind="' + esc(bind) + '" type="' + (opts.type || "text") + '" value="' + esc(value === null || value === undefined ? "" : value) + '"' +
+    (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") +
+    (opts.min !== undefined ? ' min="' + opts.min + '"' : "") + (opts.max !== undefined ? ' max="' + opts.max + '"' : "") +
+    (opts.disabled ? " disabled" : "") + ">";
+}
+function area(bind, value, rows, opts) {
+  opts = opts || {};
+  return '<textarea data-bind="' + esc(bind) + '" rows="' + (rows || 3) + '"' + (opts.disabled ? " disabled" : "") +
+    (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + ">" + esc(value || "") + "</textarea>";
+}
+function sel(bind, value, options, opts) {
+  opts = opts || {};
+  const list = Array.isArray(options) ? options : Object.entries(options).map(([v, l]) => ({ value: v, label: l }));
+  return '<select data-bind="' + esc(bind) + '"' + (opts.disabled ? " disabled" : "") + ">" +
+    (opts.placeholder !== undefined ? '<option value="">' + esc(opts.placeholder) + "</option>" : "") +
+    list.map((o) => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(value) ? " selected" : "") + ">" + esc(o.label) + "</option>").join("") +
+    "</select>";
+}
+function check(bind, checked, label, opts) {
+  opts = opts || {};
+  const id = "cb-" + Math.random().toString(36).slice(2, 9);
+  return '<label class="checkline" for="' + id + '"><input id="' + id + '" type="checkbox" data-bind="' + esc(bind) + '"' +
+    (checked ? " checked" : "") + (opts.disabled ? " disabled" : "") + "><span>" + esc(label) + "</span></label>";
+}
+function btn(label, act, params, opts) {
+  opts = opts || {};
+  const data = Object.entries(params || {}).map(([k, v]) => ' data-' + k + '="' + esc(v) + '"').join("");
+  return '<button class="' + (opts.variant || "") + (opts.sm ? " sm" : "") + '" data-act="' + esc(act) + '"' + data +
+    (opts.disabled ? " disabled" : "") + (opts.title ? ' title="' + esc(opts.title) + '"' : "") + ">" + esc(label) + "</button>";
+}
+const COPY_STORE = {};
+function copyBtn(text, label) {
+  const id = uid("copy");
+  COPY_STORE[id] = text;
+  return btn(label || "Kopiëren", "copy", { copy: id }, { variant: "outline", sm: true });
+}
+
+function note(html, tone) { return '<div class="note ' + (tone || "") + '">' + html + "</div>"; }
+function empty(title, desc) { return '<div class="empty"><p><b>' + esc(title) + "</b></p>" + (desc ? '<p class="small muted">' + esc(desc) + "</p>" : "") + "</div>"; }
+function bar(pct) { return '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>'; }
+function facts(pairs) {
+  return '<dl class="facts">' + pairs.filter(Boolean).map(([k, val]) => "<dt>" + esc(k) + "</dt><dd>" + (val && val.html ? val.html : esc(val === "" || val === null || val === undefined ? "—" : val)) + "</dd>").join("") + "</dl>";
+}
+
+/* ---------- schil ---------- */
+
+function renderShell() {
+  const u = me();
+  document.getElementById("appbar").innerHTML =
+    '<div class="appbar-in">' +
+      '<a class="brand" href="#/vacatures" style="color:inherit">' +
+        '<span class="logo">CGI</span><span class="rule"></span>' +
+        '<span class="name">Retail Hiring Studio<span>Retail &amp; Consumer Services Nederland</span></span>' +
+      "</a>" +
+      '<nav class="appnav">' + NAV.map((n) => '<a href="' + n.href + '"' +
+        (("#/" + route.page) === n.href || (route.page === "vacature" && n.href === "#/vacatures") ? ' aria-current="page"' : "") +
+        ">" + esc(n.label) + "</a>").join("") + "</nav>" +
+      '<div class="whoami"><span class="lbl">Ingelogd als</span>' +
+        sel("session.user", DB.currentUserId, DB.users.map((x) => ({ value: x.id, label: x.name + " — " + L.role[x.role] }))) +
+      "</div>" +
+    "</div>";
+}
+
+/* ---------- introductie ---------- */
+
+function demoNotice() {
+  return '<section class="card" style="border-color:var(--accent-line)">' +
+    '<div class="card-head"><h2>Klikbare demo</h2>' +
+    '<div class="row">' + chip("Mock-AI", "warn") + chip("Geen server", "") + "</div></div>" +
+    '<div class="card-body">' +
+    '<p class="small muted">De tool doet drie dingen: een scherp gewenst profiel vastleggen, daaruit een vacaturetekst genereren, ' +
+    "en recruitment een overdracht geven met planning en reviewcriteria. De voorbeeldvacature is volledig ingevuld; " +
+    "wijzigingen leven in je browsergeheugen en verdwijnen als je de pagina herlaadt.</p>" +
+    '<div class="grid g2">' +
+    '<div class="subcard tint"><p class="eyebrow">Probeer dit</p><ol class="stack" style="gap:5px;padding-left:18px;margin:8px 0 0">' +
+    ['Open <b>Senior Data &amp; AI Consultant Retail</b> → <b>Vacaturetekst</b> en klik <b>Alle AI-blokken genereren</b>. Rechts zie je welke bronvelden zijn gebruikt.',
+     "Pas één blok aan, vergrendel het, en genereer opnieuw: het vergrendelde blok blijft staan.",
+     "Ga naar <b>Recruitmentplan</b>, genereer de strategie en de gespreksleidraad, en laat de planning voorstellen.",
+     "Ga naar <b>Documenten</b> en print of kopieer de drie uitvoerdocumenten.",
+     "Wijzig iets bij <b>Functiespecifieke aantrekkelijkheid</b>: gekoppelde tekstblokken gaan op “opnieuw controleren”."]
+      .map((x) => "<li>" + x + "</li>").join("") + "</ol></div>" +
+    '<div class="subcard tint"><p class="eyebrow">Twee harde grenzen</p>' +
+    '<div class="stack stack-10" style="margin-top:8px">' +
+    '<p class="small">Interne informatie komt <b>nooit</b> in publieke output. Salarisrange, interne motivatie en interne rolnaam zitten niet in de context die de tekstgeneratie krijgt. Zet bij Publicatie-instellingen “Salaris opnemen” aan en genereer opnieuw om te zien dat het alleen dán meekomt.</p>' +
+    '<p class="small">Er is <b>geen</b> automatische kandidaatbeslissing. Geen cv-screening, geen ranking, geen score. De reviewcriteria zijn een checklist voor de recruiter; de weging blijft mensenwerk.</p>' +
+    "</div></div></div></div></section>";
+}
+
+/* ---------- vacatureoverzicht ---------- */
+
+function filterRows(rows, f) {
+  return rows.filter((r) => {
+    if (f.status && r.status !== f.status) return false;
+    if (f.recruiter) { if (f.recruiter === "NONE" ? !!r.recruiterId : r.recruiterId !== f.recruiter) return false; }
+    if (f.q) {
+      const q = f.q.toLowerCase();
+      if (!(r.publicTitle.toLowerCase().includes(q) || r.internalId.toLowerCase().includes(q) || (r.businessUnit || "").toLowerCase().includes(q))) return false;
+    }
+    return true;
+  });
+}
+
+function vacancyTable(rows) {
+  if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
+  return '<div class="tablewrap"><table><thead><tr>' +
+    ["Vacature", "Businessunit", "Urgentie", "Status", "Hiring manager", "Recruiter", "Hires", "Startdatum", "Gereed voor recruitment"]
+      .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    rows.map((r) => {
+      const dtd = daysUntil(r.desiredStartDate);
+      return "<tr>" +
+        '<td style="min-width:220px"><a href="#/vacature/' + r.id + '/rol"><b>' + esc(r.publicTitle || "(geen titel)") + '</b></a><div class="mono faint">' + esc(r.internalId) + "</div></td>" +
+        "<td>" + esc(r.businessUnit || "—") + "</td>" +
+        "<td>" + urgencyChip(r.urgency, true) + "</td>" +
+        "<td>" + statusChip(r.status) + "</td>" +
+        "<td>" + esc(r.hiringManager || "—") + "</td>" +
+        "<td>" + (r.recruiter ? esc(r.recruiter) : '<span style="color:var(--warn)">Niet toegewezen</span>') + "</td>" +
+        '<td class="r">' + r.hires + "</td>" +
+        "<td>" + esc(fmtDate(r.desiredStartDate)) + (dtd === null ? "" : '<div class="xs faint">' + (dtd >= 0 ? "over " + dtd + " dagen" : Math.abs(dtd) + " dagen te laat") + "</div>") + "</td>" +
+        '<td style="min-width:150px">' + bar(r.ready) + '<div class="xs faint num">' + r.ready + "%</div></td>" +
+        "</tr>";
+    }).join("") + "</tbody></table></div>";
+}
+
+function viewVacancies() {
+  const all = vacancyRows();
+  const rows = filterRows(all, route.filters);
+  const f = route.filters;
+  const recruiters = DB.users.filter((u) => u.role === "RECRUITER");
+  return '<div class="stack stack-20">' +
+    '<div class="spread"><div><h1>Vacatures</h1><p class="small muted">' + rows.length + " van " + all.length +
+      " vacatures. Gesorteerd op fase en urgentie.</p></div>" +
+      btn("Nieuwe vacature", "newVacancy") + "</div>" +
+    demoNotice() +
+    '<section class="card"><div class="card-body" style="padding-top:16px"><div class="grid g4">' +
+      field("Zoeken", inp("filter.q", f.q || "", { placeholder: "Titel of vacature-ID" })) +
+      field("Status", sel("filter.status", f.status || "", L.status, { placeholder: "Alle statussen" })) +
+      field("Recruiter", sel("filter.recruiter", f.recruiter || "", [{ value: "NONE", label: "Zonder recruiter" }].concat(recruiters.map((x) => ({ value: x.id, label: x.name }))), { placeholder: "Alle recruiters" })) +
+      '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' + btn("Filters wissen", "clearFilters", {}, { variant: "outline" }) + "</div>" +
+    "</div></div></section>" +
+    '<section class="card"><div class="card-body" style="padding:0">' + vacancyTable(rows) + "</div></section>" +
+  "</div>";
+}
+</script>

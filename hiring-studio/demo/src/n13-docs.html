@@ -1,0 +1,270 @@
+<script>
+"use strict";
+
+/* =====================================================================
+   Documenten: de drie uitvoerbestanden. Op het scherm als papier, met
+   print-CSS zodat "Printen" een schone PDF oplevert. Alles is ook als
+   platte tekst te kopiëren, zodat het in een mail of Word kan.
+   ===================================================================== */
+
+const DOCS = [
+  { id: "vacaturetekst", label: "1. Vacaturetekst", desc: "De publieke tekst, klaar om te publiceren." },
+  { id: "profiel", label: "2. Profielprofiel voor recruitment", desc: "Wie zoeken we, waar vinden we die, en waar let je op." },
+  { id: "plan", label: "3. Recruitmentplan en deadlines", desc: "Aanpak, planning en evaluatiemomenten." },
+];
+
+function docHead(v, title, subtitle) {
+  return '<div class="dochead"><div><span class="logo">CGI</span>' +
+    '<p class="eyebrow" style="margin-top:6px">Retail &amp; Consumer Services Nederland</p></div>' +
+    '<div style="text-align:right"><p class="eyebrow">' + esc(subtitle) + '</p>' +
+    '<p class="mono faint">' + esc(v.internalId) + " · " + esc(fmtDate(new Date().toISOString())) + "</p></div></div>" +
+    "<h1>" + esc(title) + "</h1>";
+}
+
+function ul(items) {
+  const list = items.filter(Boolean);
+  return list.length ? "<ul>" + list.map((i) => "<li>" + (i && i.html ? i.html : esc(i)) + "</li>").join("") + "</ul>" : "";
+}
+function kv(pairs) {
+  const list = pairs.filter((x) => x && x[1]);
+  return list.length ? '<dl class="kv">' + list.map(([k, val]) => "<dt>" + esc(k) + "</dt><dd>" + esc(val) + "</dd>").join("") + "</dl>" : "";
+}
+
+/* ---------- document 1: vacaturetekst ---------- */
+
+function docVacancyText(v, lang) {
+  const rendered = buildMaster(v, lang, false);
+  if (!rendered.blocks.length) {
+    return docHead(v, v.publicTitle || "Vacaturetekst", "Vacaturetekst") +
+      '<p class="muted">Er is nog geen tekst. Ga naar het tabblad Vacaturetekst en genereer de blokken.</p>';
+  }
+  return docHead(v, v.publicTitle, "Vacaturetekst — " + L.outLang[lang]) +
+    kv([["Standplaats", [v.need.location, v.need.workModel ? L.workModel[v.need.workModel] : "",
+        v.need.onsiteDays ? v.need.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
+      ["Contractvorm", v.need.contractType ? L.contract[v.need.contractType] : ""],
+      ["Uren per week", v.need.hoursPerWeek ? String(v.need.hoursPerWeek) : ""],
+      ["Businessunit", v.businessUnit]]) +
+    rendered.blocks.map((r) => "<h2>" + esc(r.label) + '</h2><p class="pre">' + esc(r.content) + "</p>").join("") +
+    '<p class="docfoot">Publieke vacaturetekst. Interne informatie — salarisrange, interne rolnaam en de interne motivatie — ' +
+    "is bewust niet in deze tekst opgenomen" + (v.publication.includeSalary ? ", met uitzondering van de salarisindicatie die expliciet is vrijgegeven" : "") + ".</p>";
+}
+
+function docVacancyTextPlain(v, lang) {
+  const rendered = buildMaster(v, lang, true);
+  return [v.publicTitle, "", rendered.master].join("\n");
+}
+
+/* ---------- document 2: profielprofiel voor recruitment ---------- */
+
+function docProfile(v) {
+  const s = v.strategy, p = v.profile, sc = v.recruiterScript;
+  const head = docHead(v, "Profielprofiel — " + (v.publicTitle || "vacature"), "Voor recruitment");
+  if (!s) {
+    return head + '<p class="muted">Dit document wordt opgebouwd uit de recruitmentstrategie. Ga naar het tabblad Recruitmentplan ' +
+      "en genereer de strategie; daarna staat dit document klaar.</p>";
+  }
+  const c = s.card;
+  const langMust = p.languages.filter((l) => l.importance === "MUST_HAVE");
+  const hard = p.blockers.filter((x) => x.kind === "HARD_BLOCKER");
+  const review = p.blockers.filter((x) => x.kind !== "HARD_BLOCKER");
+
+  return head +
+    kv([["Aangevraagd door", userName(v.hiringManagerId)], ["Recruiter", userName(v.recruiterId) || "nog niet toegewezen"],
+      ["Aantal hires", String(v.need.hires)], ["Urgentie", L.urgencyShort[v.urgency.level]],
+      ["Gewenste startdatum", fmtDate(v.need.desiredStartDate)]]) +
+    "<h2>Kern van de rol</h2><p>" + esc(c.roleCore) + "</p>" +
+    "<h2>Wie zoeken we</h2>" +
+    "<h3>Ideale kandidaat</h3><p>" + esc(c.idealCandidate) + "</p>" +
+    "<h3>Minimaal acceptabel profiel</h3><p>" + esc(c.minimumAcceptable) + "</p>" +
+    '<div class="stripe"><p><b>Grootste recruitmentrisico</b></p><p>' + esc(c.biggestRisk) + "</p></div>" +
+    "<h2>Must-haves en waar je op let</h2>" +
+    (p.mustHaves.length
+      ? p.mustHaves.map((m, i) => "<h3>" + (i + 1) + ". " + esc(m.description) + "</h3>" +
+          (m.whyNecessary ? '<p class="muted">Waarom: ' + esc(m.whyNecessary) + "</p>" : "") +
+          (m.howVerified ? "<p>Controle: " + esc(m.howVerified) + "</p>" : "") +
+          (m.altEvidence ? '<p class="muted">Alternatief bewijs is toegestaan.</p>' : "")).join("")
+      : '<p class="muted">Nog geen must-haves vastgesteld.</p>') +
+    (p.preferences.length ? "<h3>Voorkeuren — nooit als eis behandelen</h3>" + ul(p.preferences.map((x) => x.description)) : "") +
+    "<h2>Harde randvoorwaarden</h2>" +
+    kv([["Taal", c.keyLanguageRequirement], ["Werkrecht", c.workRightPolicy],
+      ["Locatie en reizen", c.locationExpectation], ["Salarisrange (intern)", c.salaryRangeText]]) +
+    (langMust.length ? '<p class="muted">' + esc(langMust.map((l) => l.language + ": " + (l.neededFor || "geen toelichting")).join(" | ")) + "</p>" : "") +
+    "<h2>Waar vinden we dit profiel</h2>" +
+    s.personas.map((pp) => "<h3>" + esc(L.persona[pp.kind]) + (pp.approved ? "" : " (nog goed te keuren)") + "</h3>" +
+      kv([["Titels", (pp.titles || []).join(", ")], ["Werkgevers", (pp.employers || []).join(", ")],
+        ["Ervaring", pp.experience], ["Kernskills", (pp.coreSkills || []).join(", ")],
+        ["Verwachte overstapreden", pp.switchMotivation], ["Wat CGI biedt", pp.cgiProposition],
+        ["Mag ontbreken", pp.mayLack], ["Snel leerbaar", pp.learnableFast]])).join("") +
+    (v.targetCompanies.length
+      ? "<h3>Targetbedrijven</h3>" + ul(v.targetCompanies.map((t) => t.companyName +
+          (t.desiredTitles ? " — " + t.desiredTitles : "") + (t.outreachAllowed ? "" : "  [NIET BENADEREN: " + (t.conflictNote || "klantafspraak") + "]")))
+      : "") +
+    "<h2>Reviewcriteria voor de screen</h2>" +
+    '<p class="muted">Handmatig af te vinken. Er is geen automatische score, ranking of afwijzingsadvies: ' +
+    "de recruiter weegt dit zelf en bespreekt twijfel met de hiring manager.</p>" +
+    (v.scorecard.length
+      ? '<table><thead><tr><th>Criterium</th><th>Herkomst</th><th style="width:5.5rem">Bewijs</th></tr></thead><tbody>' +
+        v.scorecard.map((x) => "<tr><td>" + esc(x.criterion) + "</td><td>" + esc(x.origin) + '</td><td class="faint">ja / deels / nee</td></tr>').join("") +
+        "</tbody></table>"
+      : '<p class="muted">Genereer de gespreksleidraad om de reviewcriteria te vullen.</p>') +
+    (hard.length ? "<h3>Harde voorwaarden om te bespreken</h3>" +
+      ul(hard.map((x) => x.description + (x.recruiterNote ? " — " + x.recruiterNote : ""))) : "") +
+    (review.length ? "<h3>Bespreekpunten</h3>" +
+      ul(review.map((x) => x.description + (x.recruiterNote ? " — " + x.recruiterNote : ""))) : "") +
+    (sc ? "<h2>Vragen voor de recruiterscreen</h2>" +
+      sc.sections.filter((x) => x.questions.length).map((sec) => "<h3>" + esc(sec.title) + "</h3>" +
+        ul(sec.questions.map((q) => q.question))).join("") : "") +
+    '<p class="docfoot">Intern document. Bevat interne informatie en is niet bedoeld om met kandidaten te delen.</p>';
+}
+
+function docProfilePlain(v) {
+  const s = v.strategy, p = v.profile;
+  const out = ["PROFIELPROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
+  out.push("Aangevraagd door: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"));
+  out.push("Aantal hires: " + v.need.hires + " | Urgentie: " + L.urgencyShort[v.urgency.level] +
+    " | Startdatum: " + fmtDate(v.need.desiredStartDate), "");
+  if (!s) { out.push("Nog niet gegenereerd: genereer eerst de recruitmentstrategie."); return out.join("\n"); }
+  const c = s.card;
+  out.push("KERN VAN DE ROL", c.roleCore, "", "IDEALE KANDIDAAT", c.idealCandidate, "",
+    "MINIMAAL ACCEPTABEL PROFIEL", c.minimumAcceptable, "", "GROOTSTE RISICO", c.biggestRisk, "", "MUST-HAVES");
+  p.mustHaves.forEach((m, i) => {
+    out.push((i + 1) + ". " + m.description);
+    if (m.whyNecessary) out.push("   Waarom: " + m.whyNecessary);
+    if (m.howVerified) out.push("   Controle: " + m.howVerified);
+  });
+  if (p.preferences.length) { out.push("", "VOORKEUREN (geen eis)"); p.preferences.forEach((x) => out.push("- " + x.description)); }
+  out.push("", "RANDVOORWAARDEN", "Taal: " + c.keyLanguageRequirement, "Werkrecht: " + c.workRightPolicy,
+    "Locatie en reizen: " + c.locationExpectation, "Salarisrange (intern): " + c.salaryRangeText, "", "PERSONA'S");
+  s.personas.forEach((pp) => {
+    out.push(L.persona[pp.kind] + (pp.approved ? "" : " [nog goedkeuren]"));
+    out.push("  Titels: " + ((pp.titles || []).join(", ") || "—"));
+    out.push("  Werkgevers: " + ((pp.employers || []).join(", ") || "—"));
+    out.push("  Kernskills: " + ((pp.coreSkills || []).join(", ") || "—"));
+    if (pp.mayLack) out.push("  Mag ontbreken: " + pp.mayLack);
+  });
+  if (v.targetCompanies.length) {
+    out.push("", "TARGETBEDRIJVEN");
+    v.targetCompanies.forEach((t) => out.push("- " + t.companyName + (t.outreachAllowed ? "" : " [NIET BENADEREN]")));
+  }
+  out.push("", "REVIEWCRITERIA (handmatig, geen score)");
+  v.scorecard.forEach((x) => out.push("[ ] " + x.criterion + " (" + x.origin + ")"));
+  p.blockers.forEach((x) => out.push("- " + (x.kind === "HARD_BLOCKER" ? "Harde voorwaarde" : "Bespreekpunt") + ": " +
+    x.description + (x.recruiterNote ? " — " + x.recruiterNote : "")));
+  if (v.recruiterScript) {
+    out.push("", "VRAGEN VOOR DE SCREEN");
+    v.recruiterScript.sections.forEach((sec) => sec.questions.forEach((q) => out.push("- " + q.question)));
+  }
+  return out.join("\n");
+}
+
+/* ---------- document 3: recruitmentplan en deadlines ---------- */
+
+function docPlan(v) {
+  const s = v.strategy, ud = urgencyDefaults(v), p = v.plan;
+  const head = docHead(v, "Recruitmentplan en deadlines", "Voor recruitment en hiring manager");
+  const rows = planRows(v).filter(([, d]) => d);
+
+  return head +
+    kv([["Vacature", v.publicTitle], ["Aantal hires", String(v.need.hires)],
+      ["Urgentie", L.urgency[v.urgency.level]], ["Toelichting urgentie", v.urgency.reason],
+      ["Hiring manager", userName(v.hiringManagerId)], ["Recruiter", userName(v.recruiterId) || "nog niet toegewezen"]]) +
+    "<h2>Planning</h2>" +
+    (rows.length
+      ? '<table><thead><tr><th>Mijlpaal</th><th>Datum</th><th>Over</th></tr></thead><tbody>' +
+        rows.map(([label, d]) => {
+          const dtd = daysUntil(d);
+          return "<tr><td>" + esc(label) + "</td><td>" + esc(fmtDate(d)) + '</td><td class="faint">' +
+            (dtd === null ? "—" : dtd >= 0 ? "over " + dtd + " dagen" : Math.abs(dtd) + " dagen geleden") + "</td></tr>";
+        }).join("") + "</tbody></table>"
+      : '<p class="muted">Nog geen planning ingevuld. Gebruik “Planning voorstellen” bij het recruitmentplan.</p>') +
+    kv([["Feedbacktermijn hiring manager", p.feedbackSlaHours + " uur op doorgezette kandidaten"],
+      ["Evaluatiemoment", "elke " + p.evalDays + " werkdagen"],
+      ["Klant- of businessdeadline", v.urgency.businessDeadline ? fmtDate(v.urgency.businessDeadline) : ""],
+      ["Afspraken", p.notes]]) +
+    "<h2>Kanalen en wekelijkse inzet</h2>" +
+    (v.channels.filter((c) => c.inUse).length
+      ? '<table><thead><tr><th>Kanaal</th><th>Wekelijkse activiteit</th><th>Bijstellen bij</th><th>Evaluatie</th></tr></thead><tbody>' +
+        v.channels.filter((c) => c.inUse).map((c) => "<tr><td>" + esc(L.channel[c.channel]) + "</td><td>" +
+          esc(c.weeklyActivity || "—") + "</td><td>" + esc(c.stopRule || "—") + "</td><td>" +
+          esc(c.evaluationDate ? fmtDate(c.evaluationDate) : "—") + "</td></tr>").join("") + "</tbody></table>"
+      : '<p class="muted">Nog geen kanalen aangevinkt.</p>') +
+    (v.weeklyActivities.length
+      ? "<h3>Sourcinginzet per week</h3>" + ul(v.weeklyActivities.map((a) => a.activity + ": " + a.target + " per week" + (a.owner ? " (" + a.owner + ")" : "")))
+      : '<p class="muted">Standaardinzet bij urgentie ' + esc(ud.label) + ": " + esc(ud.activities.map((a) => a.activity + " " + a.target).join(", ")) + "</p>") +
+    "<h2>Funneldoelen</h2>" +
+    '<p class="muted">Teruggerekend vanaf ' + v.need.hires + " gewenste hire(s), met " + v.inboundSharePct + "% instroom via inbound. " +
+    "Dit zijn planningsgetallen, geen registratie.</p>" +
+    (Object.keys(v.funnelTargets).length
+      ? '<table><thead><tr><th>Fase</th><th class="r">Doel</th></tr></thead><tbody>' +
+        STAGES.filter((st) => v.funnelTargets[st]).map((st) => "<tr><td>" + esc(L.stage[st]) + '</td><td class="r num">' +
+          v.funnelTargets[st] + "</td></tr>").join("") + "</tbody></table>"
+      : '<p class="muted">Nog niet teruggerekend.</p>') +
+    "<h2>Selectieproces</h2>" +
+    (v.interviewStages.length
+      ? '<table><thead><tr><th>Fase</th><th>Wie</th><th class="r">Duur</th><th>Doel</th></tr></thead><tbody>' +
+        v.interviewStages.map((st) => "<tr><td>" + esc(st.name) + "</td><td>" + esc(st.owner || "—") + '</td><td class="r num">' +
+          (st.durationMinutes ? st.durationMinutes + " min" : "—") + "</td><td>" + esc(st.goal || "") + "</td></tr>").join("") + "</tbody></table>"
+      : '<p class="muted">Nog geen selectiefasen vastgelegd.</p>') +
+    (s ? "<h2>Risico's en wat we dan doen</h2>" +
+      kv([["Marktrisico", s.riskPlan.marketRisk], ["Procesrisico", s.riskPlan.processRisk],
+        ["Kandidaatrisico", s.riskPlan.candidateRisk],
+        ["Eerste criterium om te herzien", s.riskPlan.firstCriterionToRevisit],
+        ["Alternatieve sector", s.riskPlan.alternativeSector], ["Alternatieve titel", s.riskPlan.alternativeTitle],
+        ["Extra kanaal", s.riskPlan.extraChannel]]) : "") +
+    '<p class="docfoot">Intern document. Afspraken tussen hiring manager en recruitment; geen registratie van kandidaten.</p>';
+}
+
+function docPlanPlain(v) {
+  const s = v.strategy, p = v.plan;
+  const out = ["RECRUITMENTPLAN EN DEADLINES — " + v.publicTitle + " (" + v.internalId + ")", "",
+    "Hiring manager: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"),
+    "Aantal hires: " + v.need.hires + " | Urgentie: " + L.urgency[v.urgency.level], "", "PLANNING"];
+  planRows(v).forEach(([label, d]) => { if (d) out.push("- " + label + ": " + fmtDate(d)); });
+  out.push("", "Feedbacktermijn hiring manager: " + p.feedbackSlaHours + " uur",
+    "Evaluatiemoment: elke " + p.evalDays + " werkdagen");
+  if (p.notes) out.push("Afspraken: " + p.notes);
+  out.push("", "KANALEN");
+  v.channels.filter((c) => c.inUse).forEach((c) => out.push("- " + L.channel[c.channel] + ": " + (c.weeklyActivity || "—") +
+    (c.stopRule ? " | bijstellen bij: " + c.stopRule : "")));
+  out.push("", "SOURCINGINZET PER WEEK");
+  v.weeklyActivities.forEach((a) => out.push("- " + a.activity + ": " + a.target + " (" + (a.owner || "—") + ")"));
+  out.push("", "FUNNELDOELEN (teruggerekend vanaf " + v.need.hires + " hire(s))");
+  STAGES.forEach((st) => { if (v.funnelTargets[st]) out.push("- " + L.stage[st] + ": " + v.funnelTargets[st]); });
+  out.push("", "SELECTIEPROCES");
+  v.interviewStages.forEach((st) => out.push("- " + st.name + " (" + (st.durationMinutes || "?") + " min, " + (st.owner || "—") + "): " + (st.goal || "")));
+  if (s) out.push("", "RISICO'S", "- Markt: " + s.riskPlan.marketRisk, "- Proces: " + s.riskPlan.processRisk,
+    "- Kandidaat: " + s.riskPlan.candidateRisk, "- Eerst herzien: " + s.riskPlan.firstCriterionToRevisit);
+  return out.join("\n");
+}
+
+/* ---------- tab: documenten ---------- */
+
+function tabDocs(v) {
+  const which = DOCS.some((d) => d.id === route.doc) ? route.doc : "vacaturetekst";
+  const lang = route.lang;
+  const base = vLink(v, "documenten");
+  const body = which === "profiel" ? docProfile(v) : which === "plan" ? docPlan(v) : docVacancyText(v, lang);
+  const plain = which === "profiel" ? docProfilePlain(v) : which === "plan" ? docPlanPlain(v) : docVacancyTextPlain(v, lang);
+  const langs = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
+
+  const picker = '<section class="card noprint"><div class="card-body" style="padding-top:16px">' +
+    '<p class="small muted">Drie uitvoerdocumenten. Klik <b>Printen</b> voor een schone versie zonder navigatie — ' +
+    "in het printvenster kies je “Opslaan als PDF”. Of kopieer de platte tekst voor een mail of Word.</p>" +
+    '<div class="grid g3">' + DOCS.map((d) =>
+      '<a href="' + base + "?doc=" + d.id + (which === "vacaturetekst" && d.id === "vacaturetekst" ? "&lang=" + lang : "") + '" ' +
+      'class="subcard' + (d.id === which ? " tint" : "") + '" style="color:inherit;text-decoration:none;gap:4px' +
+      (d.id === which ? ";border-color:var(--accent-line)" : "") + '">' +
+      "<p><b>" + esc(d.label) + "</b></p>" +
+      '<p class="small muted">' + esc(d.desc) + "</p>" +
+      (d.id === which ? '<p class="xs" style="color:var(--accent)">Nu geopend</p>' : "") + "</a>").join("") + "</div>" +
+    '<div class="row">' + btn("Printen", "print", {}, {}) + copyBtn(plain, "Kopieer als tekst") +
+      (which === "vacaturetekst" && langs.length > 1
+        ? '<span class="row" style="margin-left:8px"><span class="xs faint">Taal:</span>' +
+          langs.map((lg) => '<a class="chip' + (lg === lang ? " accent" : "") + '" style="text-decoration:none" href="' +
+            base + "?doc=vacaturetekst&lang=" + lg + '">' + esc(L.outLang[lg]) + "</a>").join("") + "</span>"
+        : "") +
+    "</div></div></section>";
+
+  return '<div class="stack stack-20">' + picker + '<div class="paper">' + body + "</div></div>";
+}
+</script>

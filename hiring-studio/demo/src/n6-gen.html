@@ -1,0 +1,422 @@
+<script>
+"use strict";
+
+/* =====================================================================
+   Generatorlaag. Dit is de deterministische mock-provider uit de
+   applicatie: hij leidt alles af uit de intakegegevens en verzint geen
+   feiten. Ontbreekt er iets, dan komt er een waarschuwing in plaats van
+   verzonnen tekst. Met een echte AI-key gaat exact dezelfde context als
+   prompt naar de provider.
+   ===================================================================== */
+
+const T = {
+  NL: { intro: "Wij zoeken", art: "een", at: "bij CGI Retail & Consumer Services", inRole: "In deze rol", bring: "Wat je meeneemt", nice: "Daarnaast zien we graag", offer: "Wat deze rol je biedt", apply: "Solliciteren" },
+  EN: { intro: "We are looking for", art: "a", at: "at CGI Retail & Consumer Services", inRole: "In this role", bring: "What you bring", nice: "In addition, we would like to see", offer: "What this role offers you", apply: "Applying" },
+};
+
+function bullets(items) { return items.map((i) => "- " + i).join("\n"); }
+
+function generateBlock(key, ctx, lang) {
+  const t = T[lang];
+  const get = (id) => { const f = ctx.fields.find((x) => x.id === id); return f ? f.value : ""; };
+  const used = [];
+  const warnings = [];
+  const pick = (id) => { const val = get(id); if (val) used.push(id); return val; };
+
+  const location = pick("need.location");
+  const workModel = pick("need.workModel");
+  const unit = pick("need.businessUnit") || "Retail & Consumer Services";
+  const seniority = pick("need.seniority");
+  const attr = (id) => { const a = ctx.attractiveness.find((x) => x.id === id); return a ? a.value : ""; };
+
+  const done = (content) => ({ key, content, sourceFieldIds: used, warnings });
+
+  switch (key) {
+    case "PITCH": {
+      const diff = attr("attractiveness.differentiator");
+      if (diff) used.push("attractiveness.differentiator");
+      const first = ctx.expectations[0];
+      if (first) used.push(first.id);
+      if (!location) warnings.push("Standplaats ontbreekt in de intake.");
+      if (!first) warnings.push("Er zijn geen publieke functieverwachtingen ingevuld; de pitch blijft daardoor algemeen.");
+      const parts = [
+        t.intro + " " + t.art + " " + ctx.title + (seniority ? " (" + seniority + ")" : "") + " " + t.at + (location ? " in " + location : "") + ".",
+        first ? (lang === "NL"
+          ? sentence("Je werkt aan " + clause(first.outcome || first.title) + (first.stakeholder ? " voor " + clause(first.stakeholder) : ""))
+          : sentence("You will work on " + clause(first.outcome || first.title) + (first.stakeholder ? " for " + clause(first.stakeholder) : ""))) : "",
+        diff ? sentence(diff) : "",
+        workModel ? (lang === "NL"
+          ? "Werkmodel: " + workModel + (get("need.onsiteDays") ? ", gemiddeld " + get("need.onsiteDays") + " dagen per week op locatie" : "") + "."
+          : "Working model: " + workModel + (get("need.onsiteDays") ? ", on average " + get("need.onsiteDays") + " days a week on site" : "") + ".") : "",
+      ].filter(Boolean);
+      return done(parts.join("\n\n"));
+    }
+
+    case "YOUR_ROLE_IN_OUR_TEAM": {
+      if (!ctx.expectations.length) {
+        warnings.push("Geen publieke functieverwachtingen beschikbaar; dit blok kan niet inhoudelijk worden gevuld.");
+        return done(lang === "NL"
+          ? "(Nog niet te genereren: vul eerst minimaal één publieke functieverwachting in.)"
+          : "(Cannot be generated yet: add at least one public role expectation first.)");
+      }
+      ctx.expectations.forEach((e) => used.push(e.id));
+      const e0 = ctx.expectations[0];
+      const intro = lang === "NL"
+        ? "Als " + ctx.title + " binnen " + unit + " ben je verantwoordelijk voor " + clause(e0.outcome || e0.title) + "."
+        : "As " + ctx.title + " within " + unit + " you are responsible for " + clause(e0.outcome || e0.title) + ".";
+      const lines = ctx.expectations.map((x) => [
+        x.title,
+        x.activities ? (lang === "NL" ? "je " : "you ") + clause(x.activities) : "",
+        x.stakeholder ? (lang === "NL" ? "voor " : "for ") + clause(x.stakeholder) : "",
+        x.timeframe ? "(" + x.timeframe + ")" : "",
+      ].filter(Boolean).join(" — "));
+      const level = (ctx.expectations.find((x) => x.responsibilityLevel) || {}).responsibilityLevel;
+      return done([intro, t.inRole + ":", bullets(lines),
+        level ? (lang === "NL" ? "Verantwoordelijkheidsniveau: " : "Level of responsibility: ") + clause(level) + "." : ""].filter(Boolean).join("\n\n"));
+    }
+
+    case "HOW_YOU_STRENGTHEN_TEAM": {
+      ctx.expectations.forEach((e) => used.push(e.id));
+      const items = ctx.expectations.filter((e) => e.successCriteria || e.outcome)
+        .map((e) => sentence(e.title + ": " + clause(e.successCriteria || e.outcome)));
+      if (!items.length) {
+        warnings.push("Geen succescriteria ingevuld bij de functieverwachtingen; dit blok is daardoor beperkt.");
+        return done(lang === "NL"
+          ? "(Nog niet te genereren: vul succescriteria in bij de functieverwachtingen.)"
+          : "(Cannot be generated yet: add success criteria to the role expectations.)");
+      }
+      return done([lang === "NL" ? "Jij versterkt ons team doordat je concreet resultaat neerzet:" : "You strengthen our team by delivering concrete results:", bullets(items)].join("\n\n"));
+    }
+
+    case "WHAT_YOU_BRING": {
+      const items = [];
+      const years = get("profile.minYearsExperience");
+      if (years) { used.push("profile.minYearsExperience"); items.push(lang === "NL" ? "Minimaal " + years + " jaar relevante werkervaring." : "At least " + years + " years of relevant work experience."); }
+      const eduLevel = get("profile.educationLevel"), eduField = get("profile.educationField");
+      if (eduLevel || eduField) {
+        if (eduLevel) used.push("profile.educationLevel");
+        if (eduField) used.push("profile.educationField");
+        const alt = get("profile.equivalentExperience") === "ja";
+        items.push(lang === "NL"
+          ? "Een afgeronde opleiding" + (eduLevel ? " op " + clause(eduLevel) + "-niveau" : "") + (eduField ? ", bij voorkeur in de richting " + clause(eduField) : "") + (alt ? ", of vergelijkbare ervaring" : "") + "."
+          : "A completed degree" + (eduLevel ? " at " + clause(eduLevel) + " level" : "") + (eduField ? ", preferably in " + clause(eduField) : "") + (alt ? ", or comparable experience" : "") + ".");
+      }
+      const retail = get("profile.retailExperience");
+      if (retail) { used.push("profile.retailExperience"); items.push(sentence((lang === "NL" ? "Ervaring in retail: " : "Retail experience: ") + clause(retail))); }
+      if (get("profile.consultancyExperience") === "ja") {
+        used.push("profile.consultancyExperience");
+        items.push(lang === "NL" ? "Ervaring in een consultancy- of adviesrol." : "Experience in a consultancy or advisory role.");
+      }
+      ctx.languages.filter((l) => l.importance === "MUST_HAVE").forEach((l) => {
+        used.push(l.id);
+        const why = l.reason ? clause(lowerFirst(l.reason))
+          : (l.neededFor ? (lang === "NL" ? "je dit nodig hebt voor " : "you need this for ") + clause(lowerFirst(l.neededFor)) : "");
+        items.push(sentence(l.language + (lang === "NL" ? " (" : " (") + l.levels + ")" +
+          (why ? (lang === "NL" ? ", omdat " : ", because ") + why : "")));
+      });
+      ctx.certificates.filter((c) => c.importance === "MUST_HAVE").forEach((c) => {
+        used.push(c.id);
+        items.push(sentence(c.name + (c.alternatives ? " (" + (lang === "NL" ? "of vergelijkbaar" : "or comparable") + ": " + clause(c.alternatives) + ")" : "")));
+      });
+      ctx.mustHaves.forEach((m) => { used.push(m.id); items.push(sentence(m.description)); });
+      if (get("profile.workRight") === "ja") {
+        used.push("profile.workRight");
+        items.push(lang === "NL" ? "Je mag op de startdatum zelfstandig in Nederland werken." : "You are permitted to work in the Netherlands independently on the start date.");
+      }
+      if (!items.length) {
+        warnings.push("Geen publieke must-haves of vereisten ingevuld.");
+        return done(lang === "NL" ? "(Nog niet te genereren: vul must-haves in op het tabblad Kandidaatprofiel.)" : "(Cannot be generated yet: add must-haves in the Candidate profile tab.)");
+      }
+      return done([t.bring + ":", bullets(items)].join("\n\n"));
+    }
+
+    case "NICE_TO_HAVE": {
+      const items = [];
+      ctx.preferences.forEach((p) => { used.push(p.id); items.push(p.description); });
+      ctx.certificates.filter((c) => c.importance !== "MUST_HAVE").forEach((c) => { used.push(c.id); items.push(c.name); });
+      ctx.languages.filter((l) => l.importance !== "MUST_HAVE").forEach((l) => { used.push(l.id); items.push(l.language + " (" + l.levels + ")"); });
+      if (!items.length) { warnings.push("Geen publieke voorkeuren ingevuld; dit blok kan uit."); return done(""); }
+      return done([t.nice + ":", bullets(items),
+        lang === "NL" ? "Dit zijn voorkeuren, geen harde eisen." : "These are preferences, not hard requirements."].join("\n\n"));
+    }
+
+    case "WHAT_WE_OFFER_IN_THIS_ROLE": {
+      if (!ctx.attractiveness.length) {
+        warnings.push("Functiespecifieke aantrekkelijkheid is niet ingevuld; er is geen inhoud om dit blok te vullen.");
+        return done(lang === "NL" ? "(Nog niet te genereren: vul functiespecifieke aantrekkelijkheid in.)" : "(Cannot be generated yet: fill in role-specific attractiveness.)");
+      }
+      ctx.attractiveness.forEach((a) => used.push(a.id));
+      return done([t.offer + ":", bullets(ctx.attractiveness.map((a) => sentence(a.label + ": " + clause(a.value)))),
+        lang === "NL" ? "De volledige arbeidsvoorwaarden staan verder in deze vacature." : "Full terms of employment are listed further down in this vacancy."].join("\n\n"));
+    }
+
+    case "WHERE_YOU_LAND": {
+      const env = attr("attractiveness.clientEnvironment");
+      if (env) used.push("attractiveness.clientEnvironment");
+      used.push("need.businessUnit");
+      const availability = get("profile.availability");
+      if (!env) warnings.push("Klantomgeving is niet ingevuld; het standaard teamblok wordt aangevuld met alleen businessunit en standplaats.");
+      return done([
+        lang === "NL"
+          ? "Je komt terecht binnen " + unit + (location ? " met standplaats " + location : "") + "."
+          : "You will join " + unit + (location ? ", based in " + location : "") + ".",
+        env ? sentence(env) : "",
+        availability ? sentence(availability) : "",
+      ].filter(Boolean).join("\n\n"));
+    }
+
+    case "AI_FUTUREPROOF": {
+      const tech = attr("attractiveness.technologies");
+      if (!tech) { warnings.push("Geen technologieën of methoden ingevuld; blok kan uit."); return done(""); }
+      used.push("attractiveness.technologies");
+      const growth = attr("attractiveness.professionalGrowth");
+      if (growth) used.push("attractiveness.professionalGrowth");
+      return done([
+        sentence((lang === "NL" ? "In deze rol werk je met " : "In this role you work with ") + clause(tech)),
+        growth ? sentence(growth) : "",
+      ].filter(Boolean).join("\n\n"));
+    }
+
+    case "APPLY_AND_CONTACT": {
+      const docs = get("publication.documents"), rec = get("publication.recruiter"), hm = get("publication.hiringManager"), close = get("publication.closingDate");
+      if (docs) used.push("publication.documents");
+      if (rec) used.push("publication.recruiter");
+      if (hm) used.push("publication.hiringManager");
+      if (close) used.push("publication.closingDate");
+      if (!rec && !hm) warnings.push("Er is geen contactpersoon gemarkeerd als publiek; het contactblok blijft algemeen.");
+      return done([
+        lang === "NL"
+          ? t.apply + " kan via de sollicitatiebutton" + (docs ? ". Stuur in ieder geval mee: " + docs : "") + "."
+          : t.apply + " is possible via the application button" + (docs ? ". Please include: " + docs : "") + ".",
+        close ? (lang === "NL" ? "Reageren kan tot en met " + close + "." : "You can apply up to and including " + close + ".") : "",
+        rec ? (lang === "NL" ? "Vragen over deze vacature? Neem contact op met " + rec + "." : "Questions about this vacancy? Please contact " + rec + ".") : "",
+        hm ? (lang === "NL" ? "Inhoudelijke vragen over de rol kun je stellen aan " + hm + "." : "For questions about the content of the role, contact " + hm + ".") : "",
+      ].filter(Boolean).join("\n\n"));
+    }
+
+    default:
+      warnings.push("Blok " + key + " wordt niet door AI gegenereerd (beheerd standaardtekstblok).");
+      return done("");
+  }
+}
+
+/* ---------- mastertekst ---------- */
+
+function buildMaster(v, lang, withHeadings) {
+  const blocks = v.textBlocks.filter((b) => b.lang === lang && b.include).sort((a, b) => a.order - b.order);
+  const rendered = [], unapproved = [], missing = [];
+  blocks.forEach((b) => {
+    const label = L.block[b.key];
+    const content = (b.content || "").trim();
+    if (!content) { missing.push(label); return; }
+    if (b.status !== "APPROVED" && b.status !== "LOCKED") unapproved.push(label);
+    rendered.push({ key: b.key, label, content, status: b.status, warnings: b.warnings || [] });
+  });
+  const master = rendered.map((r) => (withHeadings ? r.label + "\n\n" : "") + r.content).join("\n\n");
+  return { master, blocks: rendered, unapproved, missing };
+}
+
+/* ---------- kanaalvarianten ---------- */
+
+function generateVariant(v, channel, lang) {
+  const ctx = publicContext(v, lang);
+  const nl = lang === "NL";
+  const { master, blocks } = buildMaster(v, lang, false);
+  const by = {};
+  blocks.forEach((b) => { by[b.key] = b.content; });
+  const warnings = [];
+  if (!master.trim()) warnings.push("De mastervacature is nog leeg; genereer eerst de tekstblokken.");
+  const get = (id) => { const f = ctx.fields.find((x) => x.id === id); return f ? f.value : ""; };
+  const location = get("need.location"), workModel = get("need.workModel");
+  const trunc = (s, n) => (!s ? "" : s.length <= n ? s : s.slice(0, n).trimEnd() + "…");
+  const reasons = ctx.attractiveness.slice(0, 3).map((a) => a.value);
+
+  if (channel === "WEBSITE") {
+    return { channel, lang, content: buildMaster(v, lang, true).master, warnings };
+  }
+  if (channel === "LINKEDIN_JOB") {
+    return { channel, lang, warnings, content: [
+      ctx.title + (location ? " — " + location : "") + (workModel ? " (" + workModel + ")" : ""),
+      by.PITCH || "", nl ? "Jouw rol" : "Your role", trunc(by.YOUR_ROLE_IN_OUR_TEAM, 700),
+      nl ? "Dit breng je mee" : "What you bring", trunc(by.WHAT_YOU_BRING, 700),
+      nl ? "Reageren kan via de sollicitatiebutton." : "Apply via the application button.",
+    ].filter(Boolean).join("\n\n") };
+  }
+  if (channel === "LINKEDIN_POST") {
+    const hook = (ctx.attractiveness.find((a) => a.id === "attractiveness.differentiator") || {}).value;
+    if (reasons.length < 2) warnings.push("Minder dan twee redenen beschikbaar; vul functiespecifieke aantrekkelijkheid verder in.");
+    return { channel, lang, warnings, content: [
+      nl ? "Wij zoeken een " + ctx.title + (location ? " in " + location : "") + "." : "We are hiring a " + ctx.title + (location ? " in " + location : "") + ".",
+      hook || (by.PITCH || "").split("\n")[0] || "",
+      nl ? "Waarom deze rol:" : "Why this role:", bullets(reasons),
+      [location, workModel].filter(Boolean).join(" · "),
+      nl ? "Interesse of iemand in je netwerk? Stuur me een bericht of solliciteer via de link." : "Interested, or do you know someone? Send me a message or apply via the link.",
+    ].filter(Boolean).join("\n\n") };
+  }
+  if (channel === "REFERRAL") {
+    return { channel, lang, warnings, content: [
+      nl ? "Wie zoeken we? Een " + ctx.title + (location ? " met standplaats " + location : "") + "." : "Who are we looking for? A " + ctx.title + (location ? " based in " + location : "") + ".",
+      nl ? "Waarom is de rol interessant?" : "Why is the role interesting?", bullets(reasons),
+      nl ? "Belangrijkste must-haves:" : "Key must-haves:", bullets(ctx.mustHaves.slice(0, 5).map((m) => m.description)),
+      nl ? "Iemand aandragen? Stuur naam en context naar de verantwoordelijke recruiter; wij nemen zelf contact op."
+         : "Want to refer someone? Send the name and context to the responsible recruiter; we will reach out ourselves.",
+    ].filter(Boolean).join("\n\n") };
+  }
+  return { channel, lang, warnings, content: [by.PITCH, by.YOUR_ROLE_IN_OUR_TEAM, by.WHAT_YOU_BRING].filter(Boolean).join("\n\n") };
+}
+
+/* ---------- recruitmentstrategie ---------- */
+
+const CHANNEL_PURPOSE = {
+  CGI_WEBSITE: "Basisvindbaarheid en conversie van eigen traffic",
+  LINKEDIN_JOB: "Bereik binnen de passief zoekende doelgroep",
+  LINKEDIN_RECRUITER: "Gerichte outbound op de directe en aangrenzende match",
+  REFERRAL: "Warme instroom via het CGI-netwerk",
+  AGENCY: "Extra bereik wanneer outbound onvoldoende oplevert",
+  SPECIALIST_PLATFORM: "Bereik binnen een specialistische niche",
+  EVENT_COMMUNITY: "Zichtbaarheid en netwerkopbouw in de vakcommunity",
+  CUSTOM: "Aanvullend bereik",
+};
+
+function generateStrategy(v) {
+  const p = v.profile, n = v.need, a = v.attractiveness;
+  const level = v.urgency.level;
+  const ud = urgencyDefaults(v);
+  const warnings = [];
+  if (!p.mustHaves.length) warnings.push("Geen must-haves vastgesteld; het minimaal acceptabele profiel is daardoor niet scherp.");
+  if (!v.targetCompanies.length) warnings.push("Geen targetbedrijven ingevuld; de kanaalstrategie voor LinkedIn Recruiter blijft algemeen.");
+  if (!n.salaryMin || !n.salaryMax) warnings.push("Interne salarisrange ontbreekt; salaris kan niet als argument of risico worden gewogen.");
+  if (!v.channels.some((c) => c.inUse)) warnings.push("Er zijn nog geen kanalen aangevinkt op het tabblad Recruitmentaanpak.");
+
+  const primary = splitList(p.desiredCurrentTitles);
+  const alt = splitList(p.alternativeTitles);
+  const employers = splitList(p.desiredEmployers);
+  const sectors = splitList(p.desiredSectors);
+  const altSectors = splitList(p.alternativeSectors);
+  const langMust = p.languages.filter((l) => l.importance === "MUST_HAVE");
+  const reqSkills = splitList(v.search.mustKeywords);
+  const desSkills = splitList(v.search.extraKeywords);
+  const e0 = v.expectations[0];
+
+  const biggestRisk = (() => {
+    const parts = [];
+    const strongLang = langMust.filter((l) => isStrongLevel(l.speaking));
+    if (strongLang.length && !p.sponsorshipAvailable) {
+      parts.push("De combinatie van " + strongLang.map((l) => l.language + " " + (L.langLevel[l.speaking] || "").toLowerCase()).join(" en ") +
+        " zonder visumsponsoring verkleint de pool aanzienlijk");
+    }
+    if (p.retailExperienceRequired && p.consultancyExperienceRequired) parts.push("retail- én consultancyervaring samen komt relatief weinig voor");
+    if (n.onsiteDays >= 3) parts.push(n.onsiteDays + " dagen per week op locatie beperkt het geografische bereik");
+    if (!parts.length && p.mustHaves.length >= 5) parts.push("vijf gelijktijdige must-haves maken het profiel smal");
+    return parts.length ? parts.join("; ") + ". Herkalibreer tijdig met de hiring manager." : "Geen duidelijk verhoogd risico op basis van de huidige intake.";
+  })();
+
+  const marketRisk = (() => {
+    const bits = [p.retailExperienceRequired ? "smalle pool door retail-eis" : "", langMust.length ? "harde taaleis" : "", !p.sponsorshipAvailable ? "geen sponsorship" : ""].filter(Boolean);
+    return bits.length ? "Beperkte beschikbare pool: " + bits.join(", ") + ". Verwacht langere doorlooptijd op outbound." : "Marktrisico beperkt op basis van de huidige eisen.";
+  })();
+
+  const card = {
+    roleCore: e0 ? v.publicTitle + ": " + clause(e0.outcome || e0.title) + (e0.stakeholder ? " voor " + clause(e0.stakeholder) : "") + "."
+      : v.publicTitle + " binnen " + (v.businessUnit || "Retail & Consumer Services") + ".",
+    idealCandidate: [
+      primary.length ? "Nu actief als " + primary.slice(0, 3).join(" / ") : "",
+      p.minYearsExperience ? p.minYearsExperience + "+ jaar relevante ervaring" : "",
+      p.retailExperienceRequired ? "retailervaring (" + clause(p.retailExperienceType || "aantoonbaar") + ")" : "",
+      p.consultancyExperienceRequired ? "consultancy-achtergrond" : "",
+      employers.length ? "bij voorkeur vanuit " + employers.slice(0, 4).join(", ") : "",
+    ].filter(Boolean).join("; ") || "Nog niet scherp: vul het kandidaatprofiel verder in.",
+    minimumAcceptable: [
+      p.mustHaves.length ? "Voldoet aan alle must-haves: " + p.mustHaves.map((m) => clause(m.description)).join("; ") : "Must-haves ontbreken nog",
+      langMust.length ? "taal: " + langMust.map((l) => l.language + " " + (l.speaking || "")).join(", ").trim() : "",
+      altSectors.length ? "sector mag ook " + altSectors.join(" of ") + " zijn wanneer de retailcontext snel leerbaar is" : "",
+    ].filter(Boolean).join(". ") + ".",
+    keyLanguageRequirement: langMust.length
+      ? langMust.map((l) => l.language + " — " + (langLevels(l) || "niveau niet vastgelegd") +
+          (l.neededFor ? " (nodig voor " + clause(lowerFirst(l.neededFor)) + ")" : "")).join(" | ")
+      : "Geen harde taaleis vastgelegd",
+    workRightPolicy: p.sponsorshipAvailable
+      ? "Visumsponsoring is mogelijk voor deze vacature." + (p.sponsorshipNotes ? " " + p.sponsorshipNotes : "")
+      : "Geen visumsponsoring voor deze vacature. Kandidaat moet " + (p.workRightRequiredAtStart ? "op de startdatum " : "") + "zelfstandig in Nederland mogen werken." + (p.sponsorshipNotes ? " " + p.sponsorshipNotes : ""),
+    locationExpectation: [n.location ? "Standplaats " + n.location : "", n.workModel ? L.workModel[n.workModel].toLowerCase() : "",
+      n.onsiteDays ? n.onsiteDays + " dagen per week op locatie" : "",
+      n.travelRequired ? "reisbereidheid: " + clause(n.travelNotes || "vereist") : "geen structurele reisverplichting"].filter(Boolean).join(", "),
+    salaryRangeText: n.salaryMin && n.salaryMax
+      ? euro(n.salaryMin) + " – " + euro(n.salaryMax) + " bruto per maand (intern; " + (v.publication.includeSalary ? "mag publiek worden genoemd" : "niet publiek") + ")"
+      : "Nog niet vastgesteld",
+    biggestRisk,
+    nextEvaluationDate: inDays(ud.evalDays),
+  };
+
+  const personas = [
+    { kind: "DIRECT", name: "Directe match", titles: primary.length ? primary : [v.publicTitle], employers,
+      experience: [p.minYearsExperience ? p.minYearsExperience + "+ jaar" : "", sectors.length ? "in " + sectors.join(", ") : "",
+        p.achievedResults ? "heeft aantoonbaar " + lowerFirst(clause(p.achievedResults)) : ""].filter(Boolean).join(" ") || "Nog niet gespecificeerd",
+      coreSkills: reqSkills,
+      switchMotivation: a.differentiator ? "Zoekt " + lowerFirst(clause(a.differentiator)) : "Zoekt meer inhoudelijke diepgang en klantimpact",
+      cgiProposition: a.whatToBuild || "Bouwen aan een groeiend retail-portfolio met eigenaarschap",
+      transferableSkills: "", mayLack: "", learnableFast: "", whySuccessful: "", approved: false },
+    { kind: "ADJACENT", name: "Aangrenzende match", titles: alt.length ? alt : primary.slice(0, 2), employers: [],
+      experience: altSectors.length ? "Aangrenzende sectoren: " + altSectors.join(", ") : "Aangrenzende sectoren nog niet ingevuld",
+      coreSkills: desSkills.length ? desSkills : reqSkills.slice(0, 3),
+      switchMotivation: "Wil de stap naar retail en klantgerichte consultancy maken",
+      cgiProposition: a.professionalGrowth || "", transferableSkills: reqSkills.slice(0, 4).join(", "),
+      mayLack: p.retailExperienceRequired ? "Diepe retail-domeinkennis mag ontbreken wanneer de overige must-haves sterk zijn" : "Sectorspecifieke ervaring mag ontbreken",
+      learnableFast: "Retailprocessen en CGI-methodiek; opbouw binnen het eerste half jaar met begeleiding vanuit het team",
+      whySuccessful: "", approved: false },
+    { kind: "POTENTIAL", name: "Potentiële match",
+      titles: alt.slice(0, 2).concat(primary[0] ? ["Medior " + primary[0]] : []), employers: [],
+      experience: p.minYearsExperience ? "Ongeveer " + Math.max((p.minYearsExperience || 5) - 2, 1) + " jaar ervaring, met sterke groeicurve" : "Beperktere ervaring met sterke groeicurve",
+      coreSkills: reqSkills.slice(0, 3), switchMotivation: "Zoekt versnelling in verantwoordelijkheid en klantcontact",
+      cgiProposition: a.careerPath || "", transferableSkills: "Analytisch vermogen, stakeholdercommunicatie, projectritme",
+      mayLack: "Zelfstandig eindverantwoordelijk zijn voor een klanttraject", learnableFast: "Domeinkennis en methodiek",
+      whySuccessful: "Dit profiel is succesvol wanneer de must-haves op kern-skills en taal geraakt worden en er begeleiding vanuit het team beschikbaar is. Bespreek dit profiel expliciet met de hiring manager voordat je opschaalt.",
+      approved: false },
+  ];
+
+  const weeklyByLevel = {
+    LINKEDIN_RECRUITER: level === "HIGH" ? "60 profielen beoordelen, 25 outreaches, 25 follow-ups"
+      : level === "NORMAL" ? "40 profielen beoordelen, 15 outreaches, 15 follow-ups" : "20 profielen beoordelen, 8 outreaches",
+    REFERRAL: "2 tot 3 gerichte referralverzoeken binnen het team",
+    CGI_WEBSITE: "Inbound sollicitaties binnen 2 werkdagen beoordelen",
+    LINKEDIN_JOB: "Vacature-advertentie monitoren, wekelijks bijstellen op basis van views",
+    AGENCY: "Wekelijkse terugkoppeling met het bureau over aangedragen profielen",
+  };
+
+  const active = v.channels.filter((c) => c.inUse);
+  const channelPlan = (active.length ? active : [{ channel: "LINKEDIN_RECRUITER" }]).map((c) => ({
+    channel: L.channel[c.channel],
+    targetPersona: ["LINKEDIN_RECRUITER", "AGENCY"].includes(c.channel) ? "Directe match"
+      : c.channel === "REFERRAL" ? "Directe en aangrenzende match" : "Aangrenzende match",
+    purpose: CHANNEL_PURPOSE[c.channel] || "Bereik vergroten binnen de doelgroep",
+    weeklyActivity: c.weeklyActivity || weeklyByLevel[c.channel] || "Wekelijks evalueren en bijstellen",
+    owner: userName(v.recruiterId) || "Verantwoordelijke recruiter",
+    keyMessage: (a.differentiator ? clause(a.differentiator) : "Werken aan " + v.publicTitle + " binnen CGI Retail"),
+    evaluationMoment: c.evaluationDate ? fmtDate(c.evaluationDate) : "Na " + ud.evalDays + " werkdagen",
+    stopRule: c.stopRule || (c.channel === "LINKEDIN_RECRUITER"
+      ? "Responsratio onder 20% na 30 outreaches: boodschap en titels herzien. Boven 35%: outreachvolume opschalen."
+      : c.channel === "AGENCY" ? "Geen bruikbaar profiel binnen twee weken: bureau-briefing herzien of stoppen."
+      : "Geen relevante instroom na twee evaluatiemomenten: kanaal pauzeren en inzet herverdelen."),
+  }));
+
+  return {
+    card, personas, channelPlan, warnings,
+    weeklyActivities: ud.activities.map((x) => ({ activity: x.activity, target: x.target, owner: userName(v.recruiterId) || "", note: x.note })),
+    riskPlan: {
+      marketRisk,
+      processRisk: "De afgesproken feedbacktermijn van " + ud.slaHours + " uur bij de hiring manager wordt niet gehaald, waardoor kandidaten afhaken.",
+      candidateRisk: n.salaryMin && n.salaryMax
+        ? "Kandidaten met dit profiel zitten regelmatig boven " + euro(n.salaryMax) + "; salarisverwachting vroeg in het proces toetsen."
+        : "Salarisverwachting is niet te toetsen zolang de interne range ontbreekt.",
+      firstCriterionToRevisit: p.mustHaves.length > 1 ? p.mustHaves[p.mustHaves.length - 1].description
+        : (p.retailExperienceRequired ? "Retailervaring als harde eis" : "Aantal jaren ervaring"),
+      alternativeSector: altSectors.join(", ") || "Nog niet ingevuld",
+      alternativeTitle: alt.join(", ") || "Nog niet ingevuld",
+      extraChannel: active.some((c) => c.channel === "AGENCY") ? "Specialistisch platform of community-event" : "Recruitmentbureau met retail-specialisatie",
+      locationFlex: false, salaryFlex: false, startDateFlex: false, agencyOption: false,
+      escalationDate: null, escalationOwner: userName(v.recruiterId) || "",
+    },
+    status: "GENERATED", generatedAt: new Date().toISOString(),
+  };
+}
+</script>

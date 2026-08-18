@@ -1,0 +1,388 @@
+<script>
+"use strict";
+
+/* ---------- LinkedIn Recruiter-strategie ---------- */
+
+function q(list) { return list.map((s) => '"' + s.trim() + '"').join(" OR "); }
+function joinBoolean(parts) { return parts.filter((p) => p && p.trim()).join(" ").replace(/\s+/g, " ").trim(); }
+
+function suggestExtraTitles(primary) {
+  const SEN = /\b(senior|lead|principal|head|chief|director|manager)\b/i;
+  const out = new Set();
+  primary.forEach((t) => {
+    if (!SEN.test(t)) { out.add("Lead " + t); out.add("Principal " + t); }
+    if (/consultant/i.test(t)) { out.add(t.replace(/consultant/i, "Adviseur")); out.add(t.replace(/consultant/i, "Specialist")); }
+    if (/\bmanager\b/i.test(t)) out.add(t.replace(/\bmanager\b/i, "Lead"));
+    if (/\bsenior\b/i.test(t)) out.add(t.replace(/\bsenior\b/i, "Lead"));
+  });
+  primary.forEach((t) => out.delete(t));
+  return Array.from(out).slice(0, 8);
+}
+
+/* Sectoren, bedrijven, regio's, talen en certificaten worden niet opnieuw
+   ingevoerd: ze komen rechtstreeks uit het kandidaatprofiel en de
+   targetbedrijven. Eén bron van waarheid. */
+function derivedSearch(v) {
+  const p = v.profile, n = v.need;
+  return {
+    sectors: splitList(p.desiredSectors),
+    companies: v.targetCompanies.filter((t) => t.outreachAllowed).map((t) => t.companyName),
+    regions: [n.location, p.desiredRegion].filter(Boolean),
+    languages: p.languages.map((l) => (l.language + " " + (L.langLevel[l.speaking] || "")).trim()),
+    certificates: p.certificates.map((c) => c.name),
+  };
+}
+
+function generateLinkedIn(v) {
+  const li = v.search, p = v.profile, n = v.need, a = v.attractiveness;
+  const warnings = [];
+  const der = derivedSearch(v);
+  const primary = splitList(li.primaryTitles).length ? splitList(li.primaryTitles) : splitList(p.desiredCurrentTitles);
+  const alt = splitList(li.alternativeTitles).length ? splitList(li.alternativeTitles) : splitList(p.alternativeTitles);
+  const required = splitList(li.mustKeywords);
+  const desired = splitList(li.extraKeywords);
+  const sectors = der.sectors;
+  const companies = der.companies;
+  const regions = der.regions;
+  const languages = der.languages;
+  const certificates = der.certificates;
+  const exclude = splitList(li.excludeKeywords);
+  const desiredCount = li.searchBreadth === "BROAD" ? 60 : li.searchBreadth === "NARROW" ? 25 : 40;
+
+  if (!primary.length) warnings.push("Geen functietitels voor de search ingevuld; de searches zijn daardoor niet scherp.");
+  if (!required.length) warnings.push("Geen verplichte zoektermen ingevuld; de Boolean strings gebruiken alleen titels.");
+  if (!companies.length) warnings.push("Geen te benaderen targetbedrijven beschikbaar; de gerichte search kan niet op bedrijf filteren.");
+  const blocked = v.targetCompanies.filter((t) => !t.outreachAllowed);
+  if (blocked.length) warnings.push("Niet benaderen wegens account- of klantafspraak: " + blocked.map((t) => t.companyName).join(", ") + ".");
+
+  const nlLang = (li.outreachLanguage || "NL") !== "EN";
+  const sender = userName(v.recruiterId) || "de verantwoordelijke recruiter";
+  const location = n.location || "Nederland";
+  const workModelText = [n.workModel === "HYBRID" ? "hybride" : n.workModel === "REMOTE" ? "remote" : "op locatie",
+    n.onsiteDays ? n.onsiteDays + " dagen per week op locatie" : ""].filter(Boolean).join(", ");
+
+  const reasons = [a.differentiator, a.whatToBuild, a.autonomy, a.technologies, a.careerPath].filter(Boolean);
+  if (reasons.length < 2) warnings.push("Minder dan twee aantrekkelijkheidsargumenten beschikbaar voor de outreach.");
+
+  let salaryLine = null;
+  if (li.mentionSalary && n.salaryMin && n.salaryMax) {
+    salaryLine = nlLang
+      ? "De indicatie voor deze rol ligt tussen " + euro(n.salaryMin) + " en " + euro(n.salaryMax) + " bruto per maand."
+      : "The indicative range for this role is " + euro(n.salaryMin) + " to " + euro(n.salaryMax) + " gross per month.";
+  } else if (li.mentionSalary) {
+    warnings.push("Salaris moet in het eerste bericht genoemd worden, maar de range ontbreekt.");
+  }
+
+  const titleBool = q(primary.concat(alt));
+  const primaryBool = q(primary);
+  const skillBool = required.length ? q(required) : "";
+  const desiredBool = desired.length ? q(desired) : "";
+  const companyBool = companies.length ? q(companies) : "";
+  const sectorBool = sectors.length ? q(sectors) : "";
+  const excludeBool = exclude.length ? "NOT (" + q(exclude) + ")" : "";
+
+  const searches = [
+    { variant: "BROAD", name: "Brede search — bereik en marktbeeld",
+      goal: "Vaststellen hoe groot de pool werkelijk is en welke titels in de markt gebruikt worden.",
+      filters: { jobTitles: primary.concat(alt), skills: required.slice(0, 3), industries: sectors, companies: [], locations: regions, languages, yearsInRole: "", excludeKeywords: exclude },
+      boolean: joinBoolean([titleBool ? "(" + titleBool + ")" : "", skillBool ? "AND (" + skillBool + ")" : "", excludeBool]),
+      expectedVolume: "Richtlijn: 3 tot 6 keer het gewenste aantal van " + desiredCount + " kandidaten.",
+      falsePositives: ["Recruiters en salesprofielen met dezelfde trefwoorden in hun profiel",
+        "Profielen met de juiste titel maar zonder aantoonbare projectinhoud",
+        sectors.length ? "Profielen uit " + sectors[0] + " zonder daadwerkelijke retailcontext" : "Profielen zonder relevante sectorcontext"],
+      manualChecks: ["Controleer of de projectinhoud aansluit bij de functieverwachtingen",
+        "Controleer taalniveau op basis van profieltaal en publicaties — dit toets je in de recruiterscreen",
+        p.sponsorshipAvailable ? "Sponsorship is beschikbaar; werkrecht toets je in het gesprek" : "Bespreek werkrecht in het eerste gesprek; er is geen sponsorship voor deze vacature"] },
+    { variant: "TARGETED", name: "Gerichte search — directe match bij targetbedrijven",
+      goal: "De directe match vinden bij de vastgestelde targetbedrijven.",
+      filters: { jobTitles: primary, skills: required, industries: sectors, companies, locations: regions, languages, yearsInRole: "1 tot 5 jaar in de huidige rol", excludeKeywords: exclude },
+      boolean: joinBoolean([primaryBool ? "(" + primaryBool + ")" : "", skillBool ? "AND (" + skillBool + ")" : "", companyBool ? "AND (" + companyBool + ")" : "", excludeBool]),
+      expectedVolume: "Kleiner volume, hogere relevantie. Verwacht 20 tot 60 profielen.",
+      falsePositives: ["Medewerkers bij het targetbedrijf in een andere discipline",
+        blocked.length ? "Profielen bij " + blocked.map((t) => t.companyName).join(", ") + " — niet benaderen" : "Alumni die niet meer bij het bedrijf werken terwijl je huidige medewerkers zoekt"],
+      manualChecks: ["Controleer per bedrijf of outreach is toegestaan (account- of klantconflict)",
+        "Controleer of het profiel de gevraagde verantwoordelijkheid daadwerkelijk draagt"] },
+    { variant: "ALTERNATIVE", name: "Alternatieve search — aangrenzend en potentieel",
+      goal: "Aangrenzende profielen vinden wanneer de directe pool te klein blijkt.",
+      filters: { jobTitles: alt.length ? alt : primary, skills: required.slice(0, 2).concat(desired),
+        industries: splitList(p.alternativeSectors).length ? splitList(p.alternativeSectors) : sectors,
+        companies: [], locations: regions, languages, yearsInRole: "", excludeKeywords: exclude },
+      boolean: joinBoolean([alt.length ? "(" + q(alt) + ")" : primaryBool ? "(" + primaryBool + ")" : "",
+        desiredBool ? "AND (" + desiredBool + ")" : skillBool ? "AND (" + skillBool + ")" : "",
+        sectorBool ? "AND (" + sectorBool + ")" : "", excludeBool]),
+      expectedVolume: "Groter volume, lagere directe relevantie. Gebruik pas na search 1 en 2.",
+      falsePositives: ["Profielen met de juiste skills maar zonder klantgerichte ervaring", "Profielen die te ver van het gevraagde niveau af zitten"],
+      manualChecks: ["Bespreek dit profieltype eerst met de hiring manager voordat je opschaalt",
+        "Toets welke ontbrekende kennis binnen drie maanden leerbaar is"] },
+  ];
+
+  const firstBody = nlLang
+    ? ["Hoi {{voornaam}},", "",
+       "Ik zie dat je bij {{bedrijf}} werkt aan " + (required[0] ? required[0].toLowerCase() : "vergelijkbare vraagstukken") + ". Wij zoeken bij CGI Retail & Consumer Services een " + v.publicTitle + (location ? " met standplaats " + location : "") + ".", "",
+       reasons[0] ? "Wat deze rol interessant maakt: " + lowerFirst(clause(reasons[0])) + "." : "",
+       reasons[1] ? "Daarnaast: " + lowerFirst(clause(reasons[1])) + "." : "",
+       salaryLine || "", "",
+       "Zou je open staan voor een kort, informeel gesprek van 20 minuten om te kijken of het past?", "",
+       "Groet,", sender].filter((l) => l !== "").join("\n")
+    : ["Hi {{firstName}},", "",
+       "I noticed you work on " + (required[0] ? required[0].toLowerCase() : "similar topics") + " at {{company}}. At CGI Retail & Consumer Services we are looking for a " + v.publicTitle + (location ? " based in " + location : "") + ".", "",
+       reasons[0] ? "What makes this role interesting: " + lowerFirst(clause(reasons[0])) + "." : "",
+       salaryLine || "", "",
+       "Would you be open to a short, informal 20-minute conversation?", "",
+       "Best,", sender].filter((l) => l !== "").join("\n");
+
+  return {
+    audienceSummary: ["Doelgroep: " + (primary.join(", ") || "nog niet gespecificeerd"),
+      sectors.length ? "binnen " + sectors.join(", ") : "", regions.length ? "in " + regions.join(", ") : "",
+      languages.length ? "taal: " + languages.join(", ") : "",
+      p.sponsorshipAvailable ? "sponsorship mogelijk" : "geen sponsorship beschikbaar",
+      workModelText ? "werkmodel: " + workModelText : ""].filter(Boolean).join(" · "),
+    primaryTitles: primary, alternativeTitles: alt, skills: required.concat(desired), sectors,
+    targetCompanies: companies, regions, languages, certificates, searches,
+    personas: [
+      { kind: "DIRECT", titles: primary, employers: companies, experience: p.minYearsExperience ? p.minYearsExperience + "+ jaar" : "",
+        coreSkills: required, switchMotivation: reasons[0] || "", cgiProposition: a.whatToBuild || "", mayLack: "", learnableFast: "", whySuccessful: "" },
+      { kind: "ADJACENT", titles: alt, employers: [], experience: splitList(p.alternativeSectors).join(", "),
+        coreSkills: desired.length ? desired : required.slice(0, 2), switchMotivation: reasons[1] || "", cgiProposition: a.professionalGrowth || "",
+        mayLack: p.retailExperienceRequired ? "Retail-domeinkennis" : "Sectorkennis", learnableFast: "Retailprocessen en CGI-methodiek", whySuccessful: "" },
+      { kind: "POTENTIAL", titles: alt.slice(0, 1).concat(primary.slice(0, 1).map((t) => "Medior " + t)), employers: [],
+        experience: "Sterke groeicurve, iets minder jaren ervaring", coreSkills: required.slice(0, 2),
+        switchMotivation: reasons[2] || "", cgiProposition: a.careerPath || "", mayLack: "Zelfstandige eindverantwoordelijkheid",
+        learnableFast: "Domeinkennis", whySuccessful: "Alleen na afstemming met de hiring manager opschalen." },
+    ],
+    searchOrder: [
+      "Start met de gerichte search (search 2) — hoogste relevantie, kleinste volume.",
+      "Vul aan met de brede search (search 1) om het marktbeeld en de titels te valideren.",
+      "Zet de alternatieve search (search 3) pas in wanneer de eerste twee onvoldoende opleveren, en stem het profiel eerst af met de hiring manager.",
+    ],
+    outreach: {
+      first: { subject: nlLang ? v.publicTitle + " bij CGI Retail — kort gesprek?" : v.publicTitle + " at CGI Retail — open to a chat?", body: firstBody },
+      followUp1: { timing: nlLang ? "Na 4 werkdagen" : "After 4 business days",
+        body: nlLang
+          ? ["Hoi {{voornaam}},", "", "Korte follow-up op mijn vorige bericht. " + (reasons[1] ? "Wat ik nog niet noemde: " + lowerFirst(clause(reasons[1])) + "." : "Ik hoor graag of dit iets voor je is."), "",
+             "Als het nu niet past, hoor ik dat ook graag — dan laat ik het hierbij. Ken je iemand voor wie dit wél interessant is, dan is een tip zeer welkom.", "", sender].join("\n")
+          : ["Hi {{firstName}},", "", "A short follow-up on my previous message." + (reasons[1] ? " One thing I did not mention: " + lowerFirst(clause(reasons[1])) + "." : ""), "",
+             "If the timing is not right, just let me know. A referral is very welcome too.", "", sender].join("\n") },
+      followUp2: { timing: nlLang ? "Na 10 werkdagen" : "After 10 business days",
+        body: nlLang
+          ? ["Hoi {{voornaam}},", "", "Laatste bericht van mijn kant. Mocht je later dit jaar toch willen kijken wat er bij CGI Retail speelt, stuur dan gerust een bericht — ik houd je graag op de hoogte van vergelijkbare rollen" + (location ? " in " + location : "") + ".", "",
+             "Succes met je werk bij {{bedrijf}}.", "", sender].join("\n")
+          : ["Hi {{firstName}},", "", "Last message from my side. If you would like to look at what is happening at CGI Retail later this year, feel free to reach out.", "", sender].join("\n") },
+    },
+    whyAttractive: reasons,
+    kpis: [
+      { metric: "Profielen beoordeeld per week", target: String(desiredCount) },
+      { metric: "Outreaches per week", target: v.urgency.level === "HIGH" ? "25" : "15" },
+      { metric: "Responsratio", target: "minimaal 30%" },
+      { metric: "Positieve responsratio", target: "minimaal 12% van de outreaches" },
+      { metric: "Recruiterscreens per week", target: v.urgency.level === "HIGH" ? "4" : "3" },
+    ],
+    evaluationMoment: "Na 30 verstuurde outreaches, en daarna elke " + urgencyDefaults(v).evalDays + " werkdagen.",
+    adjustments: [
+      "Responsratio onder 20%: herschrijf de openingsregel en maak het eerste bericht korter en concreter.",
+      "Veel reacties maar weinig kwalificatie: scherp de titels en skills in de gerichte search aan.",
+      "Te klein volume: zet de alternatieve search in en verruim de regio na afstemming met de hiring manager.",
+      "Veel afhakers op locatie of reizen: bespreek met management of het aantal dagen op locatie flexibel is.",
+      p.sponsorshipAvailable
+        ? "Weinig kandidaten met werkrecht: benut expliciet dat sponsorship mogelijk is in de outreach."
+        : "Veel kandidaten zonder werkrecht: benoem in de outreach expliciet dat er geen sponsorship is.",
+    ],
+    suggestedExtraTitles: suggestExtraTitles(primary),
+    suggestedExtraCompanies: sectors.map((s) => "Onderzoek aanvullende " + s + "-organisaties in de doelregio").slice(0, 4),
+    warnings, generatedAt: new Date().toISOString(),
+  };
+}
+
+/* ---------- recruiter-gespreksleidraad ---------- */
+
+function generateScript(v, minutes) {
+  minutes = minutes || 30;
+  const p = v.profile, n = v.need;
+  const warnings = [];
+  const dutch = p.languages.find((l) => /nederlands|dutch/i.test(l.language) && l.importance === "MUST_HAVE" && !!l.speaking && l.speaking !== "BASIS");
+  if (!v.expectations.length) warnings.push("Geen functieverwachtingen ingevuld; de ervaringsvragen blijven algemeen.");
+  if (!p.mustHaves.length) warnings.push("Geen must-haves vastgesteld; er zijn geen gerichte verificatievragen te genereren.");
+
+  const qs = [];
+  v.expectations.forEach((e) => qs.push({
+    question: "Vertel over een situatie waarin je dit hebt gerealiseerd: " + clause(e.outcome || e.title) + ". Wat was jouw rol, wie waren de stakeholders en wat was het resultaat?",
+    rationale: 'Toetst functieverwachting "' + e.title + '"' + (e.successCriteria ? " (succes: " + e.successCriteria + ")" : "") + ".",
+    derivedFrom: "expectation." + e.id,
+  }));
+  p.mustHaves.forEach((m) => qs.push({
+    question: "Geef een concreet voorbeeld waaruit blijkt dat je hieraan voldoet: " + m.description,
+    rationale: m.howVerified ? "Must-have. Afgesproken controle: " + m.howVerified : "Must-have; leg vast welk bewijs de kandidaat geeft.",
+    derivedFrom: "mustHave." + m.id,
+  }));
+  if (p.retailExperienceRequired) qs.push({
+    question: "Welke retailorganisaties heb je van binnenuit leren kennen, en welk type vraagstuk pakte je daar op?" + (p.retailExperienceType ? " We zoeken specifiek: " + p.retailExperienceType : ""),
+    rationale: "Toetst de retail-eis uit het kandidaatprofiel.", derivedFrom: "profile.retailExperience",
+  });
+  if (p.consultancyExperienceRequired) qs.push({
+    question: "Hoe ga je om met een klant die halverwege het traject van richting verandert? Geef een voorbeeld waarin je dit hebt meegemaakt.",
+    rationale: "Toetst consultancy-ervaring en klantgerichtheid.", derivedFrom: "profile.consultancyExperience",
+  });
+  if (p.achievedResults) qs.push({
+    question: 'Welk resultaat uit je loopbaan lijkt het meest op het volgende? "' + p.achievedResults + '" Beschrijf de aanpak en jouw aandeel daarin.',
+    rationale: "Toetst eerder behaalde relevante resultaten.", derivedFrom: "profile.achievedResults",
+  });
+
+  const checkpoints = [
+    n.desiredStartDate ? "Beschikbaarheid en opzegtermijn — gewenste startdatum is " + fmtDate(n.desiredStartDate) + (n.latestStartDate ? ", laatst acceptabel " + fmtDate(n.latestStartDate) : "") : "Beschikbaarheid en opzegtermijn",
+    [n.location ? "Standplaats " + n.location : "Standplaats", n.onsiteDays ? n.onsiteDays + " dagen per week op locatie" : "",
+      n.travelRequired ? "reizen: " + clause(n.travelNotes || "vereist") : ""].filter(Boolean).join(", "),
+    "Werkrecht in Nederland op de startdatum",
+    p.sponsorshipAvailable ? "Sponsorship: voor deze vacature is visumsponsoring mogelijk" : "Sponsorship: voor deze vacature is GEEN visumsponsoring beschikbaar",
+    n.hoursPerWeek ? "Uren per week: " + n.hoursPerWeek : "Uren per week",
+    n.salaryMin && n.salaryMax
+      ? "Salarisverwachting toetsen tegen de interne range " + euro(n.salaryMin) + " – " + euro(n.salaryMax) + " (range niet noemen tenzij afgesproken)"
+      : "Salarisverwachting (interne range is nog niet vastgesteld)",
+    dutch ? "Nederlands taalniveau — vereist is " + langLevels(dutch) : "Nederlands taalniveau (geen harde eis vastgelegd)",
+  ];
+  p.blockers.forEach((b) => checkpoints.push(
+    (b.kind === "HARD_BLOCKER" ? "Harde voorwaarde" : "Reviewpunt") + ": " + b.description + (b.recruiterNote ? " — " + b.recruiterNote : "")));
+
+  const sections = [
+    { title: "Introductie", minutes: 4,
+      intro: ["Stel jezelf voor en schets kort CGI Retail & Consumer Services" + (v.businessUnit ? " (" + v.businessUnit + ")" : "") + ".",
+        "Leg uit dat het gaat om de rol " + v.publicTitle + (n.location ? " met standplaats " + n.location : "") + ".",
+        "Geef het doel en de opbouw van het gesprek: ongeveer " + minutes + " minuten, praktische aansluiting, ervaring, motivatie en vervolg."].join(" "),
+      checkpoints: [], questions: [] },
+    { title: "Praktische aansluiting (recruiter bespreekt handmatig)", minutes: 6,
+      intro: "Loop deze punten expliciet door en leg de antwoorden vast. De applicatie neemt hierover geen beslissing; jij weegt dit zelf.",
+      checkpoints, questions: [] },
+    { title: "Relevante ervaring", minutes: 10,
+      intro: "Vraag door op concrete situaties: wat was de context, wat deed de kandidaat zelf, wat was het resultaat.",
+      checkpoints: [], questions: qs.slice(0, 8) },
+  ];
+
+  if (dutch) {
+    sections.push({ title: "Nederlands in de werkcontext", minutes: 5,
+      intro: "Professioneel Nederlands is noodzakelijk (" + langLevels(dutch) + (dutch.businessReason ? ", omdat " + lowerFirst(clause(dutch.businessReason)) : "") + "). Voer dit deel in het Nederlands en beoordeel of het taalgebruik past bij de werkpraktijk. Dit is geen taaltest maar een inhoudelijke werkvraag.",
+      checkpoints: ["Nodig voor: " + (dutch.neededFor || "klantcontact en interne samenwerking"),
+        "Leg vast hoe het gesprek in het Nederlands verliep"],
+      questions: [
+        { question: "Leg uit hoe je een kritische stakeholder zou meenemen in een verandering waar deze persoon aanvankelijk niet achter staat.",
+          rationale: "Inhoudelijke werkvraag in het Nederlands; toetst zowel taalvaardigheid in de werkcontext als stakeholdermanagement.", derivedFrom: "language." + dutch.id },
+        { question: "Beschrijf in het Nederlands hoe je een advies met een onwelkome boodschap aan een klant zou presenteren.",
+          rationale: "Tweede werkvraag in het Nederlands, gericht op adviesvaardigheid.", derivedFrom: "language." + dutch.id },
+      ] });
+  } else {
+    warnings.push("Er is geen harde eis voor professioneel Nederlands vastgelegd; de sectie 'Nederlands in de werkcontext' is overgeslagen.");
+  }
+
+  sections.push(
+    { title: "Motivatie", minutes: 5, intro: "", checkpoints: [], questions: [
+      { question: "Wat trekt je aan deze rol als " + v.publicTitle + "?", rationale: "Motivatie voor de rol.", derivedFrom: "vacancy.publicTitle" },
+      { question: "Waarom CGI, en wat weet je al van onze retailpraktijk?", rationale: "Motivatie voor de organisatie.", derivedFrom: "" },
+      { question: "Welke volgende stap zoek je in je loopbaan, en wat wil je daarin leren?", rationale: "Gewenste volgende stap.", derivedFrom: v.attractiveness.careerPath ? "attractiveness.careerPath" : "" },
+      { question: "Wat zijn voor jou de belangrijkste redenen om nu van werkgever te veranderen? Wat moet er in ieder geval beter zijn?", rationale: "Overstapmotieven; input voor de sourcingboodschap.", derivedFrom: "" },
+    ] },
+    { title: "Afronding", minutes: 4,
+      intro: ["Geef ruimte voor vragen van de kandidaat.",
+        "Leg het vervolgproces uit" + (v.interviewStages.length ? ": " + v.interviewStages.map((s) => s.name).join(" → ") : "") + ".",
+        "Vraag naar beschikbaarheid voor een volgend gesprek en geef aan wanneer de kandidaat terugkoppeling kan verwachten."].join(" "),
+      checkpoints: ["Kandidaatvragen genoteerd", "Vervolgproces toegelicht", "Beschikbaarheid voor vervolg opgehaald", "Datum van terugkoppeling afgesproken"],
+      questions: [] });
+
+  const scorecard = []
+    .concat(p.mustHaves.map((m) => ({ criterion: m.description, origin: "MUST_HAVE" })))
+    .concat(v.expectations.map((e) => ({ criterion: e.title, origin: "EXPECTATION" })))
+    .concat(p.languages.filter((l) => l.importance === "MUST_HAVE").map((l) => ({ criterion: l.language + " — " + (langLevels(l) || "niveau nog vastleggen") + " in de werkcontext", origin: "LANGUAGE" })))
+    .concat([
+      { criterion: "Praktische aansluiting (locatie, reizen, uren, werkrecht)", origin: "PRACTICAL" },
+      { criterion: "Salarisverwachting binnen de range", origin: "PRACTICAL" },
+      { criterion: "Motivatie voor rol en CGI", origin: "PRACTICAL" },
+    ])
+    .concat(p.preferences.slice(0, 3).map((x) => ({ criterion: "Voorkeur: " + x.description, origin: "PREFERENCE" })));
+
+  return { totalMinutes: sections.reduce((s, x) => s + x.minutes, 0), sections, scorecard, warnings, generatedAt: new Date().toISOString() };
+}
+
+function renderScriptText(s) {
+  const out = ["Recruiter-gespreksleidraad (circa " + s.totalMinutes + " minuten)", ""];
+  s.sections.forEach((sec, i) => {
+    out.push((i + 1) + ". " + sec.title + " (" + sec.minutes + " min)");
+    if (sec.intro) out.push("   " + sec.intro);
+    sec.checkpoints.forEach((c) => out.push("   - " + c));
+    sec.questions.forEach((q, j) => out.push("   " + (j + 1) + ". " + q.question + (q.rationale ? " [" + q.rationale + "]" : "")));
+    out.push("");
+  });
+  out.push("Scorecardcriteria (handmatig, geen totaalscore):");
+  s.scorecard.forEach((c) => out.push("- " + c.criterion + (c.origin ? " (" + c.origin + ")" : "")));
+  return out.join("\n");
+}
+
+function renderLinkedInText(d) {
+  const out = ["LINKEDIN RECRUITER-STRATEGIE", "", "Doelgroep: " + d.audienceSummary, "", "PERSONA'S"];
+  d.personas.forEach((p) => {
+    out.push(L.persona[p.kind]);
+    out.push("  Titels: " + (p.titles.join(", ") || "—"));
+    out.push("  Werkgevers: " + (p.employers.join(", ") || "—"));
+    out.push("  Kernskills: " + (p.coreSkills.join(", ") || "—"));
+  });
+  out.push("", "FILTERS",
+    "Primaire titels: " + d.primaryTitles.join(", "), "Alternatieve titels: " + d.alternativeTitles.join(", "),
+    "Skills: " + d.skills.join(", "), "Sectoren: " + d.sectors.join(", "),
+    "Targetbedrijven: " + d.targetCompanies.join(", "), "Regio's: " + d.regions.join(", "),
+    "Talen: " + d.languages.join(", "), "Certificaten: " + d.certificates.join(", "), "", "SEARCHES");
+  d.searches.forEach((s, i) => {
+    out.push((i + 1) + ". " + s.name);
+    out.push("   Doel: " + s.goal);
+    out.push("   Boolean: " + s.boolean);
+    out.push("   Verwacht volume: " + s.expectedVolume);
+    out.push("   False positives: " + s.falsePositives.join("; "));
+    out.push("   Handmatige controles: " + s.manualChecks.join("; "));
+  });
+  out.push("", "ZOEKVOLGORDE");
+  d.searchOrder.forEach((o, i) => out.push((i + 1) + ". " + o));
+  out.push("", "OUTREACH — EERSTE BERICHT", "Onderwerp: " + d.outreach.first.subject, d.outreach.first.body,
+    "", "FOLLOW-UP 1 (" + d.outreach.followUp1.timing + ")", d.outreach.followUp1.body,
+    "", "FOLLOW-UP 2 (" + d.outreach.followUp2.timing + ")", d.outreach.followUp2.body, "", "KPI'S");
+  d.kpis.forEach((k) => out.push("- " + k.metric + ": " + k.target));
+  out.push("", "Evaluatiemoment: " + d.evaluationMoment, "", "BIJSTELLEN BIJ ONVOLDOENDE RESULTAAT");
+  d.adjustments.forEach((a) => out.push("- " + a));
+  return out.join("\n");
+}
+
+function renderStrategyPackText(v) {
+  const s = v.strategy;
+  const out = ["RECRUITMENT STRATEGY PACK — " + v.publicTitle + " (" + v.internalId + ")", "", "DEEL 1 — STRATEGY CARD",
+    "Urgentie: " + L.urgency[v.urgency.level], "Aantal hires: " + v.need.hires,
+    "Gewenste startdatum: " + fmtDate(v.need.desiredStartDate),
+    "Recruiter: " + (userName(v.recruiterId) || "—") + " | Hiring manager: " + (userName(v.hiringManagerId) || "—")];
+  if (s) {
+    out.push("Kern van de functie: " + s.card.roleCore, "Ideale kandidaat: " + s.card.idealCandidate,
+      "Minimaal acceptabel: " + s.card.minimumAcceptable, "Taalvereiste: " + s.card.keyLanguageRequirement,
+      "Werkrecht en sponsorship: " + s.card.workRightPolicy, "Locatie en reizen: " + s.card.locationExpectation,
+      "Salarisrange: " + s.card.salaryRangeText, "Grootste risico: " + s.card.biggestRisk);
+  }
+  out.push("", "Must-haves:");
+  v.profile.mustHaves.forEach((m) => out.push("- " + m.description));
+  out.push("", "DEEL 2 — SOURCINGPLAN");
+  if (s) s.personas.forEach((p) => {
+    out.push(L.persona[p.kind] + " — " + p.name + (p.approved ? "" : " [AI-suggestie, nog goedkeuren]"));
+    out.push("  Titels: " + (p.titles.join(", ") || "—"));
+    out.push("  Werkgevers: " + (p.employers.join(", ") || "—"));
+    out.push("  Kernskills: " + (p.coreSkills.join(", ") || "—"));
+    out.push("  Overstapreden: " + (p.switchMotivation || "—"));
+  });
+  out.push("", "Kanalen:");
+  v.channels.filter((c) => c.inUse).forEach((c) => out.push("- " + L.channel[c.channel] + ": " + (c.weeklyActivity || "—")));
+  out.push("", "Targetbedrijven:");
+  v.targetCompanies.forEach((t) => out.push("- " + t.companyName + (t.outreachAllowed ? "" : " [NIET BENADEREN]")));
+  out.push("", "Wekelijkse activiteiten:");
+  v.weeklyActivities.forEach((a) => out.push("- " + a.activity + ": " + a.target + " per week (" + (a.owner || "—") + ")"));
+  out.push("", "DEEL 3 — SELECTIEPLAN");
+  v.interviewStages.forEach((st) => out.push("- " + st.name + " (" + (st.durationMinutes || "?") + " min, " + (st.owner || "—") + "): " + (st.goal || "")));
+  out.push("", v.recruiterScript ? renderScriptText(v.recruiterScript) : "Gespreksleidraad nog niet gegenereerd.",
+    "", "DEEL 4 — PLANNING EN FUNNELDOELEN");
+  planRows(v).forEach(([label, date]) => out.push("- " + label + ": " + fmtDate(date)));
+  out.push("", "Funneldoelen (teruggerekend vanaf " + v.need.hires + " hire(s)):");
+  STAGES.forEach((st) => { if (v.funnelTargets[st]) out.push("- " + L.stage[st] + ": " + v.funnelTargets[st]); });
+  if (s) out.push("", "Risico- en fallbackplan:", "- Marktrisico: " + s.riskPlan.marketRisk,
+    "- Procesrisico: " + s.riskPlan.processRisk, "- Kandidaatrisico: " + s.riskPlan.candidateRisk,
+    "- Eerste criterium om te herzien: " + s.riskPlan.firstCriterionToRevisit, "- Extra kanaal: " + s.riskPlan.extraChannel);
+  return out.join("\n");
+}
+</script>

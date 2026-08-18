@@ -1,0 +1,234 @@
+<header class="appbar noprint" id="appbar"></header>
+<main class="main" id="app"></main>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   CGI Retail Hiring Studio — klikbare demo.
+   Doel van de tool: één intake, waaruit drie dingen komen die er echt toe
+   doen — een scherp gewenst profiel, een sterke vacaturetekst, en een
+   duidelijke overdracht aan recruitment met planning en reviewcriteria.
+   Geen dashboard, geen maandagreview, geen weekregistratie.
+   ===================================================================== */
+
+const L = {
+  role: { HM: "Hiring manager", RECRUITER: "Recruiter" },
+  status: {
+    CONCEPT: "Concept",
+    IN_INTAKE: "Intake loopt",
+    HANDOVER: "Overgedragen",
+    LIVE: "Live",
+    CLOSED: "Gesloten",
+  },
+  urgency: { HIGH: "Hoog — klantcommitment of harde deadline", NORMAL: "Normaal", LOW: "Laag — pipeline" },
+  urgencyShort: { HIGH: "Hoog", NORMAL: "Normaal", LOW: "Laag" },
+  seniority: { JUNIOR: "Junior", MEDIOR: "Medior", SENIOR: "Senior", LEAD: "Lead", PRINCIPAL: "Principal", MANAGER: "Manager" },
+  contract: { PERMANENT: "Vast contract", FIXED_TERM: "Tijdelijk contract", INTERNSHIP: "Stage", TRAINEE: "Traineeship" },
+  workModel: { HYBRID: "Hybride", REMOTE: "Remote", ONSITE: "On-site" },
+  importance: { MUST_HAVE: "Must-have", PREFERENCE: "Voorkeur", SOURCING_HINT: "Sourcinghint" },
+  langLevel: { BASIS: "Basis", GOED: "Goed", VLOEIEND: "Vloeiend", NATIVE: "Native" },
+  blockerKind: { HARD_BLOCKER: "Harde voorwaarde", REVIEW_POINT: "Bespreekpunt" },
+  rank: { HIGH: "Hoog", MEDIUM: "Midden", LOW: "Laag" },
+  textSource: { AI: "AI", STANDARD: "Standaard", STANDARD_PLUS_CUSTOM: "Standaard + custom", CUSTOM: "Volledig custom" },
+  textStatus: {
+    MISSING: "Ontbreekt", GENERATED: "Gegenereerd", EDITED: "Handmatig aangepast",
+    STALE: "Opnieuw controleren", APPROVED: "Goedgekeurd", LOCKED: "Vergrendeld",
+  },
+  tone: { BUSINESS: "Zakelijk", PERSONAL: "Persoonlijk", ENERGETIC: "Energiek" },
+  length: { SHORT: "Kort", NORMAL: "Normaal", EXTENSIVE: "Uitgebreid" },
+  outLang: { NL: "Nederlands", EN: "Engels" },
+  breadth: { NARROW: "Smal", BALANCED: "Gebalanceerd", BROAD: "Breed" },
+  persona: { DIRECT: "Directe match", ADJACENT: "Aangrenzende match", POTENTIAL: "Potentiële match" },
+  channel: {
+    CGI_WEBSITE: "CGI-website", LINKEDIN_JOB: "LinkedIn-vacature", LINKEDIN_RECRUITER: "LinkedIn Recruiter",
+    REFERRAL: "Referral", AGENCY: "Recruitmentbureau", SPECIALIST_PLATFORM: "Specialistisch platform",
+    EVENT_COMMUNITY: "Event of community", CUSTOM: "Anders",
+  },
+  outChannel: { WEBSITE: "Websiteversie", LINKEDIN_JOB: "LinkedIn-vacature", LINKEDIN_POST: "LinkedIn-post", REFERRAL: "Referraltekst" },
+  stage: {
+    INBOUND_APPLICATIONS: "Inbound sollicitaties", RECRUITER_REVIEWED: "Door recruiter beoordeeld",
+    RECRUITER_QUALIFIED: "Recruiter-qualified", OUTBOUND_PROFILES_REVIEWED: "Outbound profielen beoordeeld",
+    OUTBOUND_APPROACHED: "Outbound benaderd", RESPONSES: "Reacties", POSITIVE_RESPONSES: "Positieve reacties",
+    RECRUITER_SCREENS: "Recruiterscreens", HM_INTERVIEWS: "Hiring-managerinterviews",
+    DEEP_DIVE_OR_CASE: "Verdiepend gesprek of case", FINAL_CANDIDATES: "Finale kandidaten",
+    OFFERS: "Aanbiedingen", OFFERS_ACCEPTED: "Geaccepteerde aanbiedingen", HIRES: "Hires",
+  },
+  block: {
+    CONDITIONAL_NOTICE: "Voorwaardelijke notice", PITCH: "Trigger / pitch",
+    YOUR_ROLE_IN_OUR_TEAM: "Jouw rol in ons team", HOW_YOU_STRENGTHEN_TEAM: "Hoe jij ons team versterkt",
+    WHAT_YOU_BRING: "Dit breng je mee", NICE_TO_HAVE: "Daarnaast zien we graag",
+    WHAT_WE_OFFER_IN_THIS_ROLE: "Wat bieden wij jou in deze rol?", WHERE_YOU_LAND: "Waar kom je terecht?",
+    AI_FUTUREPROOF: "AI & Futureproof", WHY_CGI_RETAIL: "Waarom CGI Retail & Consumer Services?",
+    BENEFITS: "Arbeidsvoorwaarden", APPLY_AND_CONTACT: "Solliciteren en contact",
+    ACQUISITION_NOTICE: "Acquisitietekst",
+  },
+};
+
+const STAGES = Object.keys(L.stage);
+
+const FUNNEL_GROUPS = [
+  { label: "Inbound", stages: ["INBOUND_APPLICATIONS", "RECRUITER_REVIEWED", "RECRUITER_QUALIFIED"] },
+  { label: "Outbound", stages: ["OUTBOUND_PROFILES_REVIEWED", "OUTBOUND_APPROACHED", "RESPONSES", "POSITIVE_RESPONSES"] },
+  { label: "Selectie", stages: ["RECRUITER_SCREENS", "HM_INTERVIEWS", "DEEP_DIVE_OR_CASE", "FINAL_CANDIDATES"] },
+  { label: "Uitkomst", stages: ["OFFERS", "OFFERS_ACCEPTED", "HIRES"] },
+];
+
+const CONVERSIONS = [
+  { key: "OFFERS_TO_ACCEPTED", label: "Aanbiedingen → geaccepteerd" },
+  { key: "FINAL_TO_OFFERS", label: "Finale kandidaten → aanbieding" },
+  { key: "DEEP_DIVE_TO_FINAL", label: "Verdiepend gesprek → finale" },
+  { key: "HM_TO_DEEP_DIVE", label: "HM-interview → verdiepend gesprek" },
+  { key: "SCREEN_TO_HM", label: "Recruiterscreen → HM-interview" },
+  { key: "POSITIVE_TO_SCREEN", label: "Positieve reactie → screen" },
+  { key: "RESPONSE_TO_POSITIVE", label: "Reactie → positieve reactie" },
+  { key: "APPROACHED_TO_RESPONSE", label: "Benaderd → reactie" },
+  { key: "REVIEWED_TO_APPROACHED", label: "Profiel beoordeeld → benaderd" },
+  { key: "INBOUND_TO_QUALIFIED", label: "Inbound → recruiter-qualified" },
+];
+
+/* De vaste vacaturevolgorde uit het CGI-template, met per blok de bronvelden
+   die het voeden. Die index bepaalt ook wat "opnieuw controleren" wordt. */
+const BLOCK_SPECS = [
+  { key: "CONDITIONAL_NOTICE", order: 1, source: "STANDARD", std: "CGI-STD-LANGUAGE-NOTICE", fields: ["profile.languages", "profile.sponsorship"] },
+  { key: "PITCH", order: 2, source: "AI", fields: ["need.title", "need.location", "need.workModel", "expectations", "attractiveness"] },
+  { key: "YOUR_ROLE_IN_OUR_TEAM", order: 3, source: "AI", fields: ["expectations", "need.seniority"] },
+  { key: "HOW_YOU_STRENGTHEN_TEAM", order: 4, source: "AI", fields: ["expectations"] },
+  { key: "WHAT_YOU_BRING", order: 5, source: "AI", fields: ["profile.mustHaves", "profile.languages", "profile.education", "profile.experience", "profile.certificates"] },
+  { key: "NICE_TO_HAVE", order: 6, source: "AI", fields: ["profile.preferences", "profile.certificates"] },
+  { key: "WHAT_WE_OFFER_IN_THIS_ROLE", order: 7, source: "AI", fields: ["attractiveness"] },
+  { key: "WHERE_YOU_LAND", order: 8, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-TEAM-RETAIL-CONSULTING", fields: ["need.businessUnit", "attractiveness"] },
+  { key: "AI_FUTUREPROOF", order: 9, source: "AI", optional: true, fields: ["attractiveness"] },
+  { key: "WHY_CGI_RETAIL", order: 10, source: "STANDARD", std: "CGI-STD-WHY-RCS", fields: [] },
+  { key: "BENEFITS", order: 11, source: "STANDARD", std: "CGI-STD-BENEFITS-FULL", fields: [] },
+  { key: "APPLY_AND_CONTACT", order: 12, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-CONTACT", fields: ["publication"] },
+  { key: "ACQUISITION_NOTICE", order: 13, source: "STANDARD", std: "CGI-STD-ACQUISITION", fields: [] },
+];
+
+const SOURCE_FIELD_TO_BLOCKS = (() => {
+  const m = {};
+  BLOCK_SPECS.forEach((s) => s.fields.forEach((f) => { (m[f] = m[f] || []).push(s.key); }));
+  return m;
+})();
+
+/* ---------- standaardtekstblokken (beheerde CGI-bibliotheek) ---------- */
+
+const STANDARD_BLOCKS = [
+  {
+    blockId: "CGI-STD-LANGUAGE-NOTICE", name: "Taalnotice", category: "Notice", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Voor deze functie is professionele beheersing van het Nederlands noodzakelijk, omdat je zelfstandig met Nederlandse klanten en stakeholders werkt. Een deel van de gespreksprocedure vindt daarom in het Nederlands plaats.",
+    en: "This role requires professional proficiency in Dutch, as you will work independently with Dutch clients and stakeholders. Part of the interview process will therefore be conducted in Dutch.",
+  },
+  {
+    blockId: "CGI-STD-TEAM-RETAIL-CONSULTING", name: "Teamtekst Retail Consulting", category: "Teamtekst", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Je komt terecht in het Retail & Consumer Services consultingteam van CGI Nederland. Wij werken voor toonaangevende retailers en consumentenmerken aan vraagstukken op het snijvlak van commercie, supply chain, data en technologie. Het team combineert domeinkennis met uitvoeringskracht: we adviseren én realiseren.",
+    en: "You will join the Retail & Consumer Services consulting team at CGI Netherlands. We work with leading retailers and consumer brands on questions at the intersection of commerce, supply chain, data and technology. The team combines domain knowledge with delivery power: we advise and we build.",
+  },
+  {
+    blockId: "CGI-STD-WHY-RCS", name: "Waarom CGI Retail & Consumer Services", category: "Employer branding", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Bij CGI ben je meer dan medewerker: als CGI Partner word je mede-eigenaar via ons aandelenparticipatieplan en deel je in de resultaten die we samen behalen. Binnen Retail & Consumer Services werk je in een team dat groot genoeg is voor complexe internationale programma's en klein genoeg om je te kennen. Je krijgt ruimte om je eigen expertise te ontwikkelen, met een leidinggevende die je loopbaan actief begeleidt.",
+    en: "At CGI you are more than an employee: as a CGI Partner you become a co-owner through our share purchase plan and share in the results we achieve together. Within Retail & Consumer Services you work in a team large enough for complex international programmes and small enough to know you.",
+  },
+  {
+    blockId: "CGI-STD-DIVERSITY", name: "Diversiteit en inclusie", category: "Compliance", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "CGI is een inclusieve werkgever. Wij selecteren op vakinhoud, ervaring en aantoonbaar resultaat. Wij verwelkomen sollicitaties van iedereen die aan de functievereisten voldoet en zorgen voor een selectieproces waarin iedereen dezelfde kansen krijgt. Heb je een aanpassing nodig om goed deel te kunnen nemen aan het proces? Laat het ons weten.",
+    en: "CGI is an inclusive employer. We select on professional content, experience and demonstrable results. We welcome applications from everyone who meets the role requirements.",
+  },
+  {
+    blockId: "CGI-STD-BENEFITS-FULL", name: "Volledige arbeidsvoorwaarden", category: "Arbeidsvoorwaarden", version: 1, active: true, owner: "HR / Recruitment",
+    nl: [
+      "Wij bieden je:",
+      "- een marktconform salaris, afgestemd op je kennis en ervaring;",
+      "- deelname aan het CGI-aandelenparticipatieplan, waarbij CGI jouw inleg aanvult;",
+      "- winstdeling op basis van het resultaat van CGI;",
+      "- een goede pensioenregeling;",
+      "- 25 vakantiedagen met de mogelijkheid om dagen bij te kopen;",
+      "- een mobiliteitsbudget of leaseauto, afhankelijk van je rol;",
+      "- een laptop en telefoon;",
+      "- een persoonlijk opleidingsbudget en toegang tot de CGI Academy;",
+      "- een leidinggevende die je loopbaan actief begeleidt;",
+      "- hybride werken, in overleg met je team en de klant.",
+    ].join("\n"),
+    en: [
+      "We offer you:",
+      "- a competitive salary, matched to your knowledge and experience;",
+      "- participation in the CGI share purchase plan, with a CGI contribution on top of yours;",
+      "- profit participation based on CGI results;",
+      "- a solid pension scheme;",
+      "- 25 holidays, with the option to purchase additional days;",
+      "- a mobility budget or lease car, depending on your role;",
+      "- a laptop and phone;",
+      "- a personal training budget and access to the CGI Academy;",
+      "- hybrid working, in consultation with your team and the client.",
+    ].join("\n"),
+  },
+  {
+    blockId: "CGI-STD-CONTACT", name: "Contactblok", category: "Proces en contact", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Heb je vragen over deze vacature of over de procedure? Neem dan contact op met de recruiter die bij deze vacature staat vermeld. Wij denken graag met je mee, ook als je nog niet zeker weet of de rol past.",
+    en: "Do you have questions about this vacancy or the procedure? Please contact the recruiter listed with this vacancy.",
+  },
+  {
+    blockId: "CGI-STD-ACQUISITION", name: "Acquisitietekst", category: "Compliance", version: 1, active: true, owner: "HR / Recruitment",
+    nl: "Acquisitie naar aanleiding van deze vacature wordt niet op prijs gesteld.",
+    en: "Agency calls in response to this vacancy are not appreciated.",
+  },
+];
+
+/* Wekelijkse sourcinginzet per urgentieniveau. Voedt de recruitmentstrategie
+   en het planningsdocument; volledig aanpasbaar in Beheer. */
+const URGENCY_DEFAULTS = [
+  { level: "HIGH", label: "Hoog", slaHours: 24, evalDays: 5, minPipelinePerHire: 5,
+    description: "Gekoppeld aan een klantcommitment of harde startdeadline. Actieve sourcing vanaf dag één.",
+    activities: [
+      { activity: "Profielen beoordelen (LinkedIn Recruiter)", target: 60, note: "Actieve sourcing vanaf dag één" },
+      { activity: "Persoonlijke outreaches versturen", target: 25, note: "Gepersonaliseerd, geen standaardbericht" },
+      { activity: "Follow-ups versturen", target: 25, note: "Twee follow-ups per benaderde kandidaat" },
+      { activity: "Recruiterscreens uitvoeren", target: 4, note: "" },
+      { activity: "Referralacties uitzetten", target: 3, note: "Binnen het CGI-netwerk" },
+    ] },
+  { level: "NORMAL", label: "Normaal", slaHours: 48, evalDays: 10, minPipelinePerHire: 4,
+    description: "Reguliere vacature met een concrete startdatum. Combinatie van inbound en gerichte sourcing.",
+    activities: [
+      { activity: "Profielen beoordelen (LinkedIn Recruiter)", target: 40, note: "Gerichte sourcing" },
+      { activity: "Persoonlijke outreaches versturen", target: 15, note: "" },
+      { activity: "Follow-ups versturen", target: 15, note: "" },
+      { activity: "Recruiterscreens uitvoeren", target: 3, note: "" },
+      { activity: "Inbound sollicitaties beoordelen", target: 15, note: "Binnen twee werkdagen" },
+    ] },
+  { level: "LOW", label: "Laag", slaHours: 96, evalDays: 20, minPipelinePerHire: 2,
+    description: "Verwachte behoefte. Talent mapping en targetprofielen verzamelen, nog geen volledige campagne.",
+    activities: [
+      { activity: "Talent mapping: profielen in kaart brengen", target: 15, note: "" },
+      { activity: "Targetbedrijven en profielen verzamelen", target: 3, note: "" },
+      { activity: "Netwerkgesprekken (kennismaking)", target: 1, note: "" },
+    ] },
+];
+
+const PICKLISTS = {
+  businessUnit: ["Retail Consulting", "Consumer Services", "Managed Services Retail", "Commerce & Supply Chain", "Data & AI Retail"],
+  location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
+  language: ["Nederlands", "Engels", "Duits", "Frans"],
+  educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],
+  interviewStage: ["Recruiterscreen", "Hiring-managerinterview", "Verdiepend gesprek of case", "Finaal gesprek", "Arbeidsvoorwaardengesprek"],
+};
+
+const SETTINGS = {
+  conversions: {
+    OFFERS_TO_ACCEPTED: 70, FINAL_TO_OFFERS: 60, DEEP_DIVE_TO_FINAL: 60, HM_TO_DEEP_DIVE: 55,
+    SCREEN_TO_HM: 50, POSITIVE_TO_SCREEN: 65, RESPONSE_TO_POSITIVE: 45, APPROACHED_TO_RESPONSE: 35,
+    REVIEWED_TO_APPROACHED: 40, INBOUND_TO_QUALIFIED: 20,
+  },
+};
+
+/* Het team van CGI Retail & Consumer Services Nederland.
+   Hiring managers vragen een vacature aan; recruiters voeren hem uit. */
+const USERS = [
+  { id: "u-mirjam", name: "Mirjam", role: "HM", jobTitle: "Hiring manager" },
+  { id: "u-jk", name: "JK", role: "HM", jobTitle: "Hiring manager" },
+  { id: "u-chris", name: "Chris", role: "HM", jobTitle: "Hiring manager" },
+  { id: "u-floris", name: "Floris", role: "HM", jobTitle: "Hiring manager" },
+  { id: "u-kimberley", name: "Kimberley", role: "RECRUITER", jobTitle: "Recruiter CGI" },
+  { id: "u-natrah", name: "Natrah", role: "RECRUITER", jobTitle: "Recruiter CGI" },
+];
+</script>

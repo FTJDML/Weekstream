@@ -1,0 +1,246 @@
+<script>
+"use strict";
+
+/* ---------- gebruikers ----------
+   Rollen bepalen wie waar verantwoordelijk voor is, niet wat je mag openen.
+   Iedereen kan alles bekijken en aanvullen; dat voorkomt dat een intake
+   blijft hangen omdat de verkeerde persoon aan de knoppen zit. */
+
+function me() { return DB.users.find((u) => u.id === DB.currentUserId); }
+function userName(id) { const u = DB.users.find((x) => x.id === id); return u ? u.name : null; }
+function vacancy(id) { return DB.vacancies.find((v) => v.id === id); }
+function isRecruiter() { return me().role === "RECRUITER"; }
+function can() { return true; }
+
+function logChange(v, action, entity, summary) {
+  v.log.unshift({ at: new Date().toISOString(), who: me().name, action, entity, summary });
+}
+
+/* ---------- gereedheid ----------
+   Adviserend, nooit blokkerend. Dit is de checklist "kan recruitment hier
+   morgen mee aan de slag?" — niet een goedkeuringsproces. */
+
+function readiness(v) {
+  const p = v.profile, n = v.need;
+  const nlBlocks = v.textBlocks.filter((b) => b.lang === "NL" && b.include);
+  const filled = nlBlocks.filter((b) => (b.content || "").trim());
+  return [
+    { key: "owner", label: "Hiring manager en recruiter zijn bekend", ok: !!v.hiringManagerId && !!v.recruiterId, tab: "rol",
+      detail: !v.hiringManagerId ? "Hiring manager ontbreekt" : !v.recruiterId ? "Nog geen recruiter toegewezen" : "" },
+    { key: "basics", label: "Standplaats, startdatum en aantal hires staan vast", ok: !!n.location && !!n.desiredStartDate && n.hires > 0, tab: "rol",
+      detail: !n.location ? "Standplaats ontbreekt" : !n.desiredStartDate ? "Startdatum ontbreekt" : "" },
+    { key: "why", label: "De onderbouwing van de vacature is ingevuld", ok: !!n.whyNeeded, tab: "rol", detail: "" },
+    { key: "expect", label: "Er is minimaal één functieverwachting", ok: v.expectations.length > 0, tab: "rol", detail: "" },
+    { key: "attract", label: "Functiespecifieke aantrekkelijkheid is ingevuld", ok: !!v.attractiveness.whatToBuild || !!v.attractiveness.differentiator, tab: "rol", detail: "" },
+    { key: "must", label: "Must-haves zijn vastgesteld (maximaal 5)", ok: p.mustHaves.length > 0 && p.mustHaves.length <= 5, tab: "profiel",
+      detail: !p.mustHaves.length ? "Nog geen must-haves" : p.mustHaves.length > 5 ? p.mustHaves.length + " must-haves — maximaal 5" : "" },
+    { key: "lang", label: "Taaleis en werkrecht zijn vastgelegd", ok: p.languages.length > 0, tab: "profiel",
+      detail: p.languages.length ? "" : "Geen taalvereiste vastgelegd" },
+    { key: "text", label: "De vacaturetekst is gevuld", ok: nlBlocks.length > 0 && filled.length === nlBlocks.length, tab: "tekst",
+      detail: filled.length === nlBlocks.length ? "" : (nlBlocks.length - filled.length) + " blok(ken) nog leeg" },
+    { key: "strategy", label: "Recruitmentstrategie is gegenereerd", ok: !!v.strategy, tab: "strategie", detail: "" },
+    { key: "plan", label: "Planning en deadlines zijn ingevuld", ok: !!v.plan.publishDate && !!v.plan.firstShortlist, tab: "strategie",
+      detail: !v.plan.publishDate ? "Publicatiedatum ontbreekt" : !v.plan.firstShortlist ? "Datum eerste shortlist ontbreekt" : "" },
+    { key: "review", label: "Reviewcriteria voor recruitment staan klaar", ok: v.scorecard.length > 0 || !!v.recruiterScript, tab: "strategie",
+      detail: v.recruiterScript ? "" : "Genereer de gespreksleidraad" },
+  ];
+}
+
+function readyPct(v) {
+  const items = readiness(v);
+  return Math.round((items.filter((i) => i.ok).length / items.length) * 100);
+}
+
+/* ---------- voortgang per tab ----------
+   Bewust ruim: alleen wat echt bijdraagt telt mee. Voortgang is informatie,
+   geen slot op de volgende stap. */
+
+function moduleProgress(v) {
+  const pct = (arr) => {
+    const done = arr.filter((x) => x !== null && x !== undefined && x !== "" && x !== false && x !== 0).length;
+    return Math.round((done / arr.length) * 100);
+  };
+  const n = v.need, p = v.profile, a = v.attractiveness;
+  return {
+    rol: pct([v.publicTitle, v.businessUnit, v.hiringManagerId, n.location, n.desiredStartDate, n.hires,
+      n.whyNeeded, v.expectations.length, a.whatToBuild || a.differentiator]),
+    profiel: pct([p.languages.length, p.mustHaves.length, p.minYearsExperience || p.desiredSectors,
+      p.onsitePresenceRequired || p.desiredRegion, p.desiredCurrentTitles]),
+    tekst: pct([v.textBlocks.filter((b) => b.lang === "NL" && b.include && (b.content || "").trim()).length,
+      v.textBlocks.filter((b) => b.lang === "NL" && b.status === "APPROVED").length,
+      v.channelVariants.length]),
+    strategie: pct([v.strategy ? 1 : 0, v.plan.publishDate, v.plan.firstShortlist,
+      Object.keys(v.funnelTargets).length, v.recruiterScript ? 1 : 0, v.interviewStages.length]),
+    linkedin: v.linkedInStrategy ? 100 : (v.search.primaryTitles ? 40 : 0),
+  };
+}
+
+/* ---------- planning ----------
+   Terugplannen vanaf de gewenste startdatum. Alles blijft handmatig
+   aanpasbaar; dit is een voorstel, geen vaste regel. */
+
+function proposePlan(v) {
+  const start = v.need.desiredStartDate;
+  const ud = urgencyDefaults(v);
+  if (!start) return null;
+  const d = (offset) => { const x = new Date(start); x.setDate(x.getDate() + offset); x.setHours(9, 0, 0, 0); return x.toISOString(); };
+  /* Uitgangspunt: twee maanden opzegtermijn, dus het aanbod ligt ongeveer
+     acht weken vóór de startdatum. Daarvoor terugrekenend krijg je de
+     data waarop publicatie, shortlist en interviews moeten liggen.
+     Valt de publicatiedatum in het verleden, dan is dat een signaal:
+     de doorlooptijd is korter dan gebruikelijk. */
+  return {
+    intakeDone: v.plan.intakeDone || new Date().toISOString(),
+    publishDate: d(-90),
+    firstShortlist: d(-75),
+    hmInterviewsFrom: d(-68),
+    decisionBy: d(-60),
+    offerBy: d(-56),
+    feedbackSlaHours: ud.slaHours,
+    evalDays: ud.evalDays,
+    notes: v.plan.notes,
+  };
+}
+
+function urgencyDefaults(v) {
+  return DB.urgencyDefaults.find((x) => x.level === v.urgency.level) || DB.urgencyDefaults[1];
+}
+
+function planRows(v) {
+  const p = v.plan;
+  return [
+    ["Intake afgerond", p.intakeDone],
+    ["Vacature live", p.publishDate],
+    ["Eerste shortlist bij hiring manager", p.firstShortlist],
+    ["Hiring-managerinterviews vanaf", p.hmInterviewsFrom],
+    ["Besluit over finale kandidaten", p.decisionBy],
+    ["Aanbod uiterlijk uit", p.offerBy],
+    ["Gewenste startdatum", v.need.desiredStartDate],
+    ["Laatst acceptabele startdatum", v.need.latestStartDate],
+  ];
+}
+
+/* ---------- stale-markering ----------
+   Wanneer een bronveld verandert gaan de gekoppelde blokken naar "opnieuw
+   controleren". Vergrendelde blokken en nog lege blokken blijven ongemoeid. */
+
+function markStale(v, changedFields) {
+  const affected = new Set();
+  changedFields.forEach((f) => (SOURCE_FIELD_TO_BLOCKS[f] || []).forEach((k) => affected.add(k)));
+  let n = 0;
+  v.textBlocks.forEach((b) => {
+    if (!affected.has(b.key) || b.locked) return;
+    if (["GENERATED", "EDITED", "APPROVED"].includes(b.status)) { b.status = "STALE"; b.approvedAt = null; n++; }
+  });
+  return n;
+}
+
+/* ---------- contextbouwer ----------
+   Hier worden publiek en intern gescheiden. Voor publieke output wordt
+   uitsluitend de publieke context gebruikt; interne velden bestaan daar niet,
+   dus ze kunnen ook niet uitlekken. */
+
+function langLevels(l) {
+  return [l.speaking ? "spreken " + (L.langLevel[l.speaking] || l.speaking).toLowerCase() : "",
+    l.writing ? "schrijven " + (L.langLevel[l.writing] || l.writing).toLowerCase() : ""].filter(Boolean).join(", ");
+}
+function isStrongLevel(x) { return x === "VLOEIEND" || x === "NATIVE"; }
+
+function publicContext(v, lang) {
+  const n = v.need, p = v.profile, cfg = v.publication;
+  const f = [];
+  const add = (id, label, value) => {
+    if (value === null || value === undefined || value === "" || value === false) return;
+    f.push({ id, label, value: value === true ? "ja" : String(value) });
+  };
+  add("vacancy.publicTitle", "Publieke functietitel", v.publicTitle);
+  add("need.businessUnit", "Businessunit", v.businessUnit);
+  add("need.seniority", "Functieniveau", n.seniority ? L.seniority[n.seniority] : "");
+  add("need.hires", "Aantal hires", n.hires);
+  add("need.location", "Standplaats", n.location);
+  add("need.workModel", "Werkmodel", n.workModel ? L.workModel[n.workModel] : "");
+  add("need.onsiteDays", "Dagen op locatie per week", n.onsiteDays);
+  add("need.travel", "Reisbereidheid", n.travelRequired ? n.travelNotes || "vereist" : "");
+  add("need.contractType", "Contractvorm", n.contractType ? L.contract[n.contractType] : "");
+  add("need.hoursPerWeek", "Uren per week", n.hoursPerWeek);
+  /* Salaris uitsluitend wanneer de publicatie-instelling dat toestaat. */
+  if (cfg.includeSalary && n.salaryMin && n.salaryMax) {
+    add("need.salaryRange", "Salarisindicatie", euro(n.salaryMin) + " – " + euro(n.salaryMax) + " bruto per maand");
+  }
+  if (p.availabilityPublic) {
+    add("profile.availability", "Inzetbaarheid", p.onsitePresenceRequired);
+    add("profile.region", "Regio", p.desiredRegion);
+  }
+  if (p.educationPublic) {
+    add("profile.educationLevel", "Minimaal opleidingsniveau", p.educationLevel);
+    add("profile.educationField", "Opleidingsrichting", p.educationField);
+    add("profile.equivalentExperience", "Vergelijkbare ervaring toegestaan", p.equivalentExperienceAllowed);
+  }
+  if (p.experiencePublic) {
+    add("profile.minYearsExperience", "Minimaal relevante ervaring (jaren)", p.minYearsExperience);
+    add("profile.sectors", "Relevante sectoren", splitList(p.desiredSectors).join("; "));
+    if (p.retailExperienceRequired) add("profile.retailExperience", "Retailervaring", p.retailExperienceType || "vereist");
+    add("profile.consultancyExperience", "Consultancyervaring vereist", p.consultancyExperienceRequired);
+  }
+  add("profile.workRight", "Werkrecht bij start vereist", p.workRightRequiredAtStart);
+  add("profile.sponsorship", "Visumsponsoring beschikbaar", p.sponsorshipAvailable);
+  if (cfg.includeClosingDate && cfg.closingDate) add("publication.closingDate", "Sluitingsdatum", fmtDate(cfg.closingDate));
+  if (cfg.mentionRecruiter) add("publication.recruiter", "Contactpersoon recruitment", userName(v.recruiterId));
+  if (cfg.mentionHiringManager) add("publication.hiringManager", "Contactpersoon hiring manager", userName(v.hiringManagerId));
+  const docs = [cfg.cvRequired ? "cv" : null, cfg.coverLetterRequired ? "motivatiebrief" : null, cfg.portfolioRequired ? "portfolio" : null].filter(Boolean);
+  add("publication.documents", "Gevraagde documenten", docs.join(", "));
+
+  const attr = [];
+  const aAdd = (id, label, value) => { if (value) attr.push({ id, label, value }); };
+  const a = v.attractiveness;
+  aAdd("attractiveness.whatToBuild", "Wat kan iemand opbouwen", a.whatToBuild);
+  aAdd("attractiveness.autonomy", "Autonomie", a.autonomy);
+  aAdd("attractiveness.professionalGrowth", "Inhoudelijke ontwikkeling", a.professionalGrowth);
+  aAdd("attractiveness.technologies", "Technologieën en methoden", a.technologies);
+  aAdd("attractiveness.clientEnvironment", "Klantomgeving", a.clientEnvironment);
+  aAdd("attractiveness.careerPath", "Doorgroeimogelijkheden", a.careerPath);
+  aAdd("attractiveness.differentiator", "Wat deze functie onderscheidt", a.differentiator);
+
+  const missing = [];
+  if (!n.location) missing.push("Standplaats");
+  if (!v.expectations.length) missing.push("Functieverwachtingen");
+  if (!p.mustHaves.length) missing.push("Must-haves");
+  if (!a.whatToBuild && !a.differentiator) missing.push("Functiespecifieke aantrekkelijkheid");
+
+  return {
+    lang, title: v.publicTitle, fields: f, attractiveness: attr, missing,
+    expectations: v.expectations.filter((e) => e.isPublic).map((e) => ({ id: "expectation." + e.id, ...e })),
+    mustHaves: p.mustHaves.filter((m) => m.isPublic).map((m) => ({ id: "mustHave." + m.id, description: m.description })),
+    preferences: p.preferences.filter((x) => x.isPublic).map((x) => ({ id: "preference." + x.id, description: x.description })),
+    languages: p.languages.filter((l) => l.isPublic).map((l) => ({
+      id: "language." + l.id, language: l.language, importance: l.importance,
+      levels: langLevels(l), reason: l.businessReason, neededFor: l.neededFor,
+    })),
+    certificates: p.certificates.filter((c) => c.isPublic).map((c) => ({
+      id: "certificate." + c.id, name: c.name, importance: c.importance, alternatives: c.alternativeAllowed ? c.alternatives : "",
+    })),
+  };
+}
+
+/* ---------- lijstweergave ---------- */
+
+const URGENCY_ORDER = { HIGH: 0, NORMAL: 1, LOW: 2 };
+const STATUS_ORDER = { HANDOVER: 0, LIVE: 1, IN_INTAKE: 2, CONCEPT: 3, CLOSED: 4 };
+
+function vacancyRows() {
+  const rows = DB.vacancies.map((v) => ({
+    id: v.id, internalId: v.internalId, publicTitle: v.publicTitle, businessUnit: v.businessUnit,
+    status: v.status, urgency: v.urgency.level, hires: v.need.hires,
+    desiredStartDate: v.need.desiredStartDate,
+    recruiter: userName(v.recruiterId), recruiterId: v.recruiterId,
+    hiringManager: userName(v.hiringManagerId), hiringManagerId: v.hiringManagerId,
+    ready: readyPct(v), docs: (v.strategy ? 1 : 0) + (v.recruiterScript ? 1 : 0) +
+      (v.textBlocks.some((b) => b.lang === "NL" && (b.content || "").trim()) ? 1 : 0),
+  }));
+  rows.sort((a, b) =>
+    (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9) ||
+    (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9) ||
+    (a.desiredStartDate ? new Date(a.desiredStartDate) : Infinity) - (b.desiredStartDate ? new Date(b.desiredStartDate) : Infinity));
+  return rows;
+}
+</script>

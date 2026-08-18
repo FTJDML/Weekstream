@@ -1,0 +1,145 @@
+<script>
+"use strict";
+
+/* ---------- tab: vacaturetekst (driekolomseditor) ---------- */
+
+function tabText(v) {
+  const ed = can("vacancy.editText");
+  const canApprove = can("vacancy.approveText");
+  const canLock = can("vacancy.lockText");
+  const lang = route.lang;
+  const b = (path) => bindPath(v, path);
+
+  const blocks = v.textBlocks.filter((x) => x.lang === lang).sort((a, c) => a.order - c.order);
+  const langsPresent = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
+  const selected = blocks.find((x) => x.key === route.block) || blocks.find((x) => x.include && x.status !== "LOCKED") || blocks[0];
+  const rendered = buildMaster(v, lang, false);
+  const spec = selected ? BLOCK_SPECS.find((s) => s.key === selected.key) : null;
+  const stdBlock = selected && selected.standardBlockId ? DB.standardBlocks.find((s) => s.blockId === selected.standardBlockId) : null;
+  const cfg = v.publication;
+  const base = vLink(v, "vacaturetekst") + "?lang=" + lang;
+
+  /* --- taal- en generatiebalk --- */
+  const langButtons = ["NL", "EN"].map((lg) => {
+    if (langsPresent.includes(lg)) {
+      return '<a href="' + vLink(v, "vacaturetekst") + "?lang=" + lg + '" class="chip' + (lg === lang ? " accent" : "") + '" style="text-decoration:none">' +
+        esc(L.outLang[lg]) + "</a>";
+    }
+    return ed ? btn(L.outLang[lg] + " toevoegen", "addLanguage", { vid: v.id, lang: lg }, { variant: "outline", sm: true }) : "";
+  }).join("");
+
+  const toolbar = '<section class="card"><div class="card-body" style="padding-top:14px"><div class="row">' +
+    '<span class="small"><b>Taal:</b></span>' + langButtons +
+    '<span style="width:12px"></span>' +
+    (ed ? btn("Alle AI-blokken genereren", "genAll", { vid: v.id, lang }) : "") +
+    (ed ? btn("Vaste CGI-teksten invoegen", "insertStandard", { vid: v.id, lang }, { variant: "outline" }) : "") +
+    chip("Mock-AI — geen key geconfigureerd", "warn") +
+    "</div></div></section>";
+
+  /* --- linkerkolom --- */
+  const colA = '<div class="col-a"><section class="card"><div class="card-head"><h2>Vacatureblokken</h2></div>' +
+    '<div class="blocklist">' + blocks.map((x) =>
+      '<a href="' + base + "&block=" + x.key + '"' + (selected && x.key === selected.key ? ' aria-current="true"' : "") +
+      (x.include ? "" : ' class="off"') + '><span class="bl-top"><span><span class="idx">' + x.order + ".</span> " + esc(L.block[x.key]) + "</span>" +
+      (x.locked ? '<span aria-hidden="true" title="Vergrendeld">🔒</span>' : "") + "</span>" +
+      '<span class="row" style="gap:4px;margin-top:4px">' + textStatusChip(x.status) + (x.include ? "" : chip("Niet opnemen", "")) + "</span></a>").join("") +
+    "</div></section></div>";
+
+  /* --- middenkolom: preview + blokbewerking --- */
+  const previewWarn = (rendered.missing.length || rendered.unapproved.length)
+    ? note((rendered.missing.length ? "<p>Nog leeg: " + esc(rendered.missing.join(", ")) + ". Deze blokken staan niet in de preview.</p>" : "") +
+        (rendered.unapproved.length ? "<p>Nog niet goedgekeurd: " + esc(rendered.unapproved.join(", ")) + ".</p>" : ""), "warn")
+    : "";
+
+  const preview = card("Live preview — volledige vacaturetekst",
+    previewWarn +
+    (rendered.blocks.length
+      ? '<article class="vacancytext"><h2>' + esc(v.publicTitle) + "</h2>" +
+        rendered.blocks.map((r) => "<section><h4>" + esc(r.label) + '</h4><p class="body">' + esc(r.content) + "</p></section>").join("") + "</article>"
+      : empty("Nog geen tekst", "Genereer de AI-blokken of voeg de standaard CGI-teksten in om te beginnen.")),
+    copyBtn(buildMaster(v, lang, true).master, "Vacature kopiëren"));
+
+  let blockEditor = "";
+  if (selected) {
+    const warns = selected.warnings || [];
+    blockEditor = card(L.block[selected.key],
+      (selected.locked ? note("<p>Dit blok is vergrendeld. Regenereren en bewerken zijn uitgeschakeld; het wordt nooit overschreven.</p>", "info") : "") +
+      field("Tekst van dit blok", area(b("textBlocks#" + selected.key + "|" + lang + ".content"), selected.content, 10, { disabled: selected.locked }), { visibility: "PUBLIC" }) +
+      '<div class="row">' + copyBtn(selected.content || "", "Blok kopiëren") + "</div>" +
+      '<hr style="border:0;border-top:1px solid var(--line)">' +
+      '<div class="row">' +
+        (ed && !selected.locked ? btn("Genereer dit blok", "genBlock", { vid: v.id, key: selected.key, lang }) : "") +
+        (canApprove && !selected.locked ? btn("Goedkeuren", "approveBlock", { vid: v.id, key: selected.key, lang }, { variant: "quiet" }) : "") +
+        (canLock ? btn(selected.locked ? "Ontgrendelen" : "Vergrendelen", "toggleLock", { vid: v.id, key: selected.key, lang }, { variant: "outline" }) : "") +
+        (ed && !selected.locked && selected.history.length ? btn("Herstellen naar vorige versie", "restoreBlock", { vid: v.id, key: selected.key, lang }, { variant: "outline" }) : "") +
+        (ed && selected.standardBlockId ? btn("Standaardtekst opnieuw invoegen", "resetStandard", { vid: v.id, key: selected.key, lang }, { variant: "ghost" }) : "") +
+      "</div>" +
+      '<hr style="border:0;border-top:1px solid var(--line)">' +
+      '<div class="grid g3">' +
+      field("Tekstbron", sel(b("textBlocks#" + selected.key + "|" + lang + ".source"), selected.source, L.textSource, { disabled: selected.locked }), { required: true }) +
+      field("Lengte", sel(b("textBlocks#" + selected.key + "|" + lang + ".length"), selected.length, L.length, { disabled: selected.locked }), { required: true }) +
+      field("Tone of voice", sel(b("textBlocks#" + selected.key + "|" + lang + ".tone"), selected.tone, L.tone, { disabled: selected.locked }), { required: true }) +
+      "</div>" +
+      field("Extra instructie voor AI", area(b("textBlocks#" + selected.key + "|" + lang + ".aiInstruction"), selected.aiInstruction, 2, { disabled: selected.locked }), { required: false, visibility: "INTERNAL" }) +
+      field("Exacte tekst opnemen", area(b("textBlocks#" + selected.key + "|" + lang + ".exactText"), selected.exactText, 2, { disabled: selected.locked }), { required: false, visibility: "PUBLIC",
+        hint: "Deze tekst wordt letterlijk opgenomen en niet door AI herschreven." }) +
+      check(b("textBlocks#" + selected.key + "|" + lang + ".include"), selected.include, "Blok opnemen in de vacaturetekst", { disabled: selected.locked }),
+      '<div class="row">' + textStatusChip(selected.status) + chip(L.textSource[selected.source], "") + "</div>");
+  }
+
+  /* --- rechterkolom: herkomst --- */
+  const colC = '<div class="col-c">' + card("Herkomst van dit blok", !selected
+    ? '<p class="small muted">Geen blok geselecteerd.</p>'
+    : '<div class="stack stack-14 small">' +
+      '<div><p class="xs faint">Gebruikte bronvelden</p>' +
+      (selected.sourceFieldIds && selected.sourceFieldIds.length
+        ? '<div class="stack" style="gap:2px">' + selected.sourceFieldIds.map((f) => '<span class="mono">' + esc(f) + "</span>").join("") + "</div>"
+        : '<p class="muted">' + (spec && spec.fields.length ? "Verwacht: " + esc(spec.fields.join(", ")) : "Geen bronvelden — dit is een beheerd standaardblok.") + "</p>") + "</div>" +
+      '<div><p class="xs faint">Tekstbron</p><p>' + esc(L.textSource[selected.source]) + "</p>" +
+        (stdBlock ? '<p class="xs faint">Standaardblok: ' + esc(stdBlock.name) + " (" + esc(stdBlock.blockId) + ", v" + stdBlock.version + ")</p>" : "") + "</div>" +
+      (selected.aiInstruction ? '<div><p class="xs faint">AI-instructie</p><p class="xs">' + esc(selected.aiInstruction) + "</p></div>" : "") +
+      '<div><p class="xs faint">Ontbrekende informatie en waarschuwingen</p>' +
+        (warnsOf(selected).length ? '<div class="stack" style="gap:3px">' + warnsOf(selected).map((w) => '<p class="xs" style="color:var(--warn)">· ' + esc(w) + "</p>").join("") + "</div>"
+          : '<p class="xs muted">Geen waarschuwingen.</p>') + "</div>" +
+      '<div><p class="xs faint">Generatiehistorie</p>' +
+        (selected.generatedAt ? '<p class="xs">Laatst gegenereerd: ' + esc(fmtDateTime(selected.generatedAt)) + "</p>" : "") +
+        (selected.approvedAt ? '<p class="xs">Goedgekeurd: ' + esc(fmtDateTime(selected.approvedAt)) + "</p>" : "") +
+        (selected.history.length
+          ? '<div class="stack stack-6" style="margin-top:6px">' + selected.history.slice(0, 6).map((h, i) =>
+              '<div class="subcard" style="padding:8px"><p class="xs"><b>v' + (selected.history.length - i) + "</b> · " + esc(fmtDateTime(h.at)) + "</p>" +
+              '<p class="xs faint">' + esc(h.note || "") + (h.by ? " · " + esc(h.by) : "") + "</p></div>").join("") + "</div>"
+          : '<p class="xs muted">Nog geen eerdere versies.</p>') + "</div>" +
+      "</div>") + "</div>";
+
+  /* --- publicatie-instellingen en kanaalvarianten --- */
+  const modules =
+    card("Publicatie- en outputinstellingen",
+      '<div class="grid g3">' +
+      field("Tone of voice", sel(b("publication.tone"), cfg.tone, L.tone), { required: false }) +
+      field("Lengte", sel(b("publication.length"), cfg.length, L.length), { required: false }) +
+      "</div>" +
+      '<div class="grid g3">' +
+      [["mentionHiringManager", "Hiring manager noemen"], ["mentionRecruiter", "Recruiter noemen"], ["includeSalary", "Salaris opnemen"],
+       ["cvRequired", "CV verplicht"], ["coverLetterRequired", "Motivatiebrief verplicht"], ["includeClosingDate", "Sluitingsdatum opnemen"]]
+        .map(([k, label]) => check(b("publication." + k), cfg[k], label)).join("") +
+      "</div>" +
+      (cfg.includeClosingDate ? field("Sluitingsdatum", inp(b("publication.closingDate"), inputDate(cfg.closingDate), { type: "date" }), { required: false }) : "") +
+      note("<p>Salaris komt <b>alleen</b> in de publieke context wanneer &ldquo;Salaris opnemen&rdquo; aan staat. Zet het aan en genereer de pitch of &ldquo;Dit breng je mee&rdquo; opnieuw om het verschil te zien.</p>", "info")) +
+    card("Kanaalvarianten vanuit de mastervacature",
+      (v.channelVariants.filter((x) => x.lang === lang).length
+        ? '<div class="stack stack-14">' + v.channelVariants.filter((x) => x.lang === lang).map((x) =>
+            '<div class="subcard"><div class="subcard-head"><div class="row"><h3>' + esc(L.outChannel[x.channel]) + "</h3>" + chip(L.outLang[x.lang], "") + "</div>" +
+            copyBtn(x.content, "Kopiëren") + "</div>" +
+            (x.warnings && x.warnings.length ? note(x.warnings.map((w) => "<p>· " + esc(w) + "</p>").join(""), "warn") : "") +
+            '<p class="pre small">' + esc(x.content) + "</p>" +
+            '<p class="xs faint">Gegenereerd: ' + esc(fmtDateTime(x.generatedAt)) + "</p></div>").join("") + "</div>"
+        : empty("Nog geen kanaalvarianten", "Genereer eerst de mastervacature en maak daarna de website-, LinkedIn-, post- en referralversie.")),
+      ed ? btn("Varianten genereren", "genVariants", { vid: v.id, lang }) : "");
+
+  return '<div class="stack stack-20">' + toolbar +
+    '<div class="editor">' + colA + '<div style="min-width:0" class="stack stack-14">' + preview + blockEditor + "</div>" + colC + "</div>" +
+    modules + "</div>";
+}
+
+function warnsOf(block) { return block.warnings || []; }
+</script>

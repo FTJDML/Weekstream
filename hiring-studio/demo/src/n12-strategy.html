@@ -1,0 +1,346 @@
+<script>
+"use strict";
+
+/* ---------- tab: recruitmentstrategie ---------- */
+
+function tabStrategy(v) {
+  const ed = true;
+  const s = v.strategy;
+  const b = (path) => bindPath(v, path);
+  const conv = conversionsFor(v);
+
+  const bar1 = '<section class="card"><div class="card-body" style="padding-top:14px"><div class="row">' +
+    btn(s ? "Strategie opnieuw genereren" : "Recruitmentstrategie genereren", "genStrategy", { vid: v.id }) +
+    (s ? textStatusChip(s.status) : "") +
+    (s && s.generatedAt ? '<span class="xs faint">Gegenereerd: ' + esc(fmtDateTime(s.generatedAt)) + "</span>" : "") +
+    copyBtn(renderStrategyPackText(v), "Volledig plan kopiëren") +
+    "</div></div></section>";
+
+  if (!s) {
+    return '<div class="stack stack-20">' + bar1 + inputSection(v) + planCard(v) +
+      empty("Nog geen recruitmentstrategie",
+        "De strategie wordt opgebouwd uit rol & context, het kandidaatprofiel en de input hierboven. Genereer hem zodra die staan.") +
+      funnelCard(v, ed, conv) + "</div>";
+  }
+
+  const c = s.card, rp = s.riskPlan;
+  const cardPart = card("Strategy Card",
+    (s.warnings.length ? note("<p><b>Ontbrekende informatie</b></p>" + s.warnings.map((w) => "<p>· " + esc(w) + "</p>").join(""), "warn") : "") +
+    '<div class="subcard tint">' + facts([
+      ["Vacature", v.publicTitle], ["Urgentie", L.urgency[v.urgency.level]], ["Aantal hires", String(v.need.hires)],
+      ["Gewenste startdatum", fmtDate(v.need.desiredStartDate)], ["Laatst acceptabel", fmtDate(v.need.latestStartDate)],
+      ["Recruiter", userName(v.recruiterId) || "Niet toegewezen"], ["Hiring manager", userName(v.hiringManagerId)],
+      ["Salarisrange", v.need.salaryMin && v.need.salaryMax ? euro(v.need.salaryMin) + " – " + euro(v.need.salaryMax) : "—"],
+      ["Must-haves", v.profile.mustHaves.length + " van maximaal 5"],
+      ["Eerstvolgende evaluatie", fmtDate(c.nextEvaluationDate)],
+    ]) + "</div>" +
+    '<div class="grid g2">' +
+    field("Kern van de functie", area(b("strategy.card.roleCore"), c.roleCore, 2), { required: true }) +
+    field("Grootste recruitmentrisico", area(b("strategy.card.biggestRisk"), c.biggestRisk, 2), { required: true }) +
+    field("Ideale kandidaat", area(b("strategy.card.idealCandidate"), c.idealCandidate, 3), { required: true }) +
+    field("Minimaal acceptabel profiel", area(b("strategy.card.minimumAcceptable"), c.minimumAcceptable, 3), { required: true,
+      hint: "Waar houdt het op? Dit voorkomt dat de lat per kandidaat verschuift." }) +
+    field("Taalvereiste", area(b("strategy.card.keyLanguageRequirement"), c.keyLanguageRequirement, 2), { required: false }) +
+    field("Werkrecht en sponsorshipbeleid", area(b("strategy.card.workRightPolicy"), c.workRightPolicy, 2), { required: false }) +
+    field("Locatie en reisverwachting", area(b("strategy.card.locationExpectation"), c.locationExpectation, 2), { required: false }) +
+    field("Salarisrange (tekst)", area(b("strategy.card.salaryRangeText"), c.salaryRangeText, 2), { required: false }) +
+    "</div>" +
+    "<h3>Risico- en fallbackplan</h3>" +
+    '<div class="grid g3">' +
+    field("Grootste marktrisico", area(b("strategy.riskPlan.marketRisk"), rp.marketRisk, 3), { required: false }) +
+    field("Grootste procesrisico", area(b("strategy.riskPlan.processRisk"), rp.processRisk, 3), { required: false }) +
+    field("Grootste kandidaatrisico", area(b("strategy.riskPlan.candidateRisk"), rp.candidateRisk, 3), { required: false }) +
+    "</div>" +
+    '<div class="grid g3">' +
+    field("Eerste criterium dat opnieuw besproken kan worden", area(b("strategy.riskPlan.firstCriterionToRevisit"), rp.firstCriterionToRevisit, 2), { required: false }) +
+    field("Alternatieve sector", inp(b("strategy.riskPlan.alternativeSector"), rp.alternativeSector), { required: false }) +
+    field("Alternatieve functietitel", inp(b("strategy.riskPlan.alternativeTitle"), rp.alternativeTitle), { required: false }) +
+    "</div>" +
+    '<div class="grid g4">' +
+    check(b("strategy.riskPlan.locationFlex"), rp.locationFlex, "Locatie of hybride beleid aanpasbaar") +
+    check(b("strategy.riskPlan.salaryFlex"), rp.salaryFlex, "Salarisaanpassing mogelijk") +
+    check(b("strategy.riskPlan.startDateFlex"), rp.startDateFlex, "Startdatum aanpasbaar") +
+    check(b("strategy.riskPlan.agencyOption"), rp.agencyOption, "Bureau inschakelen als optie") +
+    "</div>" +
+    '<div class="grid g3">' +
+    field("Extra kanaal", inp(b("strategy.riskPlan.extraChannel"), rp.extraChannel), { required: false }) +
+    field("Escalatiedatum", inp(b("strategy.riskPlan.escalationDate"), inputDate(rp.escalationDate), { type: "date" }), { required: false }) +
+    field("Escalatie-eigenaar", inp(b("strategy.riskPlan.escalationOwner"), rp.escalationOwner), { required: false }) +
+    "</div>");
+
+  const personas = card("Talentpersona's",
+    '<div class="stack stack-14">' + s.personas.map((p, i) => {
+      const pb = b("strategy.personas#" + p.kind + ".");
+      return '<div class="subcard"><div class="subcard-head"><div class="row"><h3>' + esc(L.persona[p.kind]) + "</h3>" +
+        (p.approved ? chip("Goedgekeurd", "ok") : aiChip()) + "</div>" +
+        (!p.approved ? btn("Persona goedkeuren", "approvePersona", { vid: v.id, kind: p.kind }, { sm: true }) : "") + "</div>" +
+        '<div class="grid g2">' +
+        field("Naam", inp(pb + "name", p.name), { required: false }) +
+        field("Waarschijnlijke functietitels", inp(pb + "titles", (p.titles || []).join(", ")), { required: false, importance: "SOURCING_HINT" }) +
+        field("Relevante werkgevers", inp(pb + "employers", (p.employers || []).join(", ")), { required: false }) +
+        field("Kernskills", inp(pb + "coreSkills", (p.coreSkills || []).join(", ")), { required: false }) +
+        field("Passende ervaring", area(pb + "experience", p.experience, 2), { required: false }) +
+        field("Verwachte overstapreden", area(pb + "switchMotivation", p.switchMotivation, 2), { required: false }) +
+        field("Relevante CGI-propositie", area(pb + "cgiProposition", p.cgiProposition, 2), { required: false }) +
+        field("Overdraagbare vaardigheden", area(pb + "transferableSkills", p.transferableSkills, 2), { required: false }) +
+        field("Welke ervaring mag ontbreken?", area(pb + "mayLack", p.mayLack, 2), { required: false }) +
+        field("Wat moet snel leerbaar zijn?", area(pb + "learnableFast", p.learnableFast, 2), { required: false }) +
+        field("Waarom kan dit profiel succesvol zijn?", area(pb + "whySuccessful", p.whySuccessful, 2), { required: false }) +
+        "</div></div>";
+    }).join("") + "</div>");
+
+  const channelStrategy = card("Kanaalstrategie",
+    s.channelPlan.length
+      ? '<div class="stack stack-10">' + s.channelPlan.map((cp) =>
+          '<div class="subcard" style="padding:12px"><p><b>' + esc(cp.channel) + "</b></p>" + facts([
+            ["Doelpersona", cp.targetPersona], ["Doel", cp.purpose], ["Wekelijkse activiteit", cp.weeklyActivity],
+            ["Eigenaar", cp.owner], ["Kernboodschap", cp.keyMessage], ["Evaluatiemoment", cp.evaluationMoment],
+            ["Stoppen of opschalen bij", cp.stopRule],
+          ]) + "</div>").join("") + "</div>"
+      : '<p class="small muted">Nog geen kanalen in gebruik. Stel die in op het tabblad Recruitmentaanpak.</p>');
+
+  const activities = card("Wekelijkse sourcinginzet",
+    '<p class="small muted">Aantallen zijn suggesties op basis van de urgentie en volledig aanpasbaar. De standaardtemplates beheer je bij Beheer.</p>' +
+    repeat(v, "weeklyActivities", v.weeklyActivities, {
+      cardLabel: "Activiteit", addLabel: "Activiteit toevoegen", 
+      fields: [
+        { name: "activity", label: "Activiteit", required: true, span: 3 },
+        { name: "target", label: "Aantal per week", kind: "number", span: 1 },
+        { name: "owner", label: "Eigenaar", span: 2 },
+        { name: "note", label: "Toelichting", span: 6 },
+      ],
+    }));
+
+  const stages = card("Interviewproces en reviewcriteria",
+    repeat(v, "interviewStages", v.interviewStages, {
+      cardLabel: "Fase", addLabel: "Fase toevoegen", 
+      fields: [
+        { name: "name", label: "Naam", required: true, span: 3 },
+        { name: "owner", label: "Eigenaar", span: 2 },
+        { name: "durationMinutes", label: "Duur (minuten)", kind: "number", span: 1 },
+        { name: "goal", label: "Doel", kind: "area", span: 6 },
+      ],
+    }));
+
+  const sc = v.recruiterScript;
+  const script = card("Recruiter-gespreksleidraad",
+    (sc && sc.warnings.length ? note(sc.warnings.map((w) => "<p>· " + esc(w) + "</p>").join(""), "warn") : "") +
+    (sc
+      ? '<div class="stack stack-14"><p class="small muted">Totale duur: circa ' + sc.totalMinutes + " minuten.</p>" +
+        sc.sections.map((sec, i) =>
+          '<div class="subcard"><div class="subcard-head"><h3>' + (i + 1) + ". " + esc(sec.title) + "</h3>" + chip(sec.minutes + " min", "") + "</div>" +
+          (sec.intro ? '<p class="small muted">' + esc(sec.intro) + "</p>" : "") +
+          (sec.checkpoints.length ? '<div><p class="xs faint">Bespreekpunten (recruiter beslist zelf)</p>' +
+            '<div class="stack" style="gap:3px">' + sec.checkpoints.map((cp) => '<p class="small">· ' + esc(cp) + "</p>").join("") + "</div></div>" : "") +
+          (sec.questions.length ? '<div class="stack stack-6">' + sec.questions.map((qq, j) =>
+            '<div><p class="small">' + (j + 1) + ". " + esc(qq.question) + "</p>" +
+            (qq.rationale ? '<p class="xs faint">' + esc(qq.rationale) + (qq.derivedFrom ? ' · bron: <span class="mono">' + esc(qq.derivedFrom) + "</span>" : "") + "</p>" : "") +
+            "</div>").join("") + "</div>" : "") + "</div>").join("") + "</div>"
+      : empty("Nog geen gespreksleidraad",
+          "De leidraad van circa 30 minuten wordt opgebouwd uit de functieverwachtingen, must-haves, taalvereisten en blockers.")),
+    '<div class="row">' + btn(sc ? "Opnieuw genereren" : "Gespreksleidraad genereren", "genScript", { vid: v.id }) +
+      (sc ? copyBtn(renderScriptText(sc), "Leidraad kopiëren") : "") + "</div>");
+
+  const scorecard = card("Handmatige scorecard",
+    note("<p><b>Geen automatische score of beslissing.</b> De recruiter legt per criterium zelf vast of er voldoende, gedeeltelijk of onvoldoende bewijs is. De applicatie berekent geen totaalscore, rangschikt geen kandidaten en geeft geen afwijzingsadvies.</p>", "info") +
+    (v.scorecard.length
+      ? '<div class="tablewrap"><table><thead><tr><th>Criterium</th><th>Herkomst</th></tr></thead><tbody>' +
+        v.scorecard.map((x) => "<tr><td>" + esc(x.criterion) + '</td><td><span class="chip">' + esc(x.origin) + "</span></td></tr>").join("") +
+        "</tbody></table></div>"
+      : '<p class="small muted">Genereer de gespreksleidraad om de scorecardcriteria te vullen.</p>'));
+
+  return '<div class="stack stack-20">' + bar1 + inputSection(v) + planCard(v) + cardPart + personas +
+    channelStrategy + activities + funnelCard(v, ed, conv) + stages + script + scorecard + "</div>";
+}
+
+/* ---------- input voor recruitment ----------
+   Bewust ingeklapt: kanalen, targetbedrijven en zoektermen zijn instelbaar,
+   maar je hoeft er niet langs om een plan te genereren. */
+
+function inputSection(v) {
+  return '<details class="disclose"><summary>Input voor recruitment — kanalen, targetbedrijven en zoektermen</summary><div>' +
+    '<div><p class="eyebrow">Kanalen</p>' +
+    '<p class="small muted" style="margin:6px 0 10px">Vink aan wat je inzet en leg per kanaal vast wat je wekelijks doet en wanneer je bijstelt. ' +
+    "Doelgroep en kernboodschap komen uit het kandidaatprofiel en de aantrekkelijkheid; die vul je hier niet opnieuw in.</p>" +
+    repeat(v, "channels", v.channels, {
+      cardLabel: "Kanaal", addLabel: "Kanaal toevoegen",
+      fields: [
+        { name: "channel", label: "Kanaal", kind: "select", options: L.channel, required: true, span: 3 },
+        { name: "inUse", label: "Inzetten voor deze vacature", kind: "check", span: 3 },
+        { name: "weeklyActivity", label: "Wekelijkse activiteit", kind: "area", span: 3, required: false },
+        { name: "stopRule", label: "Stoppen, aanpassen of opschalen bij", kind: "area", span: 3, required: false,
+          hint: "Maak dit meetbaar, bijvoorbeeld: responsratio onder 20% na 30 outreaches." },
+        { name: "evaluationDate", label: "Evaluatiedatum", kind: "date", span: 3, required: false },
+        { name: "note", label: "Toelichting", kind: "area", span: 3, required: false },
+      ],
+    }) + "</div>" +
+    '<div><p class="eyebrow">Targetbedrijven</p>' +
+    repeat(v, "targetCompanies", v.targetCompanies, {
+      cardLabel: "Targetbedrijf", addLabel: "Targetbedrijf toevoegen",
+      fields: [
+        { name: "companyName", label: "Bedrijfsnaam", required: true, span: 3 },
+        { name: "desiredTitles", label: "Gewenste functietitels", span: 3, required: false },
+        { name: "priority", label: "Prioriteit", kind: "select", options: L.rank, span: 2 },
+        { name: "outreachAllowed", label: "Benaderen toegestaan", kind: "check", span: 4 },
+        { name: "conflictNote", label: "Toelichting (bijvoorbeeld klantafspraak)", kind: "area", visibility: "INTERNAL", span: 6, required: false },
+      ],
+    }) + "</div>" +
+    '<div><p class="eyebrow">Zoektermen voor LinkedIn Recruiter</p>' +
+    '<p class="small muted" style="margin:6px 0 10px">Dit zijn <b>zoektermen</b>, geen extra eisen. Sectoren, regio, talen, certificaten en ' +
+    "targetbedrijven worden automatisch uit het kandidaatprofiel gehaald en hoef je hier niet te herhalen.</p>" +
+    '<div class="grid g2">' +
+    field("Functietitels om op te zoeken", inp(bindPath(v, "search.primaryTitles"), v.search.primaryTitles), { required: false, importance: "SOURCING_HINT" }) +
+    field("Alternatieve titels", inp(bindPath(v, "search.alternativeTitles"), v.search.alternativeTitles), { required: false, importance: "SOURCING_HINT" }) +
+    field("Zoektermen die moeten voorkomen", inp(bindPath(v, "search.mustKeywords"), v.search.mustKeywords), { required: false,
+      hint: "Worden met AND gecombineerd in de Boolean." }) +
+    field("Extra zoektermen", inp(bindPath(v, "search.extraKeywords"), v.search.extraKeywords), { required: false }) +
+    "</div>" +
+    '<div class="grid g3">' +
+    field("Uitsluitwoorden", inp(bindPath(v, "search.excludeKeywords"), v.search.excludeKeywords), { required: false, hint: "Worden met NOT uitgesloten." }) +
+    field("Breedte van de search", sel(bindPath(v, "search.searchBreadth"), v.search.searchBreadth, L.breadth), { required: false }) +
+    field("Taal van de outreach", sel(bindPath(v, "search.outreachLanguage"), v.search.outreachLanguage, L.outLang), { required: false }) +
+    "</div>" +
+    '<div class="row">' + check(bindPath(v, "search.mentionSalary"), v.search.mentionSalary, "Salarisindicatie in het eerste bericht noemen") +
+    btn("Titels overnemen uit profiel", "prefillSearch", { vid: v.id }, { variant: "outline", sm: true }) + "</div>" +
+    "</div></div></details>";
+}
+
+/* ---------- planning en deadlines ---------- */
+
+function planCard(v) {
+  const p = v.plan;
+  const b = (path) => bindPath(v, path);
+  const late = p.publishDate && daysUntil(p.publishDate) < 0 && v.status === "CONCEPT";
+  return card("Planning en deadlines",
+    '<p class="small muted">Teruggerekend vanaf de gewenste startdatum, met ongeveer acht weken tussen aanbod en start voor de opzegtermijn. ' +
+    "Alles blijft handmatig aanpasbaar.</p>" +
+    (late ? note("<p>De voorgestelde publicatiedatum ligt in het verleden. De doorlooptijd is korter dan gebruikelijk — " +
+      "bespreek of de startdatum haalbaar is of dat er extra inzet nodig is.</p>", "warn") : "") +
+    '<div class="grid g3">' +
+    field("Intake afgerond", inp(b("plan.intakeDone"), inputDate(p.intakeDone), { type: "date" }), { required: false }) +
+    field("Vacature live", inp(b("plan.publishDate"), inputDate(p.publishDate), { type: "date" }), { required: false }) +
+    field("Eerste shortlist bij hiring manager", inp(b("plan.firstShortlist"), inputDate(p.firstShortlist), { type: "date" }), { required: false }) +
+    field("Hiring-managerinterviews vanaf", inp(b("plan.hmInterviewsFrom"), inputDate(p.hmInterviewsFrom), { type: "date" }), { required: false }) +
+    field("Besluit over finale kandidaten", inp(b("plan.decisionBy"), inputDate(p.decisionBy), { type: "date" }), { required: false }) +
+    field("Aanbod uiterlijk uit", inp(b("plan.offerBy"), inputDate(p.offerBy), { type: "date" }), { required: false }) +
+    "</div>" +
+    '<div class="grid g3">' +
+    field("Feedbacktermijn hiring manager (uren)", inp(b("plan.feedbackSlaHours"), p.feedbackSlaHours, { type: "number", min: 4 }), { required: false,
+      hint: "Binnen deze termijn geeft de hiring manager terugkoppeling op doorgezette kandidaten." }) +
+    field("Evaluatiemoment (werkdagen)", inp(b("plan.evalDays"), p.evalDays, { type: "number", min: 1 }), { required: false }) +
+    '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' +
+      btn("Planning voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) + "</div>" +
+    "</div>" +
+    field("Afspraken en beschikbaarheid", area(b("plan.notes"), p.notes, 2), { required: false, visibility: "INTERNAL",
+      hint: "Bijvoorbeeld: vakanties, vaste overlegmomenten of wie waarneemt." }));
+}
+
+function funnelCard(v, ed, conv) {
+  return card("Funneldoelen — teruggerekend vanaf het aantal hires",
+    '<div class="grid g3">' +
+    field("Aantal hires", inp(bindPath(v, "need.hires"), v.need.hires, { type: "number", min: 1 }), { required: true }) +
+    field("Aandeel instroom via inbound (%)", inp(bindPath(v, "inboundSharePct"), v.inboundSharePct, { type: "number", min: 0, max: 100 }), { required: false,
+      hint: "De rest van de benodigde recruiterscreens komt uit outbound." }) +
+    '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' +
+      btn("Funnel terugrekenen", "recalcFunnel", { vid: v.id }) + "</div>" +
+    "</div>" +
+    '<details class="disclose"><summary>Conversiepercentages aanpassen</summary><div><div class="grid g3">' +
+    CONVERSIONS.map((c) => field(c.label, inp(bindPath(v, "conv." + c.key), conv[c.key], { type: "number", min: 1, max: 100 }), { required: false })).join("") +
+    "</div></div></details>" +
+    '<div class="stack stack-14">' + FUNNEL_GROUPS.map((g) =>
+      '<div><p class="eyebrow" style="margin-bottom:8px">' + esc(g.label) + '</p><div class="grid g4">' +
+      g.stages.map((st) =>
+        '<div class="subcard" style="padding:10px;gap:6px"><p class="xs faint">' + esc(L.stage[st]) + "</p>" +
+        inp(bindPath(v, "funnelTargets." + st), v.funnelTargets[st] !== undefined ? v.funnelTargets[st] : 0, { type: "number", min: 0 }) +
+        "</div>").join("") + "</div></div>").join("") + "</div>");
+}
+
+/* ---------- tab: LinkedIn-strategie ---------- */
+
+function tabLinkedIn(v) {
+  const d = v.linkedInStrategy;
+  const aiTitles = v.jobTitles.filter((t) => t.aiSuggested && !t.approved);
+  const VARIANT = { BROAD: "Breed", TARGETED: "Gericht", ALTERNATIVE: "Alternatief" };
+
+  const bar1 = '<section class="card"><div class="card-body" style="padding-top:14px"><div class="row">' +
+    btn(d ? "Strategie opnieuw genereren" : "LinkedIn-strategie genereren", "genLinkedIn", { vid: v.id }) +
+    (d && d.generatedAt ? '<span class="xs faint">Gegenereerd: ' + esc(fmtDateTime(d.generatedAt)) + "</span>" : "") +
+    (d ? copyBtn(renderLinkedInText(d), "Volledige strategie kopiëren") : "") +
+    btn("Zoektermen aanpassen", "goto", { href: vLink(v, "strategie") }, { variant: "ghost" }) +
+    "</div></div></section>";
+
+  if (!d) {
+    return '<div class="stack stack-20">' + bar1 +
+      empty("Nog geen LinkedIn Recruiter-strategie",
+        "De strategie komt uit het kandidaatprofiel en de zoektermen bij het recruitmentplan: drie zoekvarianten, Boolean strings, outreach en follow-ups.") + "</div>";
+  }
+
+  const chips = (label, items) => items && items.length
+    ? '<div><p class="xs faint">' + esc(label) + '</p><div class="row" style="gap:4px;margin-top:4px">' + items.map((i) => chip(i, "")).join("") + "</div></div>" : "";
+  const line = (label, val) => val ? '<p class="small"><span class="xs faint">' + esc(label) + ": </span>" + esc(val) + "</p>" : "";
+
+  return '<div class="stack stack-20">' + bar1 +
+    (d.warnings.length ? card("Aandachtspunten en ontbrekende informatie",
+      '<div class="stack stack-6 small" style="color:var(--warn)">' + d.warnings.map((w) => "<p>· " + esc(w) + "</p>").join("") + "</div>") : "") +
+    (aiTitles.length ? card("Voorgestelde extra functietitels",
+      '<div class="row">' + aiChip() + "</div>" +
+      '<p class="small muted">Deze titels zijn door de AI voorgesteld. Ze doen pas mee in de search nadat je ze goedkeurt.</p>' +
+      '<div class="stack stack-6">' + aiTitles.map((t) =>
+        '<div class="row" style="justify-content:space-between"><span class="small"><b>' + esc(t.title) + "</b></span>" +
+        '<span class="row">' + btn("Goedkeuren", "approveTitle", { vid: v.id, item: t.id }, { sm: true }) +
+        btn("Verwerpen", "rejectTitle", { vid: v.id, item: t.id }, { variant: "outline", sm: true }) + "</span></div>").join("") + "</div>") : "") +
+    card("Samenvatting doelgroep",
+      '<p class="small">' + esc(d.audienceSummary) + "</p>" +
+      '<div class="grid g3">' + [
+        chips("Primaire functietitels", d.primaryTitles), chips("Alternatieve titels", d.alternativeTitles),
+        chips("Skills", d.skills), chips("Sectoren", d.sectors), chips("Targetbedrijven", d.targetCompanies),
+        chips("Regio's", d.regions), chips("Talen", d.languages), chips("Certificaten", d.certificates),
+      ].join("") + "</div>") +
+    card("Talentpersona's",
+      '<div class="grid g3">' + d.personas.map((p) =>
+        '<div class="subcard"><p><b>' + esc(L.persona[p.kind]) + "</b></p>" +
+        line("Titels", (p.titles || []).join(", ")) + line("Werkgevers", (p.employers || []).join(", ")) +
+        line("Ervaring", p.experience) + line("Kernskills", (p.coreSkills || []).join(", ")) +
+        line("Overstapreden", p.switchMotivation) + line("CGI-propositie", p.cgiProposition) +
+        line("Mag ontbreken", p.mayLack) + line("Snel leerbaar", p.learnableFast) + line("Waarom succesvol", p.whySuccessful) +
+        "</div>").join("") + "</div>") +
+    card("Zoekvarianten en Boolean strings",
+      '<div class="subcard tint"><p class="small"><b>Zoekvolgorde</b></p>' +
+        '<div class="stack" style="gap:3px;margin-top:4px">' + d.searchOrder.map((o, i) => '<p class="small muted">' + (i + 1) + ". " + esc(o) + "</p>").join("") + "</div></div>" +
+      '<div class="stack stack-14">' + d.searches.map((s, i) =>
+        '<div class="subcard"><div class="subcard-head"><div class="row"><h3>' + (i + 1) + ". " + esc(s.name) + "</h3>" + chip(VARIANT[s.variant], "accent") + "</div>" +
+        copyBtn(s.boolean, "Boolean kopiëren") + "</div>" +
+        '<p class="small muted">' + esc(s.goal) + "</p>" +
+        '<div><p class="xs faint">Boolean voor LinkedIn Recruiter</p><div class="boolean">' + esc(s.boolean || "—") + "</div></div>" +
+        '<div class="grid g2"><div class="stack stack-6">' +
+          '<p class="xs faint">Filters</p>' +
+          line("Functietitels", s.filters.jobTitles.join(", ")) + line("Skills", s.filters.skills.join(", ")) +
+          line("Sectoren", s.filters.industries.join(", ")) + line("Bedrijven", s.filters.companies.join(", ")) +
+          line("Regio's", s.filters.locations.join(", ")) + line("Talen", s.filters.languages.join(", ")) +
+          line("Jaren in huidige rol", s.filters.yearsInRole) + line("Uitsluitwoorden", s.filters.excludeKeywords.join(", ")) +
+          line("Verwacht volume", s.expectedVolume) +
+        "</div><div class=\"stack stack-10\">" +
+          '<div><p class="xs faint">Verwachte false positives</p>' + s.falsePositives.map((f) => '<p class="small">· ' + esc(f) + "</p>").join("") + "</div>" +
+          '<div><p class="xs faint">Handmatige controlepunten</p>' + s.manualChecks.map((f) => '<p class="small">· ' + esc(f) + "</p>").join("") + "</div>" +
+        "</div></div></div>").join("") + "</div>") +
+    card("Outreach",
+      note("<p>De applicatie verstuurt geen berichten en scrapet geen LinkedIn. Kopieer de tekst en verstuur die zelf via LinkedIn Recruiter.</p>", "info") +
+      [["Eerste bericht", d.outreach.first.subject, "", d.outreach.first.body],
+       ["Follow-up 1", "", d.outreach.followUp1.timing, d.outreach.followUp1.body],
+       ["Follow-up 2", "", d.outreach.followUp2.timing, d.outreach.followUp2.body]]
+        .map(([title, subject, timing, body]) =>
+          '<div class="subcard"><div class="subcard-head"><div class="row"><h3>' + esc(title) + "</h3>" + (timing ? chip(timing, "") : "") + "</div>" +
+          copyBtn(subject ? subject + "\n\n" + body : body, "Kopiëren") + "</div>" +
+          (subject ? '<p class="small"><span class="xs faint">Onderwerp: </span>' + esc(subject) + "</p>" : "") +
+          '<p class="pre small">' + esc(body) + "</p></div>").join("") +
+      '<div><p class="xs faint">Argumenten waarom de rol aantrekkelijk is</p>' +
+        d.whyAttractive.map((w) => '<p class="small">· ' + esc(w) + "</p>").join("") + "</div>") +
+    card("KPI's, evaluatie en bijstellen",
+      '<div class="grid g3">' + d.kpis.map((k) =>
+        '<div class="subcard" style="padding:10px;gap:2px"><p class="xs faint">' + esc(k.metric) + '</p><p><b>' + esc(k.target) + "</b></p></div>").join("") + "</div>" +
+      '<div><p class="xs faint">Evaluatiemoment</p><p class="small">' + esc(d.evaluationMoment) + "</p></div>" +
+      '<div><p class="xs faint">Aanbevolen aanpassingen bij onvoldoende resultaat</p>' +
+        d.adjustments.map((a) => '<p class="small">· ' + esc(a) + "</p>").join("") + "</div>") +
+  "</div>";
+}
+</script>

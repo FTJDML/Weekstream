@@ -1,0 +1,232 @@
+<script>
+"use strict";
+
+/* ---------- intakewizard ----------
+   Twee korte stappen. Alleen titel, businessunit en hiring manager zijn
+   nodig om te starten; al het andere vul je daarna per tabblad aan. Zo
+   loopt een intake nooit vast op een veld dat je nog niet weet. */
+
+const WIZ = {
+  step: 0,
+  data: {
+    publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
+    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
+    desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
+    salaryMin: null, salaryMax: null, whyNeeded: "",
+    urgencyLevel: "NORMAL", urgencyReason: "",
+  },
+};
+
+const WIZ_STEPS = [
+  { id: "rol", title: "Rol", desc: "Om welke rol gaat het en wie is er verantwoordelijk? Het vacature-ID wordt automatisch gegenereerd." },
+  { id: "context", title: "Context", desc: "Wanneer, waar en waarom. Weet je iets nog niet? Laat het leeg en vul het later aan." },
+  { id: "controle", title: "Aanmaken", desc: "Kijk het na en maak de vacature aan." },
+];
+
+function viewWizard() {
+  const d = WIZ.data;
+  const step = WIZ_STEPS[WIZ.step];
+  const pct = Math.round(((WIZ.step + 1) / WIZ_STEPS.length) * 100);
+  const w = (k) => "wiz." + k;
+  const units = DB.picklists.businessUnit.map((x) => ({ value: x, label: x }));
+  const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
+  const blocking = wizBlocking();
+  const advice = wizAdvice();
+
+  const body = {
+    rol: '<div class="grid g2">' +
+      field("Publieke functietitel", inp(w("publicTitle"), d.publicTitle, { placeholder: "Senior Data & AI Consultant Retail" }), { required: true, visibility: "PUBLIC",
+        hint: "De titel zoals kandidaten die zien. Zet het niveau erin als dat relevant is." }) +
+      field("Interne CGI-rolnaam", inp(w("internalRole"), d.internalRole, { placeholder: "Consultant — Senior Consultant" }), { required: false, visibility: "INTERNAL",
+        hint: "Komt nooit in de vacaturetekst." }) +
+      "</div>" +
+      '<div class="grid g3">' +
+      field("Businessunit", sel(w("businessUnit"), d.businessUnit, units, { placeholder: "Kies" }), { required: true, visibility: "PUBLIC" }) +
+      field("Hiring manager", sel(w("hiringManagerId"), d.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies" }), { required: true, visibility: "INTERNAL" }) +
+      field("Recruiter", sel(w("recruiterId"), d.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen" }), { required: false, visibility: "INTERNAL",
+        hint: "Mag later." }) +
+      "</div>" +
+      '<div class="grid g4">' +
+      field("Aantal hires", inp(w("hires"), d.hires, { type: "number", min: 1 }), { required: false }) +
+      field("Functieniveau", sel(w("seniority"), d.seniority, L.seniority), { required: false }) +
+      field("Contractvorm", sel(w("contractType"), d.contractType, L.contract), { required: false }) +
+      field("Uren per week", inp(w("hoursPerWeek"), d.hoursPerWeek, { type: "number" }), { required: false }) +
+      "</div>",
+    context: '<div class="grid g4">' +
+      field("Gewenste startdatum", inp(w("desiredStartDate"), inputDate(d.desiredStartDate), { type: "date" }), { required: false }) +
+      field("Standplaats", sel(w("location"), d.location, locs, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC" }) +
+      field("Werkmodel", sel(w("workModel"), d.workModel, L.workModel), { required: false, visibility: "PUBLIC" }) +
+      field("Dagen op locatie", inp(w("onsiteDays"), d.onsiteDays, { type: "number", min: 0, max: 5 }), { required: false, visibility: "PUBLIC" }) +
+      "</div>" +
+      '<div class="grid g3">' +
+      field("Salarisrange minimum", inp(w("salaryMin"), d.salaryMin, { type: "number", placeholder: "5800" }), { required: false, visibility: "INTERNAL" }) +
+      field("Salarisrange maximum", inp(w("salaryMax"), d.salaryMax, { type: "number", placeholder: "7400" }), { required: false, visibility: "INTERNAL" }) +
+      field("Urgentie", sel(w("urgencyLevel"), d.urgencyLevel, L.urgency), { required: false }) +
+      "</div>" +
+      field("Waarom is deze vacature nodig?", area(w("whyNeeded"), d.whyNeeded, 3, { placeholder: "Bijvoorbeeld: twee gegunde klantprogramma's met een startdatum in Q4." }), { required: false, visibility: "INTERNAL",
+        hint: "Voedt het recruitmentplan en de overdracht. Komt niet in de publieke vacaturetekst." }) +
+      field("Toelichting urgentie", inp(w("urgencyReason"), d.urgencyReason), { required: false, visibility: "INTERNAL" }),
+    controle: (blocking.length
+      ? note("<p><b>Nog nodig om te starten</b></p>" + blocking.map((x) => "<p>· " + esc(x) + "</p>").join(""), "warn")
+      : note("<p><b>Klaar om aan te maken.</b> De vacature krijgt de fase Concept. Daarna vul je het profiel, de tekst en het plan per tabblad aan.</p>", "ok")) +
+      (advice.length
+        ? '<div class="subcard tint"><p class="eyebrow">Later nog in te vullen</p>' +
+          '<div class="stack" style="gap:3px;margin-top:6px">' + advice.map((x) => '<p class="small muted">· ' + esc(x) + "</p>").join("") + "</div>" +
+          '<p class="xs faint">Dit houdt je nu niet tegen.</p></div>'
+        : "") +
+      '<div class="subcard">' + facts([
+        ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole], ["Businessunit", d.businessUnit],
+        ["Hiring manager", userName(d.hiringManagerId)], ["Recruiter", userName(d.recruiterId) || "Nog niet toegewezen"],
+        ["Aantal hires", String(d.hires)], ["Niveau", L.seniority[d.seniority]],
+        ["Startdatum", fmtDate(d.desiredStartDate)],
+        ["Salarisrange", d.salaryMin && d.salaryMax ? euro(d.salaryMin) + " – " + euro(d.salaryMax) : "—"],
+        ["Standplaats", [d.location, L.workModel[d.workModel], d.onsiteDays ? d.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
+        ["Urgentie", L.urgency[d.urgencyLevel]],
+      ]) + "</div>",
+  }[step.id];
+
+  return '<div class="stack stack-20">' +
+    '<div><h1>Nieuwe vacature</h1><p class="small muted">Twee korte stappen. Kandidaatprofiel, vacaturetekst en recruitmentplan volgen daarna per tabblad.</p></div>' +
+    '<div class="grid" style="grid-template-columns:minmax(0,1fr) 300px">' +
+    '<div class="stack stack-14">' +
+      '<section class="card"><div class="card-body" style="padding-top:14px">' +
+        '<div class="row" style="justify-content:space-between"><span class="small"><b>Stap ' + (WIZ.step + 1) + " van " + WIZ_STEPS.length + ": " + esc(step.title) + '</b></span>' +
+        '<span class="small muted num">' + pct + "%</span></div>" + bar(pct) +
+        '<div class="wizsteps" style="margin-top:10px">' + WIZ_STEPS.map((s, i) =>
+          '<button class="' + (i < WIZ.step ? "done" : "") + '" data-act="wizStep" data-step="' + i + '"' +
+          (i === WIZ.step ? ' aria-current="step"' : "") + ">" + (i + 1) + ". " + esc(s.title) + "</button>").join("") + "</div>" +
+      "</div></section>" +
+      card(step.title, '<p class="small muted">' + esc(step.desc) + "</p>" + body) +
+      '<div class="row">' +
+        btn("Vorige", "wizPrev", {}, { variant: "outline", disabled: WIZ.step === 0 }) +
+        (WIZ.step < WIZ_STEPS.length - 1 ? btn("Volgende", "wizNext") : btn("Vacature aanmaken", "wizCreate")) +
+        '<span class="xs faint">Je kunt alles later aanvullen; niets is definitief.</span>' +
+      "</div>" +
+    "</div>" +
+    "<aside>" + card("Wat gebeurt hierna?",
+      '<div class="stack stack-10 small muted">' +
+      "<p>Na het aanmaken opent <b>Rol &amp; context</b>. De vacature krijgt de fase <b>Concept</b>.</p>" +
+      '<ol class="stack" style="gap:4px;padding-left:18px;margin:0">' +
+      ["Rol & context afmaken: functieverwachtingen en aantrekkelijkheid",
+       "Kandidaatprofiel: must-haves, taal en praktische voorwaarden",
+       "Vacaturetekst per blok genereren en goedkeuren",
+       "Recruitmentplan: strategie, planning en reviewcriteria",
+       "Documenten printen of kopiëren voor de overdracht"]
+        .map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>" +
+      "<p>Wat je invult wordt hergebruikt in alle uitvoer; je voert niets twee keer in.</p></div>") + "</aside>" +
+    "</div></div>";
+}
+
+function wizBlocking() {
+  const d = WIZ.data;
+  const out = [];
+  if (!d.publicTitle) out.push("Publieke functietitel ontbreekt.");
+  if (!d.businessUnit) out.push("Businessunit ontbreekt.");
+  if (!d.hiringManagerId) out.push("Hiring manager ontbreekt.");
+  return out;
+}
+
+function wizAdvice() {
+  const d = WIZ.data;
+  const out = [];
+  if (!d.recruiterId) out.push("Recruiter is nog niet toegewezen.");
+  if (!d.desiredStartDate) out.push("Gewenste startdatum.");
+  if (!d.location) out.push("Standplaats.");
+  if (!d.salaryMin || !d.salaryMax) out.push("Interne salarisrange.");
+  if (!d.whyNeeded) out.push("Onderbouwing “waarom is deze vacature nodig”.");
+  return out;
+}
+
+function createVacancy() {
+  const d = WIZ.data;
+  const blocking = wizBlocking();
+  if (blocking.length) { WIZ.step = 2; toast("Nog niet compleet: " + blocking[0]); return; }
+
+  const v = blankVacancy();
+  v.publicTitle = d.publicTitle;
+  v.internalRole = d.internalRole;
+  v.businessUnit = d.businessUnit;
+  v.hiringManagerId = d.hiringManagerId;
+  v.recruiterId = d.recruiterId || null;
+  Object.assign(v.need, {
+    hires: Number(d.hires) || 1, seniority: d.seniority, hoursPerWeek: d.hoursPerWeek, contractType: d.contractType,
+    desiredStartDate: d.desiredStartDate, location: d.location, workModel: d.workModel, onsiteDays: d.onsiteDays,
+    salaryMin: d.salaryMin, salaryMax: d.salaryMax, whyNeeded: d.whyNeeded,
+  });
+  v.urgency = { level: d.urgencyLevel, reason: d.urgencyReason, businessDeadline: null };
+  v.log = [{ at: new Date().toISOString(), who: me().name, action: "CREATE", entity: "Vacancy",
+    summary: "Vacature " + v.internalId + " aangemaakt: " + d.publicTitle + "." }];
+  DB.vacancies.push(v);
+
+  WIZ.step = 0;
+  const fresh = { publicTitle: "", internalRole: "", businessUnit: "", hiringManagerId: "", recruiterId: "",
+    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "PERMANENT",
+    desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
+    salaryMin: null, salaryMax: null, whyNeeded: "", urgencyLevel: "NORMAL", urgencyReason: "" };
+  Object.keys(fresh).forEach((k) => { WIZ.data[k] = fresh[k]; });
+
+  toast("Vacature " + v.internalId + " aangemaakt. Maak Rol & context af.");
+  go("#/vacature/" + v.id + "/rol");
+}
+
+Object.assign(ACTIONS, {
+  wizNext: () => { WIZ.step = Math.min(WIZ.step + 1, WIZ_STEPS.length - 1); },
+  wizPrev: () => { WIZ.step = Math.max(WIZ.step - 1, 0); },
+  wizStep: (d) => { WIZ.step = Number(d.step); },
+  wizCreate: () => { createVacancy(); return false; },
+});
+
+/* ---------- render en events ---------- */
+
+function render() {
+  const y = window.scrollY;
+  const active = document.activeElement;
+  const focusBind = active && active.dataset ? active.dataset.bind : null;
+
+  renderShell();
+  let html = "";
+  switch (route.page) {
+    case "vacature": html = viewVacancy(); break;
+    case "nieuw": html = viewWizard(); break;
+    case "beheer": html = viewBeheer(); break;
+    default: html = viewVacancies();
+  }
+  document.getElementById("app").innerHTML = html;
+  window.scrollTo(0, y);
+  if (focusBind) {
+    const el = document.querySelector('[data-bind="' + focusBind.replace(/"/g, '\\"') + '"]');
+    if (el && el.focus) el.focus();
+  }
+}
+
+function onRoute() { route = parseHash(); render(); }
+
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (!el.dataset || !el.dataset.bind) return;
+  const path = el.dataset.bind;
+  if (path.startsWith("wiz.")) {
+    WIZ.data[path.slice(4)] = coerce(el, el.value);
+    render();
+    return;
+  }
+  const shouldRender = applyBind(path, coerce(el, el.value), el);
+  if (shouldRender) render();
+});
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+  const fn = ACTIONS[act];
+  if (!fn) return;
+  e.preventDefault();
+  const res = fn(Object.assign({}, el.dataset), el);
+  if (res !== false) render();
+});
+
+window.addEventListener("hashchange", onRoute);
+
+if (!location.hash) location.hash = "#/vacatures";
+onRoute();
+</script>

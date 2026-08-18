@@ -1,0 +1,175 @@
+<script>
+"use strict";
+
+/* ---------- lege vacature ----------
+   Eén fabriek voor zowel de wizard als de seed, zodat het model op één
+   plek is vastgelegd. */
+
+function blankVacancy(over) {
+  DB.seq += 1;
+  const year = new Date().getFullYear();
+  const v = {
+    id: uid("v"), internalId: "CGI-RCS-" + year + "-" + String(DB.seq).padStart(3, "0"),
+    publicTitle: "", internalRole: "", businessUnit: "",
+    hiringManagerId: null, recruiterId: null,
+    status: "CONCEPT", createdAt: new Date().toISOString(),
+    need: { hires: 1, seniority: "SENIOR", desiredStartDate: null, latestStartDate: null,
+      salaryMin: null, salaryMax: null, contractType: "PERMANENT", hoursPerWeek: 40,
+      location: "", workModel: "HYBRID", onsiteDays: null, travelRequired: false, travelNotes: "",
+      whyNeeded: "", impactIfUnfilled: "" },
+    urgency: { level: "NORMAL", reason: "", businessDeadline: null },
+    plan: emptyPlan(),
+    publication: { language: "NL", mentionHiringManager: false, mentionRecruiter: true, includeSalary: false,
+      coverLetterRequired: false, cvRequired: true, portfolioRequired: false,
+      includeClosingDate: false, closingDate: null, tone: "BUSINESS", length: "NORMAL" },
+    attractiveness: { whatToBuild: "", autonomy: "", professionalGrowth: "", technologies: "",
+      clientEnvironment: "", careerPath: "", differentiator: "", publicNotes: "" },
+    profile: { sponsorshipAvailable: false, sponsorshipNotes: "", workRightRequiredAtStart: true, mustBeBasedInNL: true,
+      desiredRegion: "", onsitePresenceRequired: "", travelWillingness: "", availabilityPublic: true,
+      educationLevel: "", educationField: "", equivalentExperienceAllowed: true, educationPublic: true,
+      educationImportance: "PREFERENCE", minYearsExperience: null, desiredSectors: "",
+      retailExperienceRequired: false, retailExperienceType: "", consultancyExperienceRequired: false,
+      desiredCurrentTitles: "", alternativeTitles: "", desiredEmployers: "", alternativeSectors: "",
+      achievedResults: "", experiencePublic: true,
+      languages: [], certificates: [], mustHaves: [], preferences: [], blockers: [] },
+    expectations: [],
+    channels: ["CGI_WEBSITE", "LINKEDIN_JOB", "LINKEDIN_RECRUITER", "REFERRAL"].map((ch, i) => ({
+      id: uid("ch"), channel: ch, inUse: i < 3, evaluationDate: null, weeklyActivity: "", stopRule: "", note: "",
+    })),
+    targetCompanies: [], jobTitles: [],
+    search: { primaryTitles: "", alternativeTitles: "", mustKeywords: "", extraKeywords: "", excludeKeywords: "",
+      searchBreadth: "BALANCED", outreachLanguage: "NL", mentionSalary: false,
+      sectors: "", targetCompanies: "", regions: "", languages: "", certificates: "", sender: "" },
+    interviewStages: [], weeklyActivities: [],
+    funnelTargets: {}, inboundSharePct: 30, conversions: null,
+    strategy: null, linkedInStrategy: null, recruiterScript: null, scorecard: [],
+    textBlocks: makeTextBlocks("NL"), channelVariants: [], log: [],
+  };
+  return Object.assign(v, over || {});
+}
+
+/* --- Tweede vacature: gedeeltelijk ingevuld, laat de waarschuwingen zien --- */
+DB.vacancies.push(Object.assign(blankVacancy(), {
+  id: "v-architect", internalId: "CGI-RCS-2026-021",
+  publicTitle: "Lead Solution Architect Omnichannel Commerce",
+  internalRole: "Solution Architect — Lead",
+  businessUnit: "Commerce & Supply Chain",
+  hiringManagerId: "u-jk", recruiterId: "u-natrah",
+  status: "IN_INTAKE", createdAt: inDays(-11),
+  need: {
+    hires: 1, seniority: "LEAD", desiredStartDate: inDays(28), latestStartDate: inDays(60),
+    salaryMin: 7200, salaryMax: 9100, contractType: "PERMANENT", hoursPerWeek: 40,
+    location: "Rotterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
+    travelNotes: "Klantlocaties in Rotterdam en Utrecht.",
+    whyNeeded: "Een bestaande retailklant heeft een omnichannel-programma verlengd en vraagt expliciet om een lead architect.",
+    impactIfUnfilled: "Zonder lead architect kan de volgende programmafase niet starten en loopt de verlenging risico.",
+  },
+  urgency: { level: "HIGH", reason: "Contractuele startdatum bij een bestaande klant; de verlenging is al ondertekend.", businessDeadline: inDays(30) },
+  plan: Object.assign(emptyPlan(), { intakeDone: inDays(-7), feedbackSlaHours: 24, evalDays: 5 }),
+  attractiveness: {
+    whatToBuild: "Je zet de architectuur neer voor een omnichannel-platform dat in drie landen wordt uitgerold.",
+    autonomy: "", professionalGrowth: "", technologies: "Commercetools, Azure, event-driven architectuur, API-management",
+    clientEnvironment: "", careerPath: "",
+    differentiator: "Je bent de architect met eindverantwoordelijkheid over een meerjarig internationaal retailplatform.",
+    publicNotes: "",
+  },
+  profile: Object.assign(blankVacancy().profile, {
+    desiredRegion: "Zuid-Holland en Utrecht",
+    onsitePresenceRequired: "Drie dagen per week op de klantlocatie in Rotterdam.",
+    minYearsExperience: 8, retailExperienceRequired: true,
+    retailExperienceType: "Ervaring met e-commerce- of omnichannelplatformen bij een retailer of retailimplementatiepartner.",
+    consultancyExperienceRequired: false,
+    desiredCurrentTitles: "Solution Architect, Lead Architect, Principal Engineer Commerce",
+    alternativeTitles: "Domain Architect, Tech Lead E-commerce",
+    desiredEmployers: "Ahold Delhaize, Coolblue, Wehkamp, Sopra Steria, Valtech, Osudio",
+    alternativeSectors: "Wholesale, Logistiek",
+    languages: [
+      { id: "l1", language: "Nederlands", importance: "MUST_HAVE", speaking: "GOED", writing: "GOED",
+        neededFor: "Overleg met de klant en met het Nederlandse ontwikkelteam.", businessReason: "", isPublic: true },
+    ],
+    mustHaves: [
+      { id: "m1", description: "Minimaal acht jaar ervaring met commerce- of omnichannelarchitectuur, waarvan aantoonbaar als lead architect.",
+        whyNecessary: "De rol is eindverantwoordelijk voor de architectuur van het programma.",
+        howVerified: "Recruiterscreen: twee programma's uitvragen op rol, omvang en gemaakte keuzes.", isPublic: true, altEvidence: true },
+      { id: "m2", description: "Ervaring met een modern commerceplatform, bijvoorbeeld commercetools, SAP Commerce of Shopify Plus.",
+        whyNecessary: "De klant heeft al voor commercetools gekozen.",
+        howVerified: "Recruiterscreen: welke platformen, welke rol.", isPublic: true, altEvidence: true },
+    ],
+    preferences: [
+      { id: "p1", description: "Ervaring met internationale uitrol over meerdere landenorganisaties.", whyDesired: "Het platform gaat naar drie landen.", isPublic: true },
+    ],
+    blockers: [
+      { id: "b1", description: "Kandidaat wil uitsluitend remote werken.", kind: "HARD_BLOCKER", discussInStage: "Recruiterscreen",
+        recruiterNote: "De klant vraagt drie dagen op locatie in de opstartfase. Bespreek dit in het eerste gesprek." },
+    ],
+  }),
+  expectations: [
+    { id: "e1", title: "De architectuur van het omnichannel-platform neerzetten",
+      outcome: "een vastgestelde doelarchitectuur en een migratiepad dat door de klant is geaccepteerd",
+      activities: "leidt ontwerpsessies, stelt de doelarchitectuur op en begeleidt de implementatieteams",
+      stakeholder: "de IT-directie van een grote Nederlandse retailer", timeframe: "eerste zes maanden",
+      responsibilityLevel: "Eindverantwoordelijk voor de architectuur",
+      successCriteria: "De doelarchitectuur is vastgesteld en de eerste migratiestap is live.", isPublic: true },
+  ],
+  targetCompanies: [
+    { id: "t1", companyName: "Valtech", desiredTitles: "Solution Architect Commerce", priority: "HIGH", outreachAllowed: true, conflictNote: "" },
+    { id: "t2", companyName: "Coolblue", desiredTitles: "Lead Architect", priority: "MEDIUM", outreachAllowed: true, conflictNote: "" },
+  ],
+  search: Object.assign(blankVacancy().search, {
+    primaryTitles: "Solution Architect, Lead Architect, Principal Engineer Commerce",
+    alternativeTitles: "Domain Architect, Tech Lead E-commerce",
+    mustKeywords: "commercetools, API management, event-driven, Azure",
+    extraKeywords: "SAP Commerce, Shopify Plus, MACH",
+    excludeKeywords: "recruiter, sales, student",
+  }),
+  log: [{ at: inDays(-11), who: "JK", action: "CREATE", entity: "Vacancy", summary: "Vacature aangemaakt." }],
+}));
+
+/* --- Derde vacature: net aangemaakt, nog vrijwel leeg --- */
+DB.vacancies.push(Object.assign(blankVacancy(), {
+  id: "v-managed", internalId: "CGI-RCS-2026-030",
+  publicTitle: "Managed Services Engineer Retail Platforms",
+  businessUnit: "Managed Services Retail",
+  hiringManagerId: "u-chris", recruiterId: null,
+  status: "CONCEPT", createdAt: inDays(-3),
+  need: Object.assign(blankVacancy().need, {
+    hires: 3, seniority: "MEDIOR", desiredStartDate: inDays(150),
+    location: "Eindhoven", workModel: "HYBRID", onsiteDays: 2,
+    whyNeeded: "Verwachte groei van het managed-servicescontract per volgend kwartaal.",
+  }),
+  urgency: { level: "LOW", reason: "Verwachte behoefte; nog geen ondertekende uitbreiding.", businessDeadline: null },
+  log: [{ at: inDays(-3), who: "Chris", action: "CREATE", entity: "Vacancy", summary: "Vacature aangemaakt voor verwachte groei." }],
+}));
+
+/* ---------- funnel: terugrekenen vanaf het aantal hires ---------- */
+
+function backCalculateFunnel(hires, conv, inboundSharePct) {
+  const pct = (k) => { const v = conv[k]; return !v || v <= 0 ? 1 : Math.min(v, 100) / 100; };
+  const up = (n, k) => Math.ceil(n / pct(k));
+  const o = {};
+  o.HIRES = Math.max(hires, 0);
+  o.OFFERS_ACCEPTED = o.HIRES;
+  o.OFFERS = up(o.OFFERS_ACCEPTED, "OFFERS_TO_ACCEPTED");
+  o.FINAL_CANDIDATES = up(o.OFFERS, "FINAL_TO_OFFERS");
+  o.DEEP_DIVE_OR_CASE = up(o.FINAL_CANDIDATES, "DEEP_DIVE_TO_FINAL");
+  o.HM_INTERVIEWS = up(o.DEEP_DIVE_OR_CASE, "HM_TO_DEEP_DIVE");
+  o.RECRUITER_SCREENS = up(o.HM_INTERVIEWS, "SCREEN_TO_HM");
+  const share = Math.min(Math.max(inboundSharePct, 0), 100) / 100;
+  const inboundScreens = Math.ceil(o.RECRUITER_SCREENS * share);
+  const outboundScreens = o.RECRUITER_SCREENS - inboundScreens;
+  o.POSITIVE_RESPONSES = up(outboundScreens, "POSITIVE_TO_SCREEN");
+  o.RESPONSES = up(o.POSITIVE_RESPONSES, "RESPONSE_TO_POSITIVE");
+  o.OUTBOUND_APPROACHED = up(o.RESPONSES, "APPROACHED_TO_RESPONSE");
+  o.OUTBOUND_PROFILES_REVIEWED = up(o.OUTBOUND_APPROACHED, "REVIEWED_TO_APPROACHED");
+  o.RECRUITER_QUALIFIED = inboundScreens;
+  o.INBOUND_APPLICATIONS = up(o.RECRUITER_QUALIFIED, "INBOUND_TO_QUALIFIED");
+  o.RECRUITER_REVIEWED = o.INBOUND_APPLICATIONS;
+  const out = {};
+  STAGES.forEach((s) => { out[s] = o[s] || 0; });
+  return out;
+}
+
+function conversionsFor(v) { return v.conversions || DB.settings.conversions; }
+
+DB.vacancies[0].funnelTargets = backCalculateFunnel(2, DB.settings.conversions, 30);
+</script>

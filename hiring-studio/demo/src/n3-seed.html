@@ -1,0 +1,301 @@
+<script>
+"use strict";
+
+/* ---------- datum- en teksthelpers ---------- */
+
+function inDays(n) { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(9, 0, 0, 0); return d.toISOString(); }
+function fmtDate(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d)) return "—";
+  return new Intl.DateTimeFormat("nl-NL", { day: "2-digit", month: "short", year: "numeric" }).format(d);
+}
+function fmtDateTime(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d)) return "—";
+  return new Intl.DateTimeFormat("nl-NL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+}
+function inputDate(v) { return v ? new Date(v).toISOString().slice(0, 10) : ""; }
+function daysUntil(v) {
+  if (!v) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const d = new Date(v); if (isNaN(d)) return null; d.setHours(0, 0, 0, 0);
+  return Math.round((d - t) / 86400000);
+}
+function euro(n) {
+  if (n === null || n === undefined || n === "") return "—";
+  return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+}
+function splitList(s) { return (s || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean); }
+function esc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function uid(p) { uid.n = (uid.n || 0) + 1; return p + "-" + uid.n; }
+function sentence(t) { const s = String(t || "").trim().replace(/[.;,]+$/, ""); return s ? s + "." : ""; }
+function clause(t) { return String(t || "").trim().replace(/[.;,]+$/, ""); }
+function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : ""; }
+
+/* ---------- vacature-fabriek ---------- */
+
+function makeTextBlocks(lang) {
+  return BLOCK_SPECS.map((spec) => {
+    const std = spec.std ? STANDARD_BLOCKS.find((b) => b.blockId === spec.std) : null;
+    const standardOnly = spec.source === "STANDARD";
+    const text = std ? (lang === "EN" ? std.en || std.nl : std.nl) : null;
+    return {
+      key: spec.key, lang, order: spec.order,
+      include: !spec.optional || spec.key === "AI_FUTUREPROOF",
+      source: spec.source, standardBlockId: spec.std || null,
+      status: standardOnly && text ? "APPROVED" : "MISSING",
+      content: standardOnly && text ? text : null,
+      locked: !!(standardOnly && text),
+      aiInstruction: "", exactText: "", length: "NORMAL", tone: "BUSINESS",
+      sourceFieldIds: [], warnings: [],
+      generatedAt: standardOnly && text ? inDays(-20) : null,
+      approvedAt: standardOnly && text ? inDays(-20) : null,
+      history: [],
+    };
+  });
+}
+
+function emptyPlan() {
+  return { intakeDone: null, publishDate: null, firstShortlist: null, hmInterviewsFrom: null,
+    decisionBy: null, offerBy: null, feedbackSlaHours: 48, evalDays: 10, notes: "" };
+}
+
+const DB = {
+  currentUserId: "u-floris",
+  users: USERS,
+  standardBlocks: STANDARD_BLOCKS.map((b) => ({ ...b })),
+  urgencyDefaults: URGENCY_DEFAULTS.map((p) => ({ ...p })),
+  settings: JSON.parse(JSON.stringify(SETTINGS)),
+  picklists: JSON.parse(JSON.stringify(PICKLISTS)),
+  vacancies: [],
+  seq: 40,
+};
+
+/* --- Voorbeeldvacature: Senior Data & AI Consultant Retail --- */
+DB.vacancies.push({
+  id: "v-data-ai",
+  internalId: "CGI-RCS-2026-014",
+  publicTitle: "Senior Data & AI Consultant Retail",
+  internalRole: "Consultant — Senior Consultant (Data & AI)",
+  businessUnit: "Data & AI Retail",
+  hiringManagerId: "u-mirjam", recruiterId: "u-kimberley",
+  status: "HANDOVER",
+  createdAt: inDays(-21),
+  need: {
+    hires: 2, seniority: "SENIOR",
+    desiredStartDate: inDays(75), latestStartDate: inDays(135),
+    salaryMin: 5800, salaryMax: 7400, contractType: "PERMANENT", hoursPerWeek: 40,
+    location: "Amsterdam", workModel: "HYBRID", onsiteDays: 3, travelRequired: true,
+    travelNotes: "Reizen binnen Nederland naar klantlocaties in Amsterdam, Utrecht en Rotterdam; incidenteel een dag naar een Europese klantvestiging.",
+    whyNeeded: "Twee nieuwe retailklanten hebben een meerjarig data- en AI-programma gegund. Het huidige team heeft geen capaciteit om beide programma's inhoudelijk te leiden.",
+    impactIfUnfilled: "Bij het niet tijdig invullen kan CGI de afgesproken programmastart in Q4 niet halen. Dat raakt de gecommitteerde omzet en zet de relatie met een nieuwe klant onder druk.",
+  },
+  urgency: {
+    level: "HIGH",
+    reason: "Gekoppeld aan twee gegunde klantprogramma's met een concrete startdatum in Q4.",
+    businessDeadline: inDays(90),
+  },
+  plan: {
+    intakeDone: inDays(-18), publishDate: inDays(-14), firstShortlist: inDays(7),
+    hmInterviewsFrom: inDays(14), decisionBy: inDays(35), offerBy: inDays(42),
+    feedbackSlaHours: 24, evalDays: 5,
+    notes: "Mirjam is in week 3 twee dagen niet beschikbaar; interviews die week op donderdag of vrijdag plannen.",
+  },
+  publication: {
+    language: "NL", mentionHiringManager: false, mentionRecruiter: true, includeSalary: false,
+    coverLetterRequired: false, cvRequired: true, portfolioRequired: false,
+    includeClosingDate: false, closingDate: null, tone: "BUSINESS", length: "NORMAL",
+  },
+  attractiveness: {
+    whatToBuild: "Je bouwt de retail-propositie voor Data & AI verder uit en zet twee nieuwe klantprogramma's inhoudelijk op de rails.",
+    autonomy: "Je bent inhoudelijk eindverantwoordelijk voor je eigen klanttraject en bepaalt samen met de klant de roadmap.",
+    professionalGrowth: "Doorgroei richting Lead Consultant of Solution Architect, met begeleiding van je leidinggevende en toegang tot de CGI Academy.",
+    technologies: "Azure Data Platform, Databricks, dbt, Python, en toepassing van generatieve AI in retailprocessen zoals forecasting, assortiment en klantinteractie.",
+    clientEnvironment: "Twee toonaangevende Nederlandse retailers: één food retailer met een omnichannel-transformatie en één non-food retailer die zijn datafundament opnieuw inricht.",
+    careerPath: "Binnen twee jaar kun je doorgroeien naar Lead Consultant met verantwoordelijkheid voor een klantportfolio.",
+    differentiator: "Je werkt niet aan losse analyses maar aan een meerjarig programma waarin advies en realisatie samenkomen, met directe toegang tot de directie van de klant.",
+    publicNotes: "Wij noemen de klantnamen niet in de vacature; in het gesprek vertellen we er graag meer over.",
+  },
+  profile: {
+    sponsorshipAvailable: false,
+    sponsorshipNotes: "Voor deze vacature is geen visumsponsoring beschikbaar. Voor andere vacatures kan dit anders zijn; dit wordt per vacature vastgesteld.",
+    workRightRequiredAtStart: true, mustBeBasedInNL: true,
+    desiredRegion: "Randstad",
+    onsitePresenceRequired: "Beschikbaar om gemiddeld drie dagen per week op klantlocaties in Amsterdam, Utrecht en Rotterdam te werken.",
+    travelWillingness: "Bereid tot reizen binnen Nederland; incidenteel een dag naar het buitenland.",
+    availabilityPublic: true,
+    educationLevel: "WO master",
+    educationField: "Econometrie, Informatica, Business Analytics of Data Science",
+    equivalentExperienceAllowed: true, educationPublic: true, educationImportance: "PREFERENCE",
+    minYearsExperience: 6,
+    desiredSectors: "Food retail, Non-food retail, E-commerce, FMCG, Consultancy",
+    retailExperienceRequired: true,
+    retailExperienceType: "Ervaring met retailprocessen zoals forecasting, assortiment, pricing, supply chain of omnichannel klantdata.",
+    consultancyExperienceRequired: true,
+    desiredCurrentTitles: "Senior Data Consultant, Data & AI Consultant, Analytics Consultant, Lead Data Scientist, Senior Data Engineer",
+    alternativeTitles: "Data Science Lead, Business Intelligence Consultant, Product Owner Data, Analytics Translator, Solution Architect Data",
+    desiredEmployers: "Accenture, Capgemini, Deloitte, Sopra Steria, Devoteam, Xebia, Ahold Delhaize, Jumbo, Coolblue, Action, HEMA",
+    alternativeSectors: "Logistiek, Wholesale, Telecom, Financiële dienstverlening",
+    achievedResults: "Aantoonbaar een datagedreven verandering geleid die tot meetbaar resultaat leidde, bijvoorbeeld een verbeterde forecastnauwkeurigheid of een succesvol in productie genomen AI-oplossing.",
+    experiencePublic: true,
+    languages: [
+      { id: "l1", language: "Nederlands", importance: "MUST_HAVE", speaking: "VLOEIEND", writing: "VLOEIEND",
+        neededFor: "Workshops, stuurgroepen en adviesrapportages bij Nederlandse retailklanten.",
+        businessReason: "de consultant zelfstandig klantgesprekken, presentaties en workshops in het Nederlands verzorgt",
+        isPublic: true },
+      { id: "l2", language: "Engels", importance: "MUST_HAVE", speaking: "GOED", writing: "GOED",
+        neededFor: "Interne documentatie en samenwerking met CGI-collega's in Europa.",
+        businessReason: "", isPublic: true },
+    ],
+    certificates: [
+      { id: "c1", name: "Azure Data Engineer Associate (DP-203)", importance: "PREFERENCE", alternativeAllowed: true,
+        alternatives: "Databricks Certified Data Engineer, Google Professional Data Engineer", isPublic: true },
+      { id: "c2", name: "Scrum Master of Product Owner certificering", importance: "PREFERENCE", alternativeAllowed: true,
+        alternatives: "SAFe, PRINCE2 Agile", isPublic: false },
+    ],
+    mustHaves: [
+      { id: "m1", description: "Minimaal zes jaar ervaring in data- en analyticsprojecten, waarvan minimaal twee jaar in een klantgerichte advies- of consultancyrol.",
+        whyNecessary: "De consultant staat vanaf dag één zelfstandig bij de klant en moet zonder begeleiding een programma kunnen leiden.",
+        howVerified: "Recruiterscreen: doorvragen op twee concrete klanttrajecten, rol en resultaat.",
+        isPublic: true, altEvidence: true },
+      { id: "m2", description: "Aantoonbare retailervaring: heeft gewerkt aan retailprocessen zoals forecasting, assortiment, pricing, supply chain of omnichannel klantdata.",
+        whyNecessary: "De klant verwacht dat de consultant het retaildomein kent en niet eerst moet inlezen.",
+        howVerified: "Recruiterscreen: welke retailorganisaties en welk type vraagstuk, met concreet voorbeeld.",
+        isPublic: true, altEvidence: true },
+      { id: "m3", description: "Nederlands op vloeiend niveau, zodat je zelfstandig klantgesprekken, presentaties en workshops in het Nederlands verzorgt.",
+        whyNecessary: "Stuurgroepen en workshops bij beide klanten worden in het Nederlands gevoerd.",
+        howVerified: "Een deel van de recruiterscreen wordt in het Nederlands gevoerd.",
+        isPublic: true, altEvidence: false },
+      { id: "m4", description: "Ervaring met het ontwerpen en realiseren van een moderne datastack in de cloud, bijvoorbeeld op Azure, Databricks of een vergelijkbaar platform.",
+        whyNecessary: "Beide programma's starten met de inrichting van het datafundament.",
+        howVerified: "Recruiterscreen: welke componenten heeft de kandidaat zelf ontworpen en in productie gebracht.",
+        isPublic: true, altEvidence: true },
+      { id: "m5", description: "Beschikbaar om gemiddeld drie dagen per week op klantlocaties in Amsterdam, Utrecht en Rotterdam te werken.",
+        whyNecessary: "Beide klanten verwachten fysieke aanwezigheid tijdens de opstartfase van het programma.",
+        howVerified: "Recruiterscreen: expliciet bespreken bij praktische aansluiting.",
+        isPublic: true, altEvidence: false },
+    ],
+    preferences: [
+      { id: "p1", description: "Ervaring met het toepassen van generatieve AI in een retailcontext, bijvoorbeeld bij assortiments- of klantinteractievraagstukken.",
+        whyDesired: "Beide klanten hebben expliciet gevraagd naar een AI-roadmap; ervaring hiermee versnelt de start.", isPublic: true },
+      { id: "p2", description: "Ervaring met het begeleiden of coachen van junior consultants of data engineers.",
+        whyDesired: "Het team groeit; wij willen dat senioren kennis overdragen.", isPublic: true },
+      { id: "p3", description: "Ervaring met internationale retailprogramma's of meerdere landenorganisaties.",
+        whyDesired: "Een van de klanten heeft vestigingen in België en Duitsland.", isPublic: true },
+    ],
+    blockers: [
+      { id: "b1", description: "Kandidaat heeft visumsponsoring nodig terwijl dat voor deze vacature niet beschikbaar is.",
+        kind: "HARD_BLOCKER", discussInStage: "Recruiterscreen",
+        recruiterNote: "Bespreek dit vroeg en vriendelijk. Leg uit dat het per vacature verschilt en vraag of de kandidaat op de hoogte wil blijven van andere rollen." },
+      { id: "b2", description: "Kandidaat kan of wil niet gemiddeld drie dagen per week op klantlocatie werken.",
+        kind: "HARD_BLOCKER", discussInStage: "Recruiterscreen",
+        recruiterNote: "Vraag door op wat wél kan. Bij twee dagen: leg voor aan de hiring manager voordat je afrondt." },
+      { id: "b3", description: "Salarisverwachting ligt boven de interne maximumrange.",
+        kind: "REVIEW_POINT", discussInStage: "Recruiterscreen",
+        recruiterNote: "Toets de verwachting vroeg. Bij een klein verschil: doorzetten en later bespreken. Bij meer dan tien procent: eerst afstemmen met Mirjam." },
+      { id: "b4", description: "Kandidaat heeft alleen ervaring buiten retail, zonder aantoonbare retailcontext.",
+        kind: "REVIEW_POINT", discussInStage: "Recruiterscreen of hiring-managerinterview",
+        recruiterNote: "Aangrenzende sectoren zijn mogelijk wanneer de overige must-haves sterk zijn. Leg dit profieltype voor aan de hiring manager voordat je een screen inplant." },
+    ],
+  },
+  expectations: [
+    { id: "e1", title: "Twee retail-dataprogramma's inhoudelijk leiden",
+      outcome: "een werkend datafundament en een geaccepteerde AI-roadmap bij twee retailklanten",
+      activities: "voert intake- en ontwerpsessies, stelt de architectuur en roadmap op, bewaakt de inhoudelijke kwaliteit van het team en rapporteert aan de stuurgroep",
+      stakeholder: "de directie en data-organisatie van twee Nederlandse retailers",
+      timeframe: "eerste negen maanden",
+      responsibilityLevel: "Inhoudelijk eindverantwoordelijk voor het traject; escaleert commerciële vraagstukken naar de hiring manager",
+      successCriteria: "Beide klanten hebben na negen maanden een geaccepteerde roadmap en minimaal één datacase in productie.",
+      isPublic: true },
+    { id: "e2", title: "De CGI-retailpropositie voor Data & AI versterken",
+      outcome: "een herbruikbare aanpak en twee concrete referentiecases voor retail-AI",
+      activities: "documenteert aanpak en bouwstenen, verzorgt kennissessies binnen het team en draagt bij aan proposities en klantpresentaties",
+      stakeholder: "het Data & AI Retail-team en de commerciële organisatie van CGI",
+      timeframe: "doorlopend, eerste resultaat binnen zes maanden",
+      responsibilityLevel: "Eigenaar van de inhoudelijke bouwstenen",
+      successCriteria: "Er is een herbruikbare aanpak beschikbaar die minimaal in twee nieuwe klantgesprekken is gebruikt.",
+      isPublic: true },
+    { id: "e3", title: "Junior collega's inhoudelijk begeleiden",
+      outcome: "twee junior consultants die zelfstandig een deelproduct bij de klant kunnen opleveren",
+      activities: "geeft vakinhoudelijke begeleiding, reviewt werk en voert voortgangsgesprekken samen met de leidinggevende",
+      stakeholder: "het eigen CGI-team", timeframe: "vanaf het tweede kwartaal",
+      responsibilityLevel: "Vakinhoudelijke begeleiding; geen formele leidinggevende verantwoordelijkheid",
+      successCriteria: "Twee juniors leveren binnen een jaar zelfstandig een deelproduct op bij de klant.",
+      isPublic: true },
+  ],
+  channels: [
+    { id: "ch1", channel: "CGI_WEBSITE", inUse: true, evaluationDate: inDays(14),
+      weeklyActivity: "Inbound sollicitaties binnen twee werkdagen beoordelen",
+      stopRule: "Minder dan drie relevante inbound sollicitaties na vier weken: vacaturetekst en titel herzien.", note: "" },
+    { id: "ch2", channel: "LINKEDIN_JOB", inUse: true, evaluationDate: inDays(14),
+      weeklyActivity: "Advertentieprestaties monitoren en titel A/B-testen",
+      stopRule: "Doorklikratio onder het teamgemiddelde na twee weken: titel en eerste alinea aanpassen.", note: "" },
+    { id: "ch3", channel: "LINKEDIN_RECRUITER", inUse: true, evaluationDate: inDays(7),
+      weeklyActivity: "40 profielen beoordelen, 15 outreaches, 15 follow-ups",
+      stopRule: "Responsratio onder 20% na 30 outreaches: openingsregel herschrijven. Boven 35%: volume opschalen.", note: "" },
+    { id: "ch4", channel: "REFERRAL", inUse: true, evaluationDate: inDays(21),
+      weeklyActivity: "Twee gerichte referralverzoeken binnen het team",
+      stopRule: "Geen aandragingen na drie weken: referralvraag opnieuw en concreter uitzetten.", note: "" },
+    { id: "ch5", channel: "AGENCY", inUse: false, evaluationDate: null,
+      weeklyActivity: "", stopRule: "Geen bruikbaar profiel binnen twee weken: briefing herzien of stoppen.",
+      note: "Pas inschakelen na het eerste evaluatiemoment en na afstemming met de hiring manager." },
+  ],
+  targetCompanies: [
+    { id: "t1", companyName: "Ahold Delhaize", desiredTitles: "Senior Data Consultant, Analytics Lead, Data Product Owner",
+      priority: "HIGH", outreachAllowed: true, conflictNote: "" },
+    { id: "t2", companyName: "Jumbo", desiredTitles: "Senior Data Consultant, Analytics Translator",
+      priority: "HIGH", outreachAllowed: true, conflictNote: "" },
+    { id: "t3", companyName: "Coolblue", desiredTitles: "Senior Data Engineer, Analytics Lead",
+      priority: "MEDIUM", outreachAllowed: true, conflictNote: "" },
+    { id: "t4", companyName: "Accenture", desiredTitles: "Senior Consultant Data & AI, Manager Analytics",
+      priority: "HIGH", outreachAllowed: true, conflictNote: "" },
+    { id: "t5", companyName: "Capgemini", desiredTitles: "Senior Data Consultant, Data Architect",
+      priority: "MEDIUM", outreachAllowed: true, conflictNote: "" },
+    { id: "t6", companyName: "Action", desiredTitles: "Analytics Manager, Senior Data Analyst",
+      priority: "MEDIUM", outreachAllowed: false,
+      conflictNote: "Actieve CGI-klant met een afspraak over niet-benaderen van medewerkers. Alumni mogen wel, na check bij de accountmanager." },
+  ],
+  jobTitles: [],
+  search: {
+    primaryTitles: "Senior Data Consultant, Data & AI Consultant, Analytics Consultant, Lead Data Scientist",
+    alternativeTitles: "Analytics Translator, Data Product Owner, Business Intelligence Consultant, Solution Architect Data",
+    mustKeywords: "Data architecture, Azure, Databricks, Python, SQL",
+    extraKeywords: "Generative AI, dbt, Demand forecasting, Pricing analytics, MLOps",
+    excludeKeywords: "recruiter, sales, student, intern, stagiair, freelance",
+    searchBreadth: "BALANCED", outreachLanguage: "NL", mentionSalary: false,
+    /* Afgeleide velden: worden bij generatie automatisch uit het profiel gevuld,
+       zodat niets twee keer wordt ingevoerd. */
+    sectors: "", targetCompanies: "", regions: "", languages: "", certificates: "", sender: "",
+  },
+  interviewStages: [
+    { id: "s1", name: "Recruiterscreen", owner: "Kimberley", durationMinutes: 30, goal: "Praktische aansluiting, relevante ervaring, motivatie en Nederlands in de werkcontext." },
+    { id: "s2", name: "Hiring-managerinterview", owner: "Mirjam", durationMinutes: 60, goal: "Inhoudelijke diepgang op retail- en datavraagstukken; toetsen van de functieverwachtingen." },
+    { id: "s3", name: "Verdiepend gesprek of case", owner: "Lead Consultant Data & AI", durationMinutes: 90, goal: "Casebespreking: aanpak van een retail-datavraagstuk en adviesvaardigheid." },
+    { id: "s4", name: "Arbeidsvoorwaardengesprek", owner: "Kimberley", durationMinutes: 45, goal: "Aanbod, voorwaarden en startdatum." },
+  ],
+  weeklyActivities: [
+    { id: "wa1", activity: "Profielen beoordelen (LinkedIn Recruiter)", target: 40, owner: "Kimberley", note: "" },
+    { id: "wa2", activity: "Persoonlijke outreaches versturen", target: 15, owner: "Kimberley", note: "" },
+    { id: "wa3", activity: "Follow-ups versturen", target: 15, owner: "Kimberley", note: "" },
+    { id: "wa4", activity: "Recruiterscreens uitvoeren", target: 3, owner: "Kimberley", note: "" },
+    { id: "wa5", activity: "Referralacties uitzetten", target: 2, owner: "Mirjam", note: "" },
+  ],
+  funnelTargets: {},
+  inboundSharePct: 30,
+  conversions: null,
+  strategy: null, linkedInStrategy: null, recruiterScript: null, scorecard: [],
+  textBlocks: makeTextBlocks("NL"),
+  channelVariants: [],
+  log: [
+    { at: inDays(-14), who: "Kimberley", action: "STATUS", entity: "Vacancy", summary: "Overgedragen aan recruitment en gepubliceerd." },
+    { at: inDays(-18), who: "Mirjam", action: "UPDATE", entity: "Vacancy", summary: "Kandidaatprofiel en functieverwachtingen afgerond." },
+    { at: inDays(-21), who: "Mirjam", action: "CREATE", entity: "Vacancy", summary: "Vacature aangemaakt en rol & context ingevuld." },
+  ],
+});
+</script>

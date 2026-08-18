@@ -1,0 +1,87 @@
+<script>
+"use strict";
+
+/* ---------- beheer ----------
+   Één pagina voor de dingen die je één keer instelt: de vaste CGI-teksten,
+   het team, de standaardinzet per urgentieniveau en de keuzelijsten. */
+
+function viewBeheer() {
+  const s = DB.settings;
+  return '<div class="stack stack-20">' +
+    '<div><h1>Beheer</h1><p class="small muted">Vaste CGI-teksten, het team en de standaardwaarden. Hier staat niets vast in de code.</p></div>' +
+    card("Vaste CGI-teksten",
+      '<p class="small muted">Deze blokken worden letterlijk in vacatureteksten ingevoegd en nooit door AI herschreven. ' +
+      "Sla platte tekst op; opmaak komt bij publicatie. Het versienummer loopt automatisch op bij een inhoudelijke wijziging.</p>" +
+      '<div class="stack stack-14">' + DB.standardBlocks.map((sb, i) =>
+        '<details class="disclose"><summary>' + esc(sb.name) + ' <span class="chip">v' + sb.version + "</span>" +
+          (sb.active ? "" : ' <span class="chip warn">inactief</span>') + "</summary><div>" +
+          '<div class="grid g2">' +
+          field("Nederlandse versie", area("std." + i + ".nl", sb.nl, 6), { required: true }) +
+          field("Engelse versie", area("std." + i + ".en", sb.en, 6), { required: false }) +
+          "</div>" +
+          '<div class="grid g3">' +
+          field("Naam", inp("std." + i + ".name", sb.name), { required: true }) +
+          field("Categorie", inp("std." + i + ".category", sb.category), { required: false }) +
+          field("Eigenaar", inp("std." + i + ".owner", sb.owner), { required: false }) +
+          "</div>" +
+          '<div class="row">' + check("std." + i + ".active", sb.active, "Actief") +
+            copyBtn(sb.nl, "NL kopiëren") + (sb.en ? copyBtn(sb.en, "EN kopiëren") : "") +
+            '<span class="mono xs faint">' + esc(sb.blockId) + "</span></div>" +
+        "</div></details>").join("") + "</div>") +
+    card("Team",
+      '<p class="small muted">Hiring managers vragen een vacature aan; recruiters voeren hem uit. Wissel rechtsboven van persoon ' +
+      "om te zien hoe de tool eruitziet voor iemand anders.</p>" +
+      '<div class="grid g2">' + DB.users.map((u, i) =>
+        '<div class="subcard" style="padding:13px"><div class="grid g3">' +
+        field("Naam", inp("user." + i + ".name", u.name), {}) +
+        field("Rol", sel("user." + i + ".role", u.role, L.role), {}) +
+        '<div class="stack stack-6" style="justify-content:flex-end">' +
+          (u.id === DB.currentUserId ? chip("Nu ingelogd", "accent") : btn("Wissel naar deze persoon", "switchUser", { user: u.id }, { variant: "outline", sm: true })) +
+        "</div></div></div>").join("") + "</div>") +
+    card("Standaardinzet per urgentieniveau",
+      '<p class="small muted">Bepaalt de voorgestelde sourcinginzet, de feedbacktermijn en het evaluatiemoment in het recruitmentplan.</p>' +
+      '<div class="stack stack-14">' + DB.urgencyDefaults.map((ud, i) =>
+        '<div class="subcard"><div class="row"><h3>' + esc(ud.label) + "</h3>" + chip(L.urgencyShort[ud.level], URGENCY_TONE[ud.level]) + "</div>" +
+        '<p class="small muted">' + esc(ud.description) + "</p>" +
+        '<div class="grid g3">' +
+        field("Feedbacktermijn (uren)", inp("ud." + i + ".slaHours", ud.slaHours, { type: "number" }), { required: false }) +
+        field("Evaluatiemoment (werkdagen)", inp("ud." + i + ".evalDays", ud.evalDays, { type: "number" }), { required: false }) +
+        field("Minimale pipeline per hire", inp("ud." + i + ".minPipelinePerHire", ud.minPipelinePerHire, { type: "number" }), { required: false }) +
+        "</div>" +
+        '<div><p class="xs faint">Standaard activiteiten per week</p>' +
+          '<div class="stack" style="gap:2px;margin-top:4px">' + ud.activities.map((x) =>
+            '<p class="small num">· ' + esc(x.activity) + ": <b>" + x.target + "</b>" + (x.note ? ' <span class="xs faint">— ' + esc(x.note) + "</span>" : "") + "</p>").join("") + "</div></div>" +
+        "</div>").join("") + "</div>") +
+    card("Standaard conversiepercentages",
+      '<p class="small muted">Gebruikt bij het terugrekenen van de funnel vanaf het gewenste aantal hires. Per vacature blijven ze aanpasbaar.</p>' +
+      '<div class="grid g3">' + CONVERSIONS.map((c) =>
+        field(c.label, inp("settings.conversions." + c.key, s.conversions[c.key], { type: "number", min: 1, max: 100 }), { required: false })).join("") + "</div>") +
+    card("Keuzelijsten",
+      '<div class="grid g2">' + Object.entries(DB.picklists).map(([key, list]) =>
+        '<div class="subcard"><h3>' + esc({ businessUnit: "Businessunits", location: "Standplaatsen", language: "Talen",
+          educationLevel: "Opleidingsniveaus", interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
+        '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
+        '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +
+        btn("Toevoegen", "addPicklist", { list: key }, { variant: "outline", sm: true }) + "</div></div>").join("") + "</div>") +
+    card("AI-provider",
+      '<div class="row"><span class="small">Actieve provider:</span>' + chip("Mock", "warn") + "</div>" +
+      '<p class="small muted">In de applicatie stel je de provider in via omgevingsvariabelen: <span class="mono">AI_PROVIDER</span> ' +
+      "(mock of anthropic), <span class=\"mono\">ANTHROPIC_API_KEY</span> en <span class=\"mono\">ANTHROPIC_MODEL</span>. " +
+      "AI-calls gaan altijd server-side; er staat nooit een key in de browser.</p>" +
+      '<p class="small muted">Zonder key valt de applicatie terug op de mock-provider met representatieve output, afgeleid uit dezelfde ' +
+      "intakegegevens. In deze demo draait uitsluitend die mock: de teksten zijn dus niet door een taalmodel geschreven, " +
+      "maar wel opgebouwd uit precies de velden die de echte prompt zou krijgen.</p>" +
+      '<div class="subcard tint"><p class="eyebrow">Regels die bij elke AI-aanroep meegaan</p>' +
+      '<div class="stack" style="gap:3px;margin-top:6px">' +
+      ["Gebruik uitsluitend meegeleverde informatie; verzin geen feiten.",
+       "Voeg geen nieuwe eisen toe en publiceer geen interne informatie.",
+       "Gebruik nooit leeftijd, gender, nationaliteit of herkomst.",
+       "Houd must-haves en voorkeuren gescheiden.",
+       "Herschrijf geen vergrendelde standaardteksten.",
+       "Benoem ontbrekende informatie als waarschuwing in plaats van die te verzinnen.",
+       "Verander geen andere tekstblokken bij regeneratie.",
+       "Maak geen kandidaatbeslissingen en geef geen afwijzingsadvies."]
+        .map((x) => '<p class="small muted">· ' + esc(x) + "</p>").join("") + "</div></div>") +
+  "</div>";
+}
+</script>
