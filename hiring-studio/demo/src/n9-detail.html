@@ -184,17 +184,26 @@ function tabRole(v) {
   const sug = ed ? proposeExpectations(v) : [];
   const fresh = sug.filter((s) => !v.expectations.some((e) =>
     e.title && s.title && e.title.toLowerCase().slice(0, 30) === s.title.toLowerCase().slice(0, 30)));
+  const own = fresh.filter((x) => x.from === "Jouw omschrijving");
+  const lib = fresh.filter((x) => x.from !== "Jouw omschrijving");
 
   const empty = !v.expectations.length;
   const starter = ed && empty
-    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Beginnen met een voorstel</p>' +
-      chip(fresh.length + " voorstellen", "accent") + "</div>" +
-      '<p class="small">Uit je omschrijving bij stap 1 kan de tool ' + fresh.length + " verwachting(en) voorstellen. " +
-      "Je zet ze erin en past ze daarna aan; er wordt niets gepubliceerd wat je niet zelf hebt goedgekeurd.</p>" +
+    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Uit jouw omschrijving</p>' +
+      chip(own.length ? own.length + " taken gevonden" : "nog niets gevonden", own.length ? "accent" : "warn") + "</div>" +
+      (own.length
+        ? '<p class="small">In je omschrijving bij stap 1 staan deze taken. De tool haalt de eisen eruit — die komen ' +
+          "bij het profiel terecht — en houdt hier over wat iemand gaat <b>doen</b>:</p>" +
+          '<div class="stack stack-6">' + own.map((x) => '<p class="small">· ' + esc(x.title) + "</p>").join("") + "</div>" +
+          '<p class="xs faint">Wat er aan het eind moet staan en wanneer het gelukt is, vul je er zelf bij — dat weet jij ' +
+          "en de tool niet.</p>"
+        : '<p class="small">Uit je omschrijving haalt de tool nog geen taken. Dat komt doordat er vooral staat wat iemand ' +
+          "moet <b>meebrengen</b> (dat wordt bij het profiel voorgesteld) en niet wat iemand gaat <b>doen</b>. " +
+          "Schrijf bij stap 1 een regel als “deze persoon gaat twee dataprogramma&rsquo;s leiden en een roadmap opstellen”.</p>") +
       '<div class="row">' +
-      btn("Zet de voorstellen erin", "seedExpectations", { vid: v.id }, { disabled: !fresh.length }) +
+      btn(own.length ? "Zet deze taken erin" : "Neem de voorstellen uit de bibliotheek over", "seedExpectations", { vid: v.id },
+        { disabled: !fresh.length }) +
       btn("Zelf beginnen", "addItem", { vid: v.id, list: "expectations" }, { variant: "outline" }) + "</div>" +
-      (briefWords(v) < 25 ? '<p class="xs faint" style="margin-top:8px">Tip: een uitgebreidere omschrijving bij stap 1 levert scherpere voorstellen.</p>' : "") +
       "</div>"
     : "";
 
@@ -217,11 +226,12 @@ function tabRole(v) {
         ],
       }) +
       (ed && !empty && fresh.length
-        ? '<details class="disclose"><summary>Nog ' + fresh.length + " voorstel(len) uit je omschrijving</summary><div>" +
+        ? '<details class="disclose"><summary>Nog ' + fresh.length + " voorstel(len)" +
+          (own.length ? " — waarvan " + own.length + " uit je eigen omschrijving" : " uit de rolbibliotheek") +
+          "</summary><div>" +
           suggestBlock(v, { kind: "expectations", title: "Voorstellen", items: fresh, max: 6,
             hint: "Vink aan wat je wil toevoegen; daarna is het jouw tekst.",
-            label: (x) => "<b>" + esc(x.title) + "</b>" + (x.outcome ? " — " + esc(x.outcome) : "") +
-              ' <span class="xs faint">' + esc(x.from || "") + "</span>" }) +
+            label: (x) => "<b>" + esc(x.title) + "</b>" + (x.outcome ? " — " + esc(x.outcome) : "") }) +
           "</div></details>"
         : "")) +
 

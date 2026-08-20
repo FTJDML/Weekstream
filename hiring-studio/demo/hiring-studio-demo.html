@@ -2429,13 +2429,30 @@ function suggestFor(v) {
     mustHaves: [], preferences: [], certificates: [], languages: [], blockers: [], expectations: [],
     titles: [], skills: [], extraSkills: [], sectors: [], excludeKeywords: [] };
 
+  /* Wat je zelf hebt opgeschreven staat vooraan: dat is specifieker dan wat de
+     bibliotheek kan bedenken. Een suggestie uit de bibliotheek die hetzelfde
+     zegt valt weg, en er wordt hoogstens één eis over ervaringsjaren
+     voorgesteld — anders staan er straks twee in de vacature. */
+  const YEARS_REQ = /(\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s*(\+\s*)?(jaar|jaren)/i;
+  let yearsProposed = false;
+  const addMust = (item) => {
+    if (haveMust.has(norm(item.text))) return;
+    if (out.mustHaves.some((x) => saysTheSame(x.text, item.text))) return;
+    if (YEARS_REQ.test(item.text)) {
+      if (yearsProposed) return;
+      yearsProposed = true;
+    }
+    out.mustHaves.push(item);
+  };
+
+  readBrief(v).requirements.forEach((r) => {
+    addMust({ text: r.text, why: "", how: "", from: "Jouw omschrijving", sourceNote: r.sourceNote });
+  });
+
   fams.forEach((f) => {
-    f.mustHaves.forEach((m) => {
-      const text = fill(m.text);
-      if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: f.label });
-    });
-    if (retail && f.retailMustHave && !haveMust.has(norm(f.retailMustHave.text))) {
-      out.mustHaves.push({ text: f.retailMustHave.text, why: f.retailMustHave.why, how: f.retailMustHave.how, from: f.label });
+    f.mustHaves.forEach((m) => addMust({ text: fill(m.text), why: m.why, how: m.how, from: f.label }));
+    if (retail && f.retailMustHave) {
+      addMust({ text: f.retailMustHave.text, why: f.retailMustHave.why, how: f.retailMustHave.how, from: f.label });
     }
     f.certificates.forEach((c) => { if (!haveCert.has(norm(c.name))) out.certificates.push({ name: c.name, alternatives: c.alternatives, from: f.label }); });
     (f.expectations || []).forEach((e) => { if (!haveExp.has(norm(e.title))) out.expectations.push(Object.assign({ from: f.label }, e)); });
@@ -2447,10 +2464,7 @@ function suggestFor(v) {
     f.sectors.forEach((sc) => { if (!out.sectors.includes(sc)) out.sectors.push(sc); });
   });
 
-  BASE_SUGGESTIONS.mustHaves.forEach((m) => {
-    const text = fill(m.text);
-    if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: "Altijd relevant" });
-  });
+  BASE_SUGGESTIONS.mustHaves.forEach((m) => addMust({ text: fill(m.text), why: m.why, how: m.how, from: "Altijd relevant" }));
   BASE_SUGGESTIONS.languages.forEach((l) => { if (!haveLang.has(l.language.toLowerCase())) out.languages.push(Object.assign({ from: "Altijd relevant" }, l)); });
   out.excludeKeywords = BASE_SUGGESTIONS.excludeKeywords.slice();
 
@@ -2463,42 +2477,284 @@ function suggestFor(v) {
   return out;
 }
 
-/* Een rolomschrijving in tekstvorm, opgebouwd uit wat de hiring manager heeft
-   getypt. Dit is een voorstel om op verder te werken, geen vastgestelde tekst:
-   elke regel komt terug in een aanpasbare verwachting. */
-function proposeExpectations(v) {
-  const sug = suggestFor(v);
-  const brief = String(v.need.profileBrief || "");
+/* =====================================================================
+   De omschrijving lezen.
+
+   Uit het veld "wat zoek je precies" halen we twee soorten regels:
+   wat iemand gaat DOEN — dat wordt een voorgestelde functieverwachting — en
+   wat iemand moet MEEBRENGEN — dat wordt een voorgestelde must-have.
+   Het verschil zit in het werkwoord: "twee programma's leiden" is werk,
+   "zes jaar ervaring" is een eis.
+
+   Twee regels houden dit eerlijk:
+   1. Wat we niet met zekerheid kunnen plaatsen, bieden we aan als must-have.
+      Een must-have die je niet aanvinkt is onschadelijk; een verzonnen
+      functieverwachting komt in de vacaturetekst terecht.
+   2. Bij een eis houden we jouw eigen zin letterlijk aan. Alleen bij een
+      verwachting maken we er een korte titel van, en dan uitsluitend met
+      werkwoorden die hieronder in de lijst staan — er wordt niets vervoegd
+      wat we niet kennen.
+   ===================================================================== */
+
+/* Werkwoorden die werk aanduiden. Bewust zonder algemene werkwoorden als
+   "maken", "zorgen" of "hebben": die staan even vaak in een eis. */
+const TASK_VERBS = [
+  "leiden", "aansturen", "begeleiden", "coachen", "opleiden", "adviseren", "analyseren",
+  "ontwerpen", "bouwen", "opbouwen", "meebouwen", "ontwikkelen", "realiseren", "implementeren",
+  "opleveren", "uitrollen", "migreren", "automatiseren", "verbeteren", "optimaliseren",
+  "inrichten", "opzetten", "opstellen", "neerzetten", "versterken", "uitbouwen", "borgen",
+  "beheren", "onderhouden", "vertalen", "uitleggen", "presenteren", "faciliteren", "rapporteren",
+  "overdragen", "oppakken", "doorvoeren", "vormgeven", "opschalen", "professionaliseren",
+  "afstemmen", "prioriteren", "organiseren", "bewaken", "monitoren", "verzorgen", "trekken",
+  "aanjagen", "documenteren", "valideren", "testen", "plannen", "opvolgen", "escaleren",
+];
+
+/* De stam van een Nederlands werkwoord: "opstellen" → "opstel", "zetten" → "zet". */
+function verbStem(inf) {
+  let st = inf.replace(/en$/, "");
+  if (/([bdfgklmnprstz])\1$/.test(st)) st = st.slice(0, -1);
+  return st;
+}
+/* De vormen waarin dat werkwoord in een omschrijving kan staan. */
+function verbForms(inf) {
+  const st = verbStem(inf);
+  return [inf, st, st.endsWith("t") ? st : st + "t", st + "de", st + "te"];
+}
+const VERB_LOOKUP = (() => {
+  const m = {};
+  TASK_VERBS.forEach((v) => verbForms(v).forEach((f) => { if (!m[f]) m[f] = v; }));
+  return m;
+})();
+
+/* Signalen dat een regel over meebrengen gaat en niet over doen. */
+/* Signalen dat een regel over meebrengen gaat en niet over doen. Als zo'n
+   signaal in de regel staat, is het een eis — ook als er een werkwoord uit de
+   taaklijst in staat: "ervaring met het leiden van programma's" is een eis. */
+const REQ_MARKERS = /\b(ervaring|jaar|jaren|kent|kennis|beheerst|achtergrond|opleiding|diploma|niveau|vereist|spreekt|woont|beschikbaar|gewerkt|bekend)\b|aantoonbaar|certific|\bmoet\b.*\b(hebben|zijn|kunnen)\b/i;
+
+/* Zinnen die een voorbeeld of een toelichting geven, geen eis en geen taak. */
+const CONTEXT_ONLY = /^\s*(?:denk\s+(?:aan|hierbij)|bijvoorbeeld|zoals|dat wil zeggen|met andere woorden|kortom|ter\s+illustratie)\b/i;
+
+/* Aanlopen die niets over de rol zeggen ("Belangrijk is dat …", "Verder wil ik
+   dat …"), en los daarvan de onderwerpen ("iemand …", "hij of zij …"). Die twee
+   staan apart, omdat we bij een eis het onderwerp soms juist willen kennen om er
+   een correcte zin van te maken. */
+const META_PATTERNS = [
+  /^\s*(?:ik|we|wij)\s+(?:zoek|zoeken|wil|willen|heb|hebben|verwacht|verwachten)\s+(?:graag\s+)?(?:dat\s+)?/i,
+  /^\s*(?:wil|willen|verwacht|verwachten|zoek|zoeken)\s+(?:ik|we|wij)\s+(?:graag\s+)?(?:dat\s+)?/i,
+  /^\s*(?:verder|daarnaast|ook|tevens|bovendien|kortom)\b\s*,?\s*/i,
+  /^\s*(?:het\s+)?(?:allerbelangrijkste|belangrijkste|belangrijk)\s+is\s*(?:dat)?\s*/i,
+  /^\s*(?:en|of)\s+/i,
+  /^\s*(?:daarna|vervolgens|daarbij|hierbij)\s+/i,
+  /^\s*dat\s+/i,
+];
+
+const SUBJ_PATTERNS = [
+  /^\s*(?:iemand|een\s+(?:persoon|collega|kandidaat))\s+die\s+/i,
+  /^\s*(?:iemand|men|de\s+kandidaat)\s+(?!die\b)/i,
+  /^\s*(?:deze|die)\s+persoon\s+/i,
+  /^\s*(?:hij\s+of\s+zij|hij|zij)\s+/i,
+  /^\s*(?:ik|we|wij)\s+(?=\w)/i,
+];
+
+function applyPatterns(text, list) {
+  let t = String(text || "").trim();
+  for (let round = 0; round < 6; round++) {
+    let changed = false;
+    list.forEach((re) => { const n = t.replace(re, ""); if (n !== t) { t = n; changed = true; } });
+    if (!changed) break;
+  }
+  return t.trim();
+}
+
+/* Alleen de meta-aanloop eraf; het onderwerp blijft staan. */
+function stripMeta(text) { return applyPatterns(text, META_PATTERNS); }
+/* Meta-aanloop én onderwerp eraf, tot de kern overblijft. */
+function stripLeads(text) { return applyPatterns(applyPatterns(text, META_PATTERNS), SUBJ_PATTERNS.concat(META_PATTERNS)); }
+
+/* Zinnen uit de omschrijving. Nieuwe regels gelden ook als zinseinde. */
+function briefSentences(v) {
+  return String(v.need.profileBrief || "")
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((x) => x.trim())
+    .filter((x) => x.length > 15);
+}
+
+/* Een zin kan meerdere taken bevatten: "X leiden: Y neerzetten en Z opstellen".
+   We splitsen op een dubbele punt, op een puntkomma, en op "en" — maar alleen
+   wanneer er rechts van dat "en" ook echt een werkwoord uit de lijst staat.
+   Anders zou "forecasting, assortiment en pricing" uiteenvallen. */
+function briefClauses(sentence) {
+  const hasVerb = (t) => String(t).split(/[^a-zà-ÿ-]+/i).some((w) => VERB_LOOKUP[w.toLowerCase()]);
+  /* "…, en dat hij of zij …" is een nieuwe bijzin en dus een aparte regel. */
+  let parts = sentence.replace(/,?\s+(?:en|of)\s+dat\s+/gi, " ; ").split(/\s*[:;]\s*/);
+  /* "een analist met drie jaar ervaring die een vraagstuk kan oppakken" bevat
+     zowel een eis als een taak. Staat het werk in de bijzin, dan knippen we
+     daar: links de eis, rechts de taak. */
+  parts = parts.reduce((acc, part) => {
+    const m = /^(.*?)\s+(?:die|dat|waarbij|waarmee)\s+(.+)$/i.exec(part);
+    if (m && hasVerb(m[2]) && !hasVerb(m[1])) { acc.push(m[1], m[2]); return acc; }
+    acc.push(part);
+    return acc;
+  }, []);
   const out = [];
-  /* Wat de hiring manager zelf in losse alinea's of regels heeft opgeschreven is
-     de beste bron: elke alinea met een werkwoord is een verwachting in de dop. */
-  brief.split(/\n+/).map((s) => s.trim()).filter((s) => s.length > 40).forEach((para) => {
-    const first = para.split(/(?<=[.!?])\s+/)[0] || para;
-    out.push({
-      title: shortTitle(first),
-      activities: clause(lowerFirst(stripLead(first))),
-      outcome: "", successCriteria: "", timeframe: "", stakeholder: "",
-      from: "Jouw omschrijving",
-    });
+  parts.forEach((part) => {
+    /* Het voegwoord wordt bewaard: "Azure of Databricks" mag geen
+       "Azure en Databricks" worden. */
+    const pieces = part.split(/\s*,?\s+(en|of)\s+(?=\S)/i);
+    let buf = "";
+    for (let i = 0; i < pieces.length; i += 2) {
+      const piece = pieces[i];
+      const joiner = pieces[i - 1] ? pieces[i - 1].toLowerCase() : "";
+      if (i === 0) { buf = piece; continue; }
+      if (hasVerb(piece) && hasVerb(buf)) { out.push(buf.trim()); buf = piece; }
+      else buf += " " + joiner + " " + piece;
+    }
+    if (buf.trim()) out.push(buf.trim());
   });
-  sug.expectations.forEach((e) => out.push(e));
-  return out.slice(0, 6);
+  return out.filter((x) => x.length > 12);
 }
 
-/* "Ik zoek iemand die twee dataprogramma's kan leiden" → "Twee dataprogramma's leiden" */
-function stripLead(s) {
-  return String(s || "")
-    .replace(/^\s*(ik\s+(zoek|wil|heb)|we\s+(zoeken|willen)|wij\s+(zoeken|willen))\b[^.]*?\b(die|dat|om)\s+/i, "")
-    .replace(/^\s*(iemand|een\s+\w+)\s+die\s+/i, "")
-    .replace(/^\s*(ik\s+(zoek|wil)|we\s+zoeken|wij\s+zoeken)\s+/i, "")
+/* Van een taakregel naar een korte titel. Het werkwoord blijft achteraan staan
+   — zo zegt het Nederlands het — en modale hulpwerkwoorden gaan eruit. Een
+   vervoegd werkwoord wordt teruggezet naar de infinitief, uitsluitend via de
+   lijst hierboven. */
+function taskTitle(clause) {
+  let t = stripLeads(clause)
+    .replace(/\b(?:kan|kunnen|moet|moeten|gaat|gaan|zal|zou|wil|willen|mag|mogen|hoeft|hoeven|helpt|helpen|blijft|blijven)\s+/gi, " ")
+    .replace(/\s{2,}/g, " ")
     .trim();
+  /* Na het weghalen van "wil" kan er opnieuw een aanloop vooraan staan
+     ("wil ik dat deze persoon …" → "ik dat deze persoon …"). */
+  t = stripLeads(t).replace(/[.,;:]+$/, "").trim();
+  /* Het laatste woord terugzetten naar de infinitief. */
+  const words = t.split(" ");
+  for (let i = words.length - 1; i >= 0 && i >= words.length - 3; i--) {
+    const bare = words[i].toLowerCase().replace(/[^a-zà-ÿ-]/g, "");
+    const inf = VERB_LOOKUP[bare];
+    if (inf) { if (bare !== inf) words[i] = words[i].replace(bare, inf); break; }
+  }
+  t = words.join(" ");
+  /* Te lang? Afbreken op een natuurlijke grens in plaats van midden in een woord. */
+  if (t.split(" ").length > 16) {
+    const cut = t.slice(0, 130);
+    const stop = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf(" die "), cut.lastIndexOf(" waarbij "));
+    t = (stop > 40 ? cut.slice(0, stop) : cut).trim().replace(/[.,;:]+$/, "");
+  }
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-function shortTitle(s) {
-  const t = stripLead(s).replace(/[.;,]+$/, "");
-  const words = t.split(/\s+/);
-  const short = words.slice(0, 9).join(" ");
-  return short.charAt(0).toUpperCase() + short.slice(1) + (words.length > 9 ? "…" : "");
+/* Vervoegde werkwoorden die in een eis voorkomen. Alleen deze; staat er iets
+   anders, dan zetten we niets om. */
+const REQ_VERBS = ["kent", "weet", "begrijpt", "snapt", "beheerst", "heeft", "spreekt", "schrijft",
+  "leest", "werkt", "woont", "maakt", "brengt", "houdt", "denkt", "past", "gebruikt", "bouwt",
+  "durft", "ziet", "voelt", "pakt", "legt", "vertaalt", "schakelt"];
+
+/* Van een eis in jouw woorden naar een regel die in de vacature kan staan.
+
+   Drie stappen, en bij twijfel houden we jouw zin aan:
+   1. "Ik zoek een <rol> met X"  →  X. Dat is meteen een nette eis.
+   2. Staat er precies één vervoegd werkwoord uit de lijst hierboven, dan zetten
+      we de regel om naar de je-vorm: "iemand het retaildomein al kent" wordt
+      "Je kent het retaildomein al".
+   3. Lukt dat niet, dan blijft jouw formulering staan met "Iemand die" ervoor,
+      zodat het in ieder geval een correcte Nederlandse zin is.
+
+   Er wordt nooit een vervoeging bedacht die niet in de lijst staat. */
+function requirementText(clause, sentence) {
+  const src = String(clause || "").trim();
+
+  /* 1. de eis achter "met" in een zoekzin */
+  const zoek = /^\s*(?:ik|we|wij)\s+(?:zoek|zoeken)\b[^,]*?\s+met\s+(.+)$/i.exec(src) ||
+    /^\s*(?:ik|we|wij)\s+(?:zoek|zoeken)\b[^,]*?\s+met\s+(.+)$/i.exec(sentence);
+  if (zoek && zoek[1].length > 15) {
+    return capFirst(zoek[1].replace(/[.,;:]+$/, "")) + ".";
+  }
+
+  let t = stripLeads(src).replace(/[.]+$/, "").trim();
+
+  /* 2. omzetten naar de je-vorm, alleen bij precies één bekend werkwoord */
+  const words = t.split(" ");
+  const hits = [];
+  words.forEach((w, i) => { if (REQ_VERBS.includes(w.toLowerCase().replace(/[^a-zà-ÿ]/g, ""))) hits.push(i); });
+  /* Staat er achter het werkwoord nóg een persoonsvorm ("… kent en niet hoeft
+     in te lezen"), dan is de zin te samengesteld om veilig om te zetten. */
+  const SECOND_VERB = /^(?:hoeft|hoeven|moet|moeten|kan|kunnen|mag|mogen|is|zijn|wordt|worden|heeft|hebben|zal|zullen|blijft|blijven)$/i;
+  const tooComplex = hits.length === 1 &&
+    words.slice(hits[0] + 1).some((w) => SECOND_VERB.test(w.replace(/[^a-zà-ÿ]/gi, "")));
+  if (hits.length === 1 && !tooComplex) {
+    const i = hits[0];
+    const verb = words[i].toLowerCase().replace(/[^a-zà-ÿ]/g, "");
+    const left = words.slice(0, i).join(" ").trim();
+    const right = words.slice(i + 1).join(" ").trim();
+    const rest = [left, right].filter(Boolean).join(" ");
+    if (rest.length > 8) return capFirst("je " + verb + " " + rest).replace(/[.,;:]+$/, "") + ".";
+  }
+
+  /* 3. jouw formulering, met een onderwerp dat de zin heel maakt */
+  const withSubject = stripMeta(src);
+  const subj = /^(?:iemand|men|de kandidaat|hij of zij|hij|zij|deze persoon|die persoon)\s+(?!die\b)/i;
+  if (subj.test(withSubject)) {
+    return "Iemand die " + withSubject.replace(subj, "").replace(/[.,;:]+$/, "") + ".";
+  }
+  if (/^iemand\s+die\b/i.test(withSubject)) return capFirst(withSubject.replace(/[.,;:]+$/, "")) + ".";
+  return capFirst(t) + ".";
+}
+
+function capFirst(x) { const t = String(x || "").trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
+
+/* De omschrijving uiteengelegd in taken en eisen. */
+function readBrief(v) {
+  const tasks = [];
+  const requirements = [];
+  const seenReq = new Set();
+
+  briefSentences(v).forEach((sentence) => {
+    const clauses = briefClauses(sentence);
+    let sentenceHasTask = false;
+    clauses.forEach((clause) => {
+      const bare = stripLeads(clause);
+      const words = bare.split(/[^a-zà-ÿ-]+/i).map((w) => w.toLowerCase());
+      const verb = words.map((w) => VERB_LOOKUP[w]).find(Boolean);
+      /* Een eis-signaal wint: "ervaring met het leiden van programma's" is een
+         eis, geen taak, ook al staat er een werkwoord in. */
+      if (!REQ_MARKERS.test(bare) && verb) {
+        const title = taskTitle(clause);
+        if (title.split(" ").length >= 3) {
+          tasks.push({ title, sourceNote: sentence, verb });
+          sentenceHasTask = true;
+        }
+        return;
+      }
+      /* Alles wat geen taak is, bieden we aan als eis — in jouw eigen zin,
+         zodat de formulering klopt. */
+      if (CONTEXT_ONLY.test(sentence)) return;
+      if (bare.length <= 25) return;
+      const text = requirementText(clause, sentence);
+      const key = text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 50);
+      if (!seenReq.has(key)) { seenReq.add(key); requirements.push({ text, sourceNote: sentence }); }
+    });
+    if (!clauses.length && sentence.length > 25 && !sentenceHasTask && !CONTEXT_ONLY.test(sentence)) {
+      const text = requirementText(sentence, sentence);
+      const key = text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 50);
+      if (!seenReq.has(key)) { seenReq.add(key); requirements.push({ text, sourceNote: sentence }); }
+    }
+  });
+
+  return { tasks, requirements };
+}
+
+/* Functieverwachtingen: eerst wat jij zelf hebt opgeschreven, daarna wat de
+   rolfamilie erbij kan leggen (die hebben ook een resultaat en succescriterium). */
+function proposeExpectations(v) {
+  const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 45);
+  const own = readBrief(v).tasks.map((t) => ({
+    title: t.title, activities: "", outcome: "", successCriteria: "", timeframe: "", stakeholder: "",
+    sourceNote: t.sourceNote, from: "Jouw omschrijving",
+  }));
+  const seen = new Set(own.map((x) => norm(x.title)));
+  const lib = suggestFor(v).expectations.filter((e) => !seen.has(norm(e.title)));
+  return own.concat(lib).slice(0, 6);
 }
 
 /* Voorgestelde functietitels om op te zoeken, op basis van de rolfamilie. */
@@ -3447,17 +3703,26 @@ function tabRole(v) {
   const sug = ed ? proposeExpectations(v) : [];
   const fresh = sug.filter((s) => !v.expectations.some((e) =>
     e.title && s.title && e.title.toLowerCase().slice(0, 30) === s.title.toLowerCase().slice(0, 30)));
+  const own = fresh.filter((x) => x.from === "Jouw omschrijving");
+  const lib = fresh.filter((x) => x.from !== "Jouw omschrijving");
 
   const empty = !v.expectations.length;
   const starter = ed && empty
-    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Beginnen met een voorstel</p>' +
-      chip(fresh.length + " voorstellen", "accent") + "</div>" +
-      '<p class="small">Uit je omschrijving bij stap 1 kan de tool ' + fresh.length + " verwachting(en) voorstellen. " +
-      "Je zet ze erin en past ze daarna aan; er wordt niets gepubliceerd wat je niet zelf hebt goedgekeurd.</p>" +
+    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Uit jouw omschrijving</p>' +
+      chip(own.length ? own.length + " taken gevonden" : "nog niets gevonden", own.length ? "accent" : "warn") + "</div>" +
+      (own.length
+        ? '<p class="small">In je omschrijving bij stap 1 staan deze taken. De tool haalt de eisen eruit — die komen ' +
+          "bij het profiel terecht — en houdt hier over wat iemand gaat <b>doen</b>:</p>" +
+          '<div class="stack stack-6">' + own.map((x) => '<p class="small">· ' + esc(x.title) + "</p>").join("") + "</div>" +
+          '<p class="xs faint">Wat er aan het eind moet staan en wanneer het gelukt is, vul je er zelf bij — dat weet jij ' +
+          "en de tool niet.</p>"
+        : '<p class="small">Uit je omschrijving haalt de tool nog geen taken. Dat komt doordat er vooral staat wat iemand ' +
+          "moet <b>meebrengen</b> (dat wordt bij het profiel voorgesteld) en niet wat iemand gaat <b>doen</b>. " +
+          "Schrijf bij stap 1 een regel als “deze persoon gaat twee dataprogramma&rsquo;s leiden en een roadmap opstellen”.</p>") +
       '<div class="row">' +
-      btn("Zet de voorstellen erin", "seedExpectations", { vid: v.id }, { disabled: !fresh.length }) +
+      btn(own.length ? "Zet deze taken erin" : "Neem de voorstellen uit de bibliotheek over", "seedExpectations", { vid: v.id },
+        { disabled: !fresh.length }) +
       btn("Zelf beginnen", "addItem", { vid: v.id, list: "expectations" }, { variant: "outline" }) + "</div>" +
-      (briefWords(v) < 25 ? '<p class="xs faint" style="margin-top:8px">Tip: een uitgebreidere omschrijving bij stap 1 levert scherpere voorstellen.</p>' : "") +
       "</div>"
     : "";
 
@@ -3480,11 +3745,12 @@ function tabRole(v) {
         ],
       }) +
       (ed && !empty && fresh.length
-        ? '<details class="disclose"><summary>Nog ' + fresh.length + " voorstel(len) uit je omschrijving</summary><div>" +
+        ? '<details class="disclose"><summary>Nog ' + fresh.length + " voorstel(len)" +
+          (own.length ? " — waarvan " + own.length + " uit je eigen omschrijving" : " uit de rolbibliotheek") +
+          "</summary><div>" +
           suggestBlock(v, { kind: "expectations", title: "Voorstellen", items: fresh, max: 6,
             hint: "Vink aan wat je wil toevoegen; daarna is het jouw tekst.",
-            label: (x) => "<b>" + esc(x.title) + "</b>" + (x.outcome ? " — " + esc(x.outcome) : "") +
-              ' <span class="xs faint">' + esc(x.from || "") + "</span>" }) +
+            label: (x) => "<b>" + esc(x.title) + "</b>" + (x.outcome ? " — " + esc(x.outcome) : "") }) +
           "</div></details>"
         : "")) +
 
@@ -3524,6 +3790,8 @@ function repeat(v, listPath, items, cfg) {
     return '<div class="subcard"><div class="subcard-head"><div class="row"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
       (item.aiSuggested ? chip("Overgenomen suggestie", "accent") : "") + "</div>" +
       (ed ? btn("Verwijderen", "removeItem", { vid: v.id, list: listPath, item: item.id }, { variant: "danger", sm: true }) : "") + "</div>" +
+      /* Waar dit vandaan komt: de zin uit jouw omschrijving bij stap 1. */
+      (item.sourceNote ? '<p class="xs faint">Uit je omschrijving: &ldquo;' + esc(item.sourceNote) + "&rdquo;</p>" : "") +
       '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">' + controls + "</div></div>";
   }).join("");
 
@@ -5297,7 +5565,7 @@ const ACTIONS = {
       if (kind === "mustHaves") {
         if (v.profile.mustHaves.length >= 5) { skipped++; return; }
         v.profile.mustHaves.push({ id: uid("m"), description: x.text, howVerified: x.how || "",
-          isPublic: true, aiSuggested: true });
+          sourceNote: x.sourceNote || "", isPublic: true, aiSuggested: true });
       } else if (kind === "certificates") {
         v.profile.certificates.push({ id: uid("c"), name: x.name, importance: "PREFERENCE", alternativeAllowed: !!x.alternatives,
           alternatives: x.alternatives || "", isPublic: true, aiSuggested: true });
@@ -5310,7 +5578,8 @@ const ACTIONS = {
         if (v.expectations.length >= 5) { skipped++; return; }
         v.expectations.push({ id: uid("e"), title: x.title, outcome: x.outcome || "", activities: x.activities || "",
           stakeholder: x.stakeholder || "", timeframe: x.timeframe || "", responsibilityLevel: "",
-          successCriteria: x.successCriteria || "", isPublic: true, aiSuggested: true });
+          successCriteria: x.successCriteria || "", sourceNote: x.sourceNote || "",
+          isPublic: true, aiSuggested: true });
       } else { return; }
       added++;
     });
@@ -5341,7 +5610,12 @@ const ACTIONS = {
      zodat je meteen iets hebt om aan te scherpen. */
   seedExpectations: (d) => {
     const v = vacancy(d.vid);
-    const props = proposeExpectations(v);
+    const all = proposeExpectations(v);
+    /* Wat jij zelf hebt opgeschreven gaat erin; de voorstellen uit de
+       bibliotheek blijven als aanvinkbare suggestie staan. Staat er niets in
+       je omschrijving, dan nemen we de bibliotheek als startpunt. */
+    const own = all.filter((x) => x.from === "Jouw omschrijving");
+    const props = own.length ? own : all;
     if (!props.length) { toast("Vul bij stap 1 een uitgebreidere omschrijving in; dan kan de tool voorstellen doen."); return; }
     let added = 0;
     props.forEach((x) => {
@@ -5349,13 +5623,15 @@ const ACTIONS = {
       if (v.expectations.some((e) => e.title && x.title && e.title.toLowerCase().slice(0, 30) === x.title.toLowerCase().slice(0, 30))) return;
       v.expectations.push({ id: uid("e"), title: x.title, outcome: x.outcome || "", activities: x.activities || "",
         stakeholder: x.stakeholder || "", timeframe: x.timeframe || "", responsibilityLevel: "",
-        successCriteria: x.successCriteria || "", isPublic: true, aiSuggested: true });
+        successCriteria: x.successCriteria || "", sourceNote: x.sourceNote || "",
+        isPublic: true, aiSuggested: true });
       added++;
     });
     markStale(v, ["expectations"]);
     saveState();
     logChange(v, "UPDATE", "Role", added + " voorgestelde verwachting(en) toegevoegd.");
-    toast(added + " verwachting(en) toegevoegd. Scherp ze aan waar dat nodig is.");
+    toast(added + " verwachting(en) uit je omschrijving toegevoegd. Vul aan wat er nog leeg is: " +
+      "wat moet er aan het eind staan, en wanneer is het gelukt?");
   },
 
   addCertFromList: (d) => {

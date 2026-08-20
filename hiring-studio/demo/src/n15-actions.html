@@ -595,7 +595,7 @@ const ACTIONS = {
       if (kind === "mustHaves") {
         if (v.profile.mustHaves.length >= 5) { skipped++; return; }
         v.profile.mustHaves.push({ id: uid("m"), description: x.text, howVerified: x.how || "",
-          isPublic: true, aiSuggested: true });
+          sourceNote: x.sourceNote || "", isPublic: true, aiSuggested: true });
       } else if (kind === "certificates") {
         v.profile.certificates.push({ id: uid("c"), name: x.name, importance: "PREFERENCE", alternativeAllowed: !!x.alternatives,
           alternatives: x.alternatives || "", isPublic: true, aiSuggested: true });
@@ -608,7 +608,8 @@ const ACTIONS = {
         if (v.expectations.length >= 5) { skipped++; return; }
         v.expectations.push({ id: uid("e"), title: x.title, outcome: x.outcome || "", activities: x.activities || "",
           stakeholder: x.stakeholder || "", timeframe: x.timeframe || "", responsibilityLevel: "",
-          successCriteria: x.successCriteria || "", isPublic: true, aiSuggested: true });
+          successCriteria: x.successCriteria || "", sourceNote: x.sourceNote || "",
+          isPublic: true, aiSuggested: true });
       } else { return; }
       added++;
     });
@@ -639,7 +640,12 @@ const ACTIONS = {
      zodat je meteen iets hebt om aan te scherpen. */
   seedExpectations: (d) => {
     const v = vacancy(d.vid);
-    const props = proposeExpectations(v);
+    const all = proposeExpectations(v);
+    /* Wat jij zelf hebt opgeschreven gaat erin; de voorstellen uit de
+       bibliotheek blijven als aanvinkbare suggestie staan. Staat er niets in
+       je omschrijving, dan nemen we de bibliotheek als startpunt. */
+    const own = all.filter((x) => x.from === "Jouw omschrijving");
+    const props = own.length ? own : all;
     if (!props.length) { toast("Vul bij stap 1 een uitgebreidere omschrijving in; dan kan de tool voorstellen doen."); return; }
     let added = 0;
     props.forEach((x) => {
@@ -647,13 +653,15 @@ const ACTIONS = {
       if (v.expectations.some((e) => e.title && x.title && e.title.toLowerCase().slice(0, 30) === x.title.toLowerCase().slice(0, 30))) return;
       v.expectations.push({ id: uid("e"), title: x.title, outcome: x.outcome || "", activities: x.activities || "",
         stakeholder: x.stakeholder || "", timeframe: x.timeframe || "", responsibilityLevel: "",
-        successCriteria: x.successCriteria || "", isPublic: true, aiSuggested: true });
+        successCriteria: x.successCriteria || "", sourceNote: x.sourceNote || "",
+        isPublic: true, aiSuggested: true });
       added++;
     });
     markStale(v, ["expectations"]);
     saveState();
     logChange(v, "UPDATE", "Role", added + " voorgestelde verwachting(en) toegevoegd.");
-    toast(added + " verwachting(en) toegevoegd. Scherp ze aan waar dat nodig is.");
+    toast(added + " verwachting(en) uit je omschrijving toegevoegd. Vul aan wat er nog leeg is: " +
+      "wat moet er aan het eind staan, en wanneer is het gelukt?");
   },
 
   addCertFromList: (d) => {

@@ -138,10 +138,63 @@ await step("typen laat de cursor staan", async () => {
 
 await step("stap 2 stelt de rol voor uit je eigen omschrijving", async () => {
   await goHash("#/vacature/" + NEW + "/rol");
-  if (!/beginnen met een voorstel/.test(await lower())) throw new Error("geen startvoorstel");
-  await click("Zet de voorstellen erin");
+  if (!/uit jouw omschrijving/.test(await lower())) throw new Error("geen startvoorstel");
+  await click("Zet deze taken erin");
   const n = await p.evaluate((id) => DB.vacancies.find((x) => x.id === id).expectations.length, NEW);
   if (!n) throw new Error("geen verwachtingen toegevoegd");
+});
+
+await step("de omschrijving wordt gelezen: taken naar de rol, eisen naar het profiel", async () => {
+  const read = await p.evaluate((id) => {
+    const v = DB.vacancies.find((x) => x.id === id);
+    return { tasks: readBrief(v).tasks.map((t) => t.title),
+      reqs: readBrief(v).requirements.map((r) => r.text) };
+  }, NEW);
+  if (read.tasks.length < 2) throw new Error("te weinig taken gevonden: " + JSON.stringify(read.tasks));
+  if (!read.reqs.length) throw new Error("geen eisen gevonden");
+  /* Een taak is geen kandidaatprofiel: "ik zoek een data analist met drie jaar
+     ervaring" hoort bij de eisen, niet bij de functieverwachtingen. */
+  read.tasks.forEach((t) => {
+    if (/^(ik|we|wij)\b/i.test(t)) throw new Error("een taak begint met een meta-aanloop: " + t);
+    if (/\bjaar\b|\bervaring\b/i.test(t)) throw new Error("een eis is als taak geïnterpreteerd: " + t);
+    if (/…$/.test(t)) throw new Error("een taak is afgekapt met puntjes: " + t);
+    if (t.split(" ").length < 3) throw new Error("een taak is te kort: " + t);
+  });
+  /* En een eis moet een leesbare Nederlandse regel zijn, geen halve bijzin. */
+  read.reqs.forEach((r) => {
+    if (/^(ik|we|wij|belangrijk is|verder wil)\b/i.test(r)) throw new Error("een eis heeft nog een meta-aanloop: " + r);
+    if (!/[.]$/.test(r)) throw new Error("een eis eindigt niet op een punt: " + r);
+  });
+  /* De vier taken uit de voorbeeldomschrijving moeten er allemaal in zitten,
+     ook de laatste zin van de laatste alinea. */
+  const props = await p.evaluate((id) => proposeExpectations(DB.vacancies.find((x) => x.id === id))
+    .filter((x) => x.from === "Jouw omschrijving").map((x) => x.title), NEW);
+  if (!props.some((t) => /junior/i.test(t))) throw new Error("de laatste taak uit de omschrijving is overgeslagen");
+});
+
+await step("hoogstens één eis over ervaringsjaren, en geen dubbele eisen", async () => {
+  const must = await p.evaluate((id) => suggestFor(DB.vacancies.find((x) => x.id === id)).mustHaves.map((m) => m.text), NEW);
+  const jaren = must.filter((m) => /(\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s*\+?\s*jaar/i.test(m));
+  if (jaren.length > 1) throw new Error(jaren.length + " eisen over ervaringsjaren: " + JSON.stringify(jaren));
+  const dubbel = await p.evaluate((list) => {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++)
+      if (saysTheSame(list[i], list[j])) return [list[i], list[j]];
+    return null;
+  }, must);
+  if (dubbel) throw new Error("twee eisen zeggen hetzelfde: " + JSON.stringify(dubbel));
+});
+
+await step("bij elke verwachting staat uit welke zin die komt", async () => {
+  await goHash("#/vacature/" + NEW + "/rol");
+  const t = await lower();
+  if (!(await p.locator("#app .subcard").count())) throw new Error("geen verwachtingen op het scherm");
+  if (!/uit je omschrijving:/.test(t)) throw new Error("de bronzin staat niet bij de verwachting");
+  /* De titel is een taak, niet de hele zin: die twee moeten verschillen. */
+  const first = await p.evaluate((id) => { const e = DB.vacancies.find((x) => x.id === id).expectations[0];
+    return { title: e.title, note: e.sourceNote }; }, NEW);
+  if (!first.note) throw new Error("de bronzin is niet meegekomen");
+  if (first.title === first.note) throw new Error("de titel is gewoon de hele zin: " + first.title);
+  if (first.title.length >= first.note.length) throw new Error("de titel is niet ingekort");
 });
 
 await step("de aantrekkelijkheidsvelden zijn vervangen door vaste CGI-tekst", async () => {

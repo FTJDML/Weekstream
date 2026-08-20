@@ -23,6 +23,8 @@ function repeat(v, listPath, items, cfg) {
     return '<div class="subcard"><div class="subcard-head"><div class="row"><p class="eyebrow">' + esc(cfg.cardLabel) + " " + (i + 1) + "</p>" +
       (item.aiSuggested ? chip("Overgenomen suggestie", "accent") : "") + "</div>" +
       (ed ? btn("Verwijderen", "removeItem", { vid: v.id, list: listPath, item: item.id }, { variant: "danger", sm: true }) : "") + "</div>" +
+      /* Waar dit vandaan komt: de zin uit jouw omschrijving bij stap 1. */
+      (item.sourceNote ? '<p class="xs faint">Uit je omschrijving: &ldquo;' + esc(item.sourceNote) + "&rdquo;</p>" : "") +
       '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">' + controls + "</div></div>";
   }).join("");
 

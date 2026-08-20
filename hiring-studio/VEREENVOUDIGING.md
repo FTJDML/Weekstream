@@ -232,6 +232,51 @@ uitgevraagd maar staan wel duidelijk in de vacaturetekst en in de opdracht aan r
 - Onder Beheer kun je een bestaande CGI-vacature plakken; de tool knipt hem op zijn koppen en stelt
   per stuk voor in welk vast blok het hoort. Wat je overneemt is letterlijk wat je hebt geplakt.
 
+## Ronde 6: de omschrijving wordt echt gelezen
+
+Stap 2 nam de omschrijving uit stap 1 niet goed over. De eerste versie splitste de tekst op
+alinea's, nam de eerste zin, kapte die af op negen woorden met een `…` en zette dezelfde tekst nog
+een keer in het veld "werkzaamheden". Daardoor werd "Ik zoek een senior data scientist met zes jaar
+ervaring" een functieverwachting — dat is een kandidaatprofiel, geen taak — en viel de laatste zin
+van een alinea ("twee juniors begeleiden") helemaal weg.
+
+Nu leest de tool per **zin en bijzin** en bepaalt hij of het gaat over wat iemand gaat **doen** of
+over wat iemand moet **meebrengen**:
+
+- taken worden een voorgestelde functieverwachting op stap 2;
+- eisen worden een voorgestelde must-have op stap 3, in jouw eigen formulering.
+
+Een zin wordt geknipt op een dubbele punt, op "en dat", en op "die" wanneer daar het werk in zit.
+"Een analist met drie jaar ervaring die een forecastvraagstuk kan oppakken" valt daarmee uiteen in
+de eis links en de taak rechts. Voegwoorden blijven staan zoals je ze typte: "Azure of Databricks"
+wordt geen "Azure en Databricks".
+
+Van een taak maakt de tool een korte titel met het werkwoord achteraan, zoals het Nederlands dat
+doet: "twee retail-dataprogramma's inhoudelijk kan leiden" wordt "Twee retail-dataprogramma's
+inhoudelijk leiden". Modale hulpwerkwoorden (kan, moet, wil, helpt) gaan eruit en een vervoegd
+werkwoord gaat terug naar de infinitief — uitsluitend via een vaste werkwoordenlijst, zodat er nooit
+een vervoeging wordt bedacht.
+
+Bij een eis blijft jouw zin staan. Waar het veilig kan wordt die netjes gemaakt: "Ik zoek een X met
+Y" levert Y op, en een regel met precies één bekend vervoegd werkwoord gaat naar de je-vorm
+("iemand het retaildomein al kent" wordt "Je kent het retaildomein al"). Staat er een tweede
+persoonsvorm in, dan is de zin te samengesteld en houdt de tool jouw formulering aan met "Iemand
+die …" ervoor. Bij twijfel wordt iets een must-have en geen functieverwachting: een must-have die je
+niet aanvinkt is onschadelijk, een verzonnen functieverwachting komt in de vacaturetekst terecht.
+
+Verder in deze ronde:
+- Bij elke voorgestelde verwachting en must-have staat nu de zin uit je omschrijving waar hij uit
+  komt, zodat je kunt zien of de interpretatie klopt.
+- Wat er aan het eind moet staan en wanneer het gelukt is, vult de tool niet in — dat weet de hiring
+  manager. Dat staat er ook zo bij.
+- "Zet deze taken erin" zet alleen jouw eigen taken erin; de voorstellen uit de rolbibliotheek
+  blijven aanvinkbaar staan in plaats van dat ze ertussen worden gemengd.
+- Hoogstens één voorgestelde eis over ervaringsjaren, en een bibliotheeksuggestie die hetzelfde zegt
+  als jouw eigen regel valt weg (was: dertien voorstellen met drie dubbelingen, nu acht).
+- Een fout in de eis-herkenning is opgelost: de regex was bij het samenstellen van het bestand
+  verkeerd ge-escaped en matchte daardoor nooit, waardoor elke eis met een werkwoord erin als taak
+  werd gelezen.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

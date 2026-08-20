@@ -46,9 +46,9 @@ ziet wat een uitgebreidere omschrijving oplevert.
 
 1. **De aanvraag** — titel, interne rolnaam, functieniveau, prioriteit, de omschrijving hierboven,
    contractvorm, uren, startdata, salarisrange, hiring manager en recruiter. Verder niets.
-2. **De rol** — maximaal vijf verwachtingen. Je begint met een voorstel dat uit je eigen
-   omschrijving is opgemaakt en scherpt dat aan. Wat CGI in élke rol biedt is vaste tekst en wordt
-   hier niet meer uitgevraagd.
+2. **De rol** — maximaal vijf verwachtingen. Je begint met de taken die de tool in je eigen
+   omschrijving heeft gevonden (zie hieronder) en scherpt die aan. Wat CGI in élke rol biedt is
+   vaste tekst en wordt hier niet meer uitgevraagd.
 3. **Het profiel** — taal met niveau, certificaten, ervaring, opleiding, waar het profiel te vinden
    is, praktische voorwaarden, en pas als laatste de must-haves. Voorstellen staan bij het veld
    waar ze horen, niet in één blok bovenaan.
@@ -57,6 +57,37 @@ ziet wat een uitgebreidere omschrijving oplevert.
 5. **De opdracht aan recruitment** — één knop maakt de opdracht, de planning, de zoektermen, de
    funneldoelen, de reviewcriteria en de LinkedIn-search. Daarna lees je na en stel je bij.
 6. **De overdracht** — drie printbare documenten.
+
+## Hoe de omschrijving gelezen wordt
+
+`readBrief()` in `n6b-suggest.html` legt je omschrijving uiteen in twee soorten regels:
+
+- **wat iemand gaat doen** → een voorgestelde functieverwachting op stap 2;
+- **wat iemand moet meebrengen** → een voorgestelde must-have op stap 3.
+
+Het onderscheid zit in het werkwoord. "Twee dataprogramma's leiden" is werk; "zes jaar ervaring" is
+een eis. Een zin wordt eerst in bijzinnen geknipt — op een dubbele punt, op "en dat", en op "die"
+wanneer daar het werk in zit — zodat "een analist met drie jaar ervaring die een forecastvraagstuk
+kan oppakken" netjes uiteenvalt in de eis links en de taak rechts.
+
+Twee regels houden dit eerlijk:
+
+1. **Bij twijfel wordt het een must-have.** Een must-have die je niet aanvinkt is onschadelijk;
+   een verzonnen functieverwachting komt in de vacaturetekst terecht.
+2. **Bij een eis blijft jouw formulering staan.** Alleen bij een taak maakt de tool er een korte
+   titel van, en uitsluitend met werkwoorden uit `TASK_VERBS`. Er wordt nooit een vervoeging bedacht
+   die niet in die lijst staat; lukt de omzetting niet met zekerheid, dan houdt de tool jouw eigen
+   zin aan.
+
+Wat er aan het eind moet staan en wanneer het gelukt is, vult de tool níet in: dat weet de hiring
+manager en de tool niet. Bij elke voorgestelde verwachting staat de zin uit je omschrijving waar hij
+uit komt, zodat je kunt zien of de interpretatie klopt.
+
+Van dezelfde omschrijving worden ook de rolfamilie, het aantal jaren ervaring en de retailcontext
+afgeleid. De rolfamilies worden gescoord (titel weegt driemaal) en er worden er hoogstens twee
+gebruikt, zodat een uitgebreide tekst niet alle families tegelijk raakt. Er wordt hoogstens één eis
+over ervaringsjaren voorgesteld, en een bibliotheeksuggestie die hetzelfde zegt als jouw eigen regel
+valt weg.
 
 ## Wat vast staat en dus niet gevraagd wordt
 
@@ -133,7 +164,7 @@ npm install playwright   # eenmalig, of gebruik een bestaande installatie
 node acceptatie.mjs
 ```
 
-41 browsergestuurde controles die de route van een hiring manager aflopen: een vacature aanmaken
+44 browsergestuurde controles die de route van een hiring manager aflopen: een vacature aanmaken
 via de wizard, elk veld op stap 1 achter elkaar invullen zonder dat de pagina breekt, typen zonder
 dat de cursor wegspringt, de rol laten voorstellen, taalniveaus kiezen, voorstellen overnemen, de
 tekst per blok aanpassen, een blok vastzetten dat bulkgeneratie overleeft, de stale-markering, de
@@ -144,3 +175,9 @@ ontbreken van horizontale paginascroll.
 Ook expliciet getest: dat interne informatie (salarisbedragen, de interne profielomschrijving) niet
 in publieke output terechtkomt, dat verwijderde velden echt weg zijn, en dat een eis niet twee keer
 in de vacaturetekst staat.
+
+Voor het lezen van de omschrijving staan er eigen controles: een taak mag geen meta-aanloop
+("ik zoek…") bevatten, geen eis zijn ("drie jaar ervaring"), niet afgekapt zijn met puntjes en niet
+korter dan drie woorden; een eis moet een hele Nederlandse regel zijn; de laatste taak van de laatste
+alinea mag niet worden overgeslagen; er mag hoogstens één eis over ervaringsjaren zijn en geen twee
+eisen die hetzelfde zeggen; en de titel van een verwachting moet korter zijn dan de bronzin.
