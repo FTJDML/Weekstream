@@ -70,7 +70,7 @@ function viewVacancy() {
     default: body = tabRequest(v);
   }
 
-  const meta = [BUSINESS_UNIT, v.need.location,
+  const meta = [BUSINESS_UNIT, FIXED.location,
     userName(v.hiringManagerId) ? "aangevraagd door " + userName(v.hiringManagerId) : "",
     userName(v.recruiterId) ? "overdracht aan " + userName(v.recruiterId) : "nog geen recruiter toegewezen"].filter(Boolean).join(" · ");
 
@@ -81,7 +81,6 @@ function viewVacancy() {
       '<h1 style="margin-top:10px">' + esc(v.publicTitle || "(nog geen titel)") + "</h1>" +
       '<p class="lead">' + esc(meta) + "</p></div>" +
       '<div class="row-end">' +
-        (v.atsVacancyUrl ? '<a class="small" href="' + esc(v.atsVacancyUrl) + '" target="_blank" rel="noreferrer">ATS &#8599;</a>' : "") +
         '<div class="field" style="width:240px"><div class="field-head"><label>Fase</label></div>' +
         sel(bindPath(v, "status"), v.status, L.status, { disabled: !can("vacancy.setStatus") }) + "</div>" +
       "</div></div>" +
@@ -90,23 +89,24 @@ function viewVacancy() {
     "</div></div>";
 }
 
+
 /* ---------- stap 1: de aanvraag ----------
-   Alles wat de rest van de case bepaalt staat vooraan: voor wie is dit, waarom
-   nu, wat gebeurt er als het niet lukt, en binnen welke kaders. */
+   Kort en zonder dubbele vragen. Alleen wat de rest van de case bepaalt: om
+   welke rol gaat het, wat zoek je precies, binnen welke kaders, en wie doen
+   het samen. Standplaats en werkmodel staan vast (zie FIXED) en worden dus
+   niet uitgevraagd; ze staan wel duidelijk in de vacaturetekst. */
 
 function tabRequest(v) {
   const n = v.need, pr = v.priority;
   const ed = can("vacancy.editRequest");
   const dis = { disabled: !ed };
   const b = (path) => bindPath(v, path);
-  const segments = DB.picklists.clientSegment.map((x) => ({ value: x, label: x }));
-  if (v.clientSegment && !segments.some((o) => o.value === v.clientSegment)) segments.unshift({ value: v.clientSegment, label: v.clientSegment });
-  const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
-  if (n.location && !locs.some((o) => o.value === n.location)) locs.unshift({ value: n.location, label: n.location });
+  const words = briefWords(v);
+  const sug = suggestFor(v);
 
   return '<div class="stack">' + ownerNote("vacancy.editRequest") +
     section("Om welke rol gaat het?",
-      "De publieke titel is waar kandidaten op zoeken en waar de tool op meedenkt. Hou hem herkenbaar in de markt.",
+      "De publieke titel is waar kandidaten op zoeken. Hou hem herkenbaar in de markt.",
       '<div class="grid g2">' +
       field("Publieke functietitel", inp(b("publicTitle"), v.publicTitle, dis), { required: true,
         hint: "Zoals kandidaten hem zien, bijvoorbeeld “Senior Data & AI Consultant Retail”." }) +
@@ -116,67 +116,52 @@ function tabRequest(v) {
       '<div class="grid g3">' +
       field("Afdeling", '<input value="' + esc(BUSINESS_UNIT) + '" disabled>', {
         hint: "Staat vast: alles in deze tool valt onder Retail & Consumer Services." }) +
-      field("Klantsegment", sel(b("clientSegment"), v.clientSegment, segments, { placeholder: "Niet van toepassing", disabled: !ed }), {
-        hint: "Optioneel, alleen als de rol duidelijk in één segment zit." }) +
       field("Functieniveau", sel(b("need.seniority"), n.seniority, L.seniority, { disabled: !ed }), { required: true }) +
+      field("Prioriteit", sel(b("priority.level"), pr.level, L.priority, { disabled: !ed }), { visibility: "INTERNAL",
+        hint: "Bepaalt de sourcinginzet en de feedbacktermijn. P1 alleen bij een harde deadline." }) +
       "</div>") +
 
-    section("Waarom bestaat deze vacature?",
-      "Dit is de kern van je case. Recruitment weegt hierop, en de tool leidt hieruit de sourcinginzet en de feedbacktermijn af. Niets hiervan komt in de publieke tekst.",
-      '<div class="grid g3">' +
-      field("Nieuw of vervanging", sel(b("need.newOrReplace"), n.newOrReplace, L.newOrReplace, { disabled: !ed }), { required: true, visibility: "INTERNAL" }) +
-      field("Commerciële status", sel(b("need.commitment"), n.commitment, L.commitment, { disabled: !ed }), { required: true, visibility: "INTERNAL",
-        hint: "Is het werk al gegund? Dat bepaalt hoe hard de deadline is." }) +
-      field("Prioriteit", sel(b("priority.level"), pr.level, L.priority, { disabled: !ed }), { required: true, visibility: "INTERNAL",
-        hint: "P1 alleen bij een klantcommitment of harde deadline." }) +
-      "</div>" +
-      field("Voor welke klant of welk programma?", area(b("need.clientOrProgramme"), n.clientOrProgramme, 2, dis), { visibility: "INTERNAL",
-        hint: "Klantnamen blijven intern en komen niet in de vacaturetekst." }) +
-      '<div class="grid g2">' +
-      field("Waarom is deze vacature nodig?", area(b("need.whyNeeded"), n.whyNeeded, 3, dis), { required: true, visibility: "INTERNAL" }) +
-      field("Wat gebeurt er als hij niet tijdig gevuld is?", area(b("need.impactIfUnfilled"), n.impactIfUnfilled, 3, dis), { visibility: "INTERNAL",
-        hint: "Maakt duidelijk hoeveel inzet gerechtvaardigd is." }) +
-      "</div>" +
-      field("Reden voor deze prioriteit", area(b("priority.reason"), pr.reason, 2, dis), { visibility: "INTERNAL" }) +
-      '<div class="grid g2">' +
-      field("Klant- of businessdeadline", inp(b("priority.businessDeadline"), inputDate(pr.businessDeadline), { type: "date", disabled: !ed }), { visibility: "INTERNAL" }) +
-      '<div class="stack stack-6" style="justify-content:flex-end">' +
-        check(b("priority.revenueCritical"), pr.revenueCritical, "Omzet- of klantkritisch", dis) + "</div>" +
-      "</div>" +
-      '<div class="subcard tint">' + facts([
-        ["Vastgesteld door", (pr.setByName || "—") + (pr.setAt ? " · " + fmtDate(pr.setAt) : "")],
-        ["Standaardinzet", priorityDefaults(v).description],
-        ["Feedbacktermijn", priorityDefaults(v).slaHours + " uur op doorgezette kandidaten"],
-        ["Evaluatiemoment", "elke " + priorityDefaults(v).evalDays + " werkdagen"],
-      ]) + "</div>") +
+    section("Wat zoek je precies?",
+      "Dit is het belangrijkste veld van de tool. Schrijf in je eigen woorden op wie je zoekt en wat die persoon moet " +
+      "gaan doen — hoe uitgebreider, hoe beter de voorstellen bij de volgende stappen. Deze tekst wordt nooit " +
+      "gepubliceerd; hij is de bron waaruit de rol, het profiel en de zoektermen worden voorgesteld.",
+      field("Omschrijf zo uitgebreid mogelijk wat je zoekt in het profiel dat deze vacature moet vervullen",
+        area(b("need.profileBrief"), n.profileBrief, 8, Object.assign({
+          placeholder: "Bijvoorbeeld: ik zoek een data scientist of data analist met ongeveer drie jaar retailervaring, die zelfstandig bij de klant een forecastvraagstuk kan oppakken en het resultaat aan de commerciële kant kan uitleggen…",
+        }, dis)), { required: true, visibility: "INTERNAL" }) +
+      '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Wat de tool hieruit opmaakt</p>' +
+        chip(words + (words === 1 ? " woord" : " woorden"), words >= 25 ? "ok" : "warn") + "</div>" +
+        (words
+          ? '<p class="small">' + esc(suggestSummary(v, sug)) + "</p>" +
+            '<p class="xs faint">Hiermee kan de tool ' + sug.expectations.length + " rolvoorstel(len), " +
+            sug.mustHaves.length + " must-have(s), " + sug.certificates.length + " certificaat(en) en " +
+            sug.titles.length + " zoektitel(s) voorstellen bij de volgende stappen.</p>"
+          : '<p class="small muted">Zodra je hier iets typt, denkt de tool mee bij de rol, het profiel en de zoektermen.</p>') +
+      "</div>") +
 
-    section("Omvang, timing en voorwaarden",
+    section("Binnen welke kaders?",
       "De harde kaders. De planning in de opdracht aan recruitment rekent terug vanaf de startdatum.",
       '<div class="grid g4">' +
-      field("Aantal hires", inp(b("need.hires"), n.hires, { type: "number", min: 1, disabled: !ed }), { required: true }) +
       field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract, { disabled: !ed }), {}) +
       field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number", disabled: !ed }), {}) +
       field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date", disabled: !ed }), { required: true }) +
-      "</div>" +
-      '<div class="grid g3">' +
       field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date", disabled: !ed }), {}) +
+      "</div>" +
+      '<div class="grid g2">' +
       field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number", disabled: !ed }), { visibility: "INTERNAL" }) +
       field("Salarisrange maximum", inp(b("need.salaryMax"), n.salaryMax, { type: "number", disabled: !ed }), { visibility: "INTERNAL",
         hint: "Blijft intern, tenzij je bij de tekst kiest om een indicatie te publiceren." }) +
       "</div>") +
 
     section("Waar werkt iemand?",
-      "Bepaalt zowel de vacaturetekst als het zoekgebied van recruitment.",
-      '<div class="grid g4">' +
-      field("Standplaats", sel(b("need.location"), n.location, locs, { placeholder: "Kies", disabled: !ed }), { required: true }) +
-      field("Werkmodel", sel(b("need.workModel"), n.workModel, L.workModel, { disabled: !ed }), {}) +
-      field("Dagen op locatie", inp(b("need.onsiteDays"), n.onsiteDays, { type: "number", min: 0, max: 5, disabled: !ed }), {}) +
-      '<div class="stack stack-6" style="justify-content:flex-end">' +
-        check(b("need.travelRequired"), n.travelRequired, "Reisbereidheid vereist", dis) + "</div>" +
-      "</div>" +
-      (n.travelRequired ? field("Toelichting reisbereidheid", area(b("need.travelNotes"), n.travelNotes, 2, dis), {}) : "")) +
+      "Dit staat bij ons vast, dus we vragen het niet per vacature. Het komt automatisch in de vacaturetekst.",
+      '<div class="subcard tint">' + facts([
+        ["Standplaats", FIXED.location],
+        ["Werkmodel", L.workModel[FIXED.workModel] + ", gemiddeld " + FIXED.onsiteDays + " dagen per week op kantoor of bij de klant"],
+        ["Klanten", "de mooiste retailmerken in en rond de " + FIXED.region],
+      ]) + '<p class="xs faint" style="margin-top:10px">Aanpassen kan in Beheer, en dan geldt het voor alle vacatures.</p></div>') +
 
-    section("Wie zijn betrokken?",
+    section("Wie doen het samen?",
       "Jij bouwt de case; recruitment ontvangt de overdracht en voert uit.",
       '<div class="grid g2">' +
       field("Hiring manager (eigenaar)", sel(b("hiringManagerId"), v.hiringManagerId,
@@ -185,67 +170,69 @@ function tabRequest(v) {
       field("Recruiter die de overdracht krijgt", sel(b("recruiterId"), v.recruiterId,
         DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen", disabled: !ed }),
         { visibility: "INTERNAL" }) +
-      "</div>" +
-      '<details class="disclose"><summary>Externe referenties</summary><div>' +
-      '<p class="small muted">Er is geen ATS-koppeling. Deze velden zijn er alleen om terug te vinden waar de vacature verder leeft.</p>' +
-      '<div class="grid g3">' +
-      field("ATS-vacature-ID", inp(b("atsVacancyId"), v.atsVacancyId, dis), { visibility: "INTERNAL" }) +
-      field("ATS-vacaturelink", inp(b("atsVacancyUrl"), v.atsVacancyUrl, dis), { visibility: "INTERNAL" }) +
-      field("LinkedIn-vacaturelink", inp(b("linkedInJobUrl"), v.linkedInJobUrl, dis), { visibility: "INTERNAL" }) +
-      "</div></div></details>") +
+      "</div>") +
   "</div>";
 }
 
 /* ---------- stap 2: de rol ----------
-   Wat gaat iemand doen, en waarom is juist deze rol interessant. Dit is de
-   publieke inhoud waaruit de vacaturetekst wordt opgebouwd. */
+   Eén vraag: wat gaat iemand doen. Je begint met een voorstel dat uit je eigen
+   omschrijving is opgemaakt, en daarna scherp je aan. Wat CGI in elke rol biedt
+   is vaste tekst en staat niet hier. */
 
 function tabRole(v) {
-  const a = v.attractiveness;
   const ed = can("vacancy.editRole");
-  const dis = { disabled: !ed };
-  const b = (path) => bindPath(v, path);
-  const sug = suggestFor(v);
+  const sug = ed ? proposeExpectations(v) : [];
+  const fresh = sug.filter((s) => !v.expectations.some((e) =>
+    e.title && s.title && e.title.toLowerCase().slice(0, 30) === s.title.toLowerCase().slice(0, 30)));
+
+  const empty = !v.expectations.length;
+  const starter = ed && empty
+    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Beginnen met een voorstel</p>' +
+      chip(fresh.length + " voorstellen", "accent") + "</div>" +
+      '<p class="small">Uit je omschrijving bij stap 1 kan de tool ' + fresh.length + " verwachting(en) voorstellen. " +
+      "Je zet ze erin en past ze daarna aan; er wordt niets gepubliceerd wat je niet zelf hebt goedgekeurd.</p>" +
+      '<div class="row">' +
+      btn("Zet de voorstellen erin", "seedExpectations", { vid: v.id }, { disabled: !fresh.length }) +
+      btn("Zelf beginnen", "addItem", { vid: v.id, list: "expectations" }, { variant: "outline" }) + "</div>" +
+      (briefWords(v) < 25 ? '<p class="xs faint" style="margin-top:8px">Tip: een uitgebreidere omschrijving bij stap 1 levert scherpere voorstellen.</p>' : "") +
+      "</div>"
+    : "";
 
   return '<div class="stack">' + ownerNote("vacancy.editRole") +
     section("Wat gaat iemand doen?",
-      "Maximaal vijf verwachtingen. Ze worden hergebruikt in de vacaturetekst, de interviewvragen en het profielprofiel voor recruitment — je voert ze dus één keer in.",
-      (ed && sug.expectations.length
-        ? note("<p>Op basis van de functietitel kan ik een paar verwachtingen voorstellen. Vink aan wat past en pas de tekst daarna aan.</p>", "info") +
-          suggestBlock(v, { kind: "expectations", title: "Voorstellen", items: sug.expectations,
-            label: (x) => "<b>" + esc(x.title) + "</b> — " + esc(x.outcome) })
-        : "") +
+      "Maximaal vijf verwachtingen. Ze worden hergebruikt in de vacaturetekst, de interviewvragen en het " +
+      "profielprofiel voor recruitment — je voert ze dus één keer in.",
+      starter +
       repeat(v, "expectations", v.expectations, {
         cardLabel: "Verwachting", addLabel: "Verwachting toevoegen", max: 5, editable: ed,
         fields: [
           { name: "title", label: "Waar is deze persoon verantwoordelijk voor?", required: true, span: 6 },
-          { name: "outcome", label: "Wat moet er aan het eind staan?", kind: "area", span: 3 },
           { name: "activities", label: "Welke werkzaamheden horen daarbij?", kind: "area", span: 3 },
-          { name: "stakeholder", label: "Voor welke klant of stakeholder?", span: 3 },
-          { name: "timeframe", label: "Binnen welke periode?", span: 3 },
+          { name: "outcome", label: "Wat moet er aan het eind staan?", kind: "area", span: 3 },
           { name: "successCriteria", label: "Wanneer is het gelukt?", kind: "area", span: 6,
             hint: "Voedt het blok “Hoe jij ons team versterkt” en de interviewvragen." },
-          { name: "responsibilityLevel", label: "Mate van verantwoordelijkheid", span: 3 },
-          { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 3 },
+          { name: "stakeholder", label: "Voor welke klant of stakeholder?", span: 2 },
+          { name: "timeframe", label: "Binnen welke periode?", span: 2 },
+          { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 2 },
         ],
-      })) +
+      }) +
+      (ed && !empty && fresh.length
+        ? '<details class="disclose"><summary>Nog ' + fresh.length + " voorstel(len) uit je omschrijving</summary><div>" +
+          suggestBlock(v, { kind: "expectations", title: "Voorstellen", items: fresh, max: 6,
+            hint: "Vink aan wat je wil toevoegen; daarna is het jouw tekst.",
+            label: (x) => "<b>" + esc(x.title) + "</b>" + (x.outcome ? " — " + esc(x.outcome) : "") +
+              ' <span class="xs faint">' + esc(x.from || "") + "</span>" }) +
+          "</div></details>"
+        : "")) +
 
-    section("Wat maakt juist deze rol aantrekkelijk?",
-      "Het algemene CGI-verhaal — CGI Partner, aandelenparticipatie, winstdeling, pensioen, opleidingsbudget, CGI Academy — staat al in de vaste tekstblokken. Hier gaat het alleen om wat aan déze rol anders is. Alles is optioneel; wat leeg blijft wordt niet verzonnen.",
-      '<div class="grid g2">' +
-      field("Wat onderscheidt deze rol van een vergelijkbare baan elders?", area(b("attractiveness.differentiator"), a.differentiator, 3, dis), {
-        hint: "Bijvoorbeeld: een meerjarig programma met eindverantwoordelijkheid, geen losse analyses." }) +
-      field("Wat kan iemand hier opbouwen?", area(b("attractiveness.whatToBuild"), a.whatToBuild, 3, dis), {
-        hint: "Wat staat er na een jaar dat er nu niet is?" }) +
-      field("Met welke technologieën of methoden werkt iemand?", area(b("attractiveness.technologies"), a.technologies, 2, dis), {}) +
-      field("In welke klantomgeving landt iemand?", area(b("attractiveness.clientEnvironment"), a.clientEnvironment, 2, dis), {
-        hint: "Beschrijf het type organisatie; klantnamen blijven intern." }) +
-      field("Hoeveel autonomie krijgt iemand?", area(b("attractiveness.autonomy"), a.autonomy, 2, dis), {}) +
-      field("Welke inhoudelijke ontwikkeling is mogelijk?", area(b("attractiveness.professionalGrowth"), a.professionalGrowth, 2, dis), {}) +
-      field("Welke doorgroeimogelijkheden zijn er?", area(b("attractiveness.careerPath"), a.careerPath, 2, dis), {}) +
-      field("Wat mag níet publiek?", area(b("attractiveness.publicNotes"), a.publicNotes, 2, dis), { visibility: "INTERNAL",
-        hint: "Bijvoorbeeld: klantnamen niet noemen." }) +
-      "</div>") +
+    section("Wat CGI biedt staat al vast",
+      "Aandelenparticipatie, winstdeling, opleidingsbudget, de CGI Academy, hybride werken en het doorgroeipad " +
+      "staan in de vaste tekstblokken en komen automatisch in elke vacature. Dat hoef je hier niet te herhalen.",
+      '<div class="subcard tint"><div class="stack stack-6">' +
+      DB.standardBlocks.filter((sb) => ["CGI-STD-ROLE-OFFER", "CGI-STD-WHY-RCS", "CGI-STD-BENEFITS-FULL", "CGI-STD-AI-FUTUREPROOF"].includes(sb.blockId))
+        .map((sb) => '<p class="small">· ' + esc(sb.name) + ' <span class="xs faint">v' + sb.version + "</span></p>").join("") +
+      "</div>" +
+      '<div class="row" style="margin-top:10px">' + btn("Bekijk of pas de vaste teksten aan", "goto", { href: "#/beheer" }, { variant: "outline", sm: true }) + "</div></div>") +
   "</div>";
 }
 </script>

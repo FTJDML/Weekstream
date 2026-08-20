@@ -347,13 +347,28 @@ details.disclose > div { margin-top: 16px; display: flex; flex-direction: column
 
 /* ---------- vacaturetekst met echte opmaak ---------- */
 
-.jobtext { max-width: 68ch; }
-.jobtext h2 { font-size: 21px; margin-bottom: 4px; }
-.jobtext h3 { font-family: var(--font-display); font-size: 16.5px; font-weight: 700; margin: 26px 0 6px; }
-.jobtext h3:first-child { margin-top: 0; }
+.jobtext { max-width: 66ch; font-size: 15.5px; line-height: 1.65; }
+.jobtext h2 { font-size: 27px; margin-bottom: 6px; }
+.jobtext > .kicker { padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.jobtext > div { margin-bottom: 26px; }
+.jobtext > div:last-of-type { margin-bottom: 0; }
+.jobtext h3 {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -.015em;
+  margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--cgi-red);
+}
+:root[data-theme="dark"] .jobtext h3 { border-left-color: var(--action); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .jobtext h3 { border-left-color: var(--action); } }
+.jobtext h4 { font-family: var(--font-display); font-size: 15px; font-weight: 700; margin: 16px 0 6px; }
+.jobtext .lede p { font-size: 17px; line-height: 1.55; color: var(--ink); }
+.jobtext .lede p:first-child { font-weight: 600; font-size: 19px; }
 .jobtext p { margin: 0 0 12px; }
-.jobtext ul { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-.jobtext li { padding-left: 2px; }
+.jobtext p:last-child { margin-bottom: 0; }
+.jobtext ul { margin: 0 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.jobtext ul:last-child { margin-bottom: 0; }
+/* Een afsluitende regel na een opsomming is geen opsommingsregel: geef hem lucht. */
+.jobtext ul + p { margin-top: 15px; }
+.jobtext li { padding-left: 3px; }
+.jobtext .fineprint { font-size: 12.5px; color: var(--ink-faint); border-top: 1px solid var(--line); padding-top: 14px; }
 .jobtext li::marker { color: var(--cgi-red); }
 :root[data-theme="dark"] .jobtext li::marker { color: var(--action); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .jobtext li::marker { color: var(--action); } }
@@ -410,6 +425,33 @@ dl.facts dd { margin: 0; }
 .paper .docfoot { max-width: none; margin-top: 34px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-faint); }
 .paper .jobtext { max-width: 76ch; }
 .paper .jobtext h3 { font-size: 16px; margin-top: 22px; }
+/* Stap 4: de vacature staat er als tekst, en elk blok heeft een eigen randje met
+   de knop om precies die alinea aan te passen. Het randje is bewust bijna
+   onzichtbaar tot je eroverheen gaat, zodat je de vacature leest en niet de UI. */
+.textbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  position: sticky; top: 70px; z-index: 12;
+}
+.adblock { border: 1px solid transparent; border-radius: var(--radius); margin: 0 -12px 22px; padding: 4px 12px 6px; }
+.adblock:hover { border-color: var(--line); }
+.adblock.editing { border-color: var(--accent-line); background: var(--accent-soft); }
+.adblock:last-of-type { margin-bottom: 0; }
+.adblock-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 6px; opacity: .35; transition: opacity .12s;
+}
+.adblock:hover .adblock-head, .adblock.editing .adblock-head, .adblock:focus-within .adblock-head { opacity: 1; }
+.adblock-head button { padding: 3px 9px; font-size: 12px; }
+.adblock-body > *:first-child { margin-top: 0; }
+
+pre.pasted {
+  margin: 10px 0 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 6px; font-family: inherit; font-size: 13px; line-height: 1.5; color: var(--ink-muted);
+  white-space: pre-wrap; max-height: 190px; overflow: auto;
+}
+.jobtext.nohead { margin-top: 22px; }
+.paper .jobtext.nohead > div:first-child { padding-top: 18px; border-top: 1px solid var(--line); }
 
 @media print {
   :root { --ground: #fff; --surface: #fff; --surface-2: #fff; --ink: #000; --ink-2: #222; --ink-muted: #333; --ink-faint: #555; --line: #ccc; --line-strong: #999; }

@@ -9,17 +9,16 @@
 const WIZ = {
   step: 0,
   data: {
-    publicTitle: "", internalRole: "", clientSegment: "", hiringManagerId: "", recruiterId: "",
-    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
-    desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
-    salaryMin: null, salaryMax: null, whyNeeded: "",
-    priorityLevel: "NORMAL", priorityReason: "",
+    publicTitle: "", internalRole: "", hiringManagerId: "", recruiterId: "",
+    seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
+    desiredStartDate: null, salaryMin: null, salaryMax: null, profileBrief: "",
+    priorityLevel: "P3_STANDARD",
   },
 };
 
 const WIZ_STEPS = [
   { id: "rol", title: "Rol", desc: "Om welke rol gaat het en wie is er verantwoordelijk? Het vacature-ID wordt automatisch gegenereerd." },
-  { id: "context", title: "Context", desc: "Wanneer, waar en waarom. Weet je iets nog niet? Laat het leeg en vul het later aan." },
+  { id: "context", title: "Wat zoek je", desc: "De kaders, en in je eigen woorden wie je zoekt. Hoe uitgebreider die omschrijving, hoe beter de tool meedenkt. Weet je iets nog niet? Laat het leeg." },
   { id: "controle", title: "Aanmaken", desc: "Kijk het na en maak de vacature aan." },
 ];
 
@@ -28,8 +27,6 @@ function viewWizard() {
   const step = WIZ_STEPS[WIZ.step];
   const pct = Math.round(((WIZ.step + 1) / WIZ_STEPS.length) * 100);
   const w = (k) => "wiz." + k;
-  const segments = DB.picklists.clientSegment.map((x) => ({ value: x, label: x }));
-  const locs = DB.picklists.location.map((x) => ({ value: x, label: x }));
   const blocking = wizBlocking();
   const advice = wizAdvice();
 
@@ -40,33 +37,30 @@ function viewWizard() {
       field("Interne CGI-rolnaam", inp(w("internalRole"), d.internalRole, { placeholder: "Consultant — Senior Consultant" }), { required: false, visibility: "INTERNAL",
         hint: "Komt nooit in de vacaturetekst." }) +
       "</div>" +
-      '<div class="grid g3">' +
-      field("Klantsegment", sel(w("clientSegment"), d.clientSegment, segments, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC",
-        hint: "Het team binnen Retail & Consumer Services. De businessunit staat vast." }) +
+      '<div class="grid g2">' +
       field("Hiring manager", sel(w("hiringManagerId"), d.hiringManagerId, DB.users.filter((u) => u.role === "HM").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Kies" }), { required: true, visibility: "INTERNAL" }) +
       field("Recruiter", sel(w("recruiterId"), d.recruiterId, DB.users.filter((u) => u.role === "RECRUITER").map((u) => ({ value: u.id, label: u.name })), { placeholder: "Nog niet toegewezen" }), { required: false, visibility: "INTERNAL",
         hint: "Mag later." }) +
       "</div>" +
-      '<div class="grid g4">' +
-      field("Aantal hires", inp(w("hires"), d.hires, { type: "number", min: 1 }), { required: false }) +
+      '<div class="grid g3">' +
       field("Functieniveau", sel(w("seniority"), d.seniority, L.seniority), { required: false }) +
       field("Contractvorm", sel(w("contractType"), d.contractType, L.contract), { required: false }) +
       field("Uren per week", inp(w("hoursPerWeek"), d.hoursPerWeek, { type: "number" }), { required: false }) +
       "</div>",
-    context: '<div class="grid g4">' +
+    context: '<div class="grid g3">' +
       field("Gewenste startdatum", inp(w("desiredStartDate"), inputDate(d.desiredStartDate), { type: "date" }), { required: false }) +
-      field("Standplaats", sel(w("location"), d.location, locs, { placeholder: "Kies" }), { required: false, visibility: "PUBLIC" }) +
-      field("Werkmodel", sel(w("workModel"), d.workModel, L.workModel), { required: false, visibility: "PUBLIC" }) +
-      field("Dagen op locatie", inp(w("onsiteDays"), d.onsiteDays, { type: "number", min: 0, max: 5 }), { required: false, visibility: "PUBLIC" }) +
-      "</div>" +
-      '<div class="grid g3">' +
       field("Salarisrange minimum", inp(w("salaryMin"), d.salaryMin, { type: "number", placeholder: "5800" }), { required: false, visibility: "INTERNAL" }) +
       field("Salarisrange maximum", inp(w("salaryMax"), d.salaryMax, { type: "number", placeholder: "7400" }), { required: false, visibility: "INTERNAL" }) +
-      field("Prioriteit", sel(w("priorityLevel"), d.priorityLevel, L.priority), { required: false }) +
       "</div>" +
-      field("Waarom is deze vacature nodig?", area(w("whyNeeded"), d.whyNeeded, 3, { placeholder: "Bijvoorbeeld: twee gegunde klantprogramma's met een startdatum in Q4." }), { required: false, visibility: "INTERNAL",
-        hint: "Voedt het recruitmentplan en de overdracht. Komt niet in de publieke vacaturetekst." }) +
-      field("Toelichting prioriteit", inp(w("priorityReason"), d.priorityReason), { required: false, visibility: "INTERNAL" }),
+      field("Prioriteit", sel(w("priorityLevel"), d.priorityLevel, L.priority), { required: false, visibility: "INTERNAL" }) +
+      field("Omschrijf zo uitgebreid mogelijk wat je zoekt in het profiel dat deze vacature moet vervullen",
+        area(w("profileBrief"), d.profileBrief, 6, { placeholder: "Bijvoorbeeld: een data scientist of data analist met ongeveer drie jaar retailervaring, die zelfstandig bij de klant een forecastvraagstuk kan oppakken en het resultaat aan de commerciële kant kan uitleggen…" }),
+        { required: false, visibility: "INTERNAL",
+          hint: "Hieruit stelt de tool straks de rol, de must-haves en de zoektermen voor. Komt nooit in de vacaturetekst." }) +
+      '<div class="subcard tint">' + facts([["Standplaats", FIXED.location],
+        ["Werkmodel", L.workModel[FIXED.workModel] + ", " + FIXED.onsiteDays + " dagen per week op kantoor of bij de klant"],
+        ["Klanten", "retailmerken in en rond de " + FIXED.region]]) +
+      '<p class="xs faint" style="margin-top:8px">Dit staat vast voor alle vacatures en wordt dus niet gevraagd.</p></div>',
     controle: (blocking.length
       ? note("<p><b>Nog nodig om te starten</b></p>" + blocking.map((x) => "<p>· " + esc(x) + "</p>").join(""), "warn")
       : note("<p><b>Klaar om aan te maken.</b> De vacature krijgt de fase Concept. Daarna vul je het profiel, de tekst en het plan per tabblad aan.</p>", "ok")) +
@@ -77,13 +71,13 @@ function viewWizard() {
         : "") +
       '<div class="subcard">' + facts([
         ["Publieke titel", d.publicTitle], ["Interne rolnaam", d.internalRole],
-        ["Businessunit", BUSINESS_UNIT], ["Klantsegment", d.clientSegment],
+        ["Businessunit", BUSINESS_UNIT],
         ["Hiring manager", userName(d.hiringManagerId)], ["Recruiter", userName(d.recruiterId) || "Nog niet toegewezen"],
-        ["Aantal hires", String(d.hires)], ["Niveau", L.seniority[d.seniority]],
-        ["Startdatum", fmtDate(d.desiredStartDate)],
+        ["Niveau", L.seniority[d.seniority]], ["Startdatum", fmtDate(d.desiredStartDate)],
         ["Salarisrange", d.salaryMin && d.salaryMax ? euro(d.salaryMin) + " – " + euro(d.salaryMax) : "—"],
-        ["Standplaats", [d.location, L.workModel[d.workModel], d.onsiteDays ? d.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
+        ["Standplaats", FIXED.location + " · " + L.workModel[FIXED.workModel]],
         ["Prioriteit", L.priority[d.priorityLevel]],
+        ["Wat je zoekt", d.profileBrief ? String(d.profileBrief).trim().split(/\s+/).length + " woorden ingevuld" : "nog niets"],
       ]) + "</div>",
   }[step.id];
 
@@ -109,9 +103,9 @@ function viewWizard() {
       '<div class="stack stack-10 small muted">' +
       "<p>Na het aanmaken opent <b>De aanvraag</b>. De vacature krijgt de fase <b>Concept</b>.</p>" +
       '<ol class="stack" style="gap:4px;padding-left:18px;margin:0">' +
-      ["De aanvraag afmaken: waarom, kaders en betrokkenen",
-       "De rol: wat gaat iemand doen en wat maakt het aantrekkelijk",
-       "Het profiel: must-haves, taal en praktische voorwaarden",
+      ["De aanvraag afmaken: wat je zoekt, de kaders en wie meedoen",
+       "De rol: wat gaat iemand doen — voorgesteld uit je omschrijving",
+       "Het profiel: taal, certificaten, ervaring en de must-haves",
        "De vacaturetekst, die zich uit de vorige stappen vult",
        "De opdracht aan recruitment: kanalen, zoekgebied, planning",
        "De overdracht: drie documenten printen of kopiëren"]
@@ -131,12 +125,10 @@ function wizBlocking() {
 function wizAdvice() {
   const d = WIZ.data;
   const out = [];
-  if (!d.clientSegment) out.push("Klantsegment.");
   if (!d.recruiterId) out.push("Recruiter is nog niet toegewezen.");
   if (!d.desiredStartDate) out.push("Gewenste startdatum.");
-  if (!d.location) out.push("Standplaats.");
   if (!d.salaryMin || !d.salaryMax) out.push("Interne salarisrange.");
-  if (!d.whyNeeded) out.push("Onderbouwing “waarom is deze vacature nodig”.");
+  if (!d.profileBrief) out.push("De omschrijving van wat je zoekt — hier denkt de tool op mee.");
   return out;
 }
 
@@ -148,27 +140,25 @@ function createVacancy() {
   const v = blankVacancy();
   v.publicTitle = d.publicTitle;
   v.internalRole = d.internalRole;
-  v.clientSegment = d.clientSegment;
   v.hiringManagerId = d.hiringManagerId;
   v.recruiterId = d.recruiterId || null;
   Object.assign(v.need, {
-    hires: Number(d.hires) || 1, seniority: d.seniority, hoursPerWeek: d.hoursPerWeek, contractType: d.contractType,
-    desiredStartDate: d.desiredStartDate, location: d.location, workModel: d.workModel, onsiteDays: d.onsiteDays,
-    salaryMin: d.salaryMin, salaryMax: d.salaryMax, whyNeeded: d.whyNeeded,
+    seniority: d.seniority, hoursPerWeek: d.hoursPerWeek, contractType: d.contractType,
+    desiredStartDate: d.desiredStartDate, salaryMin: d.salaryMin, salaryMax: d.salaryMax,
+    profileBrief: d.profileBrief,
   });
-  v.priority = { level: d.priorityLevel, reason: d.priorityReason, businessDeadline: null };
+  v.priority = { level: d.priorityLevel, setByName: me().name, setAt: new Date().toISOString() };
   v.log = [{ at: new Date().toISOString(), who: me().name, action: "CREATE", entity: "Vacancy",
     summary: "Vacature " + v.internalId + " aangemaakt: " + d.publicTitle + "." }];
   DB.vacancies.push(v);
 
   WIZ.step = 0;
-  const fresh = { publicTitle: "", internalRole: "", clientSegment: "", hiringManagerId: "", recruiterId: "",
-    hires: 1, seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
-    desiredStartDate: null, location: "", workModel: "HYBRID", onsiteDays: null,
-    salaryMin: null, salaryMax: null, whyNeeded: "", priorityLevel: "NORMAL", priorityReason: "" };
+  const fresh = { publicTitle: "", internalRole: "", hiringManagerId: "", recruiterId: "",
+    seniority: "SENIOR", hoursPerWeek: 40, contractType: "FULL_TIME",
+    desiredStartDate: null, salaryMin: null, salaryMax: null, profileBrief: "", priorityLevel: "P3_STANDARD" };
   Object.keys(fresh).forEach((k) => { WIZ.data[k] = fresh[k]; });
 
-  toast("Vacature " + v.internalId + " aangemaakt. Maak Rol & context af.");
+  toast("Vacature " + v.internalId + " aangemaakt. Maak de aanvraag af.");
   go("#/vacature/" + v.id + "/aanvraag");
 }
 
@@ -244,6 +234,7 @@ window.addEventListener("hashchange", onRoute);
 
 /* Eerder werk terughalen. Zonder opslag blijft alles werken, maar dan is een
    herlaadactie wél definitief — dat zeggen we dan ook. */
+takeSeedSnapshot();
 const restored = loadState();
 if (!location.hash) location.hash = "#/vacatures";
 onRoute();

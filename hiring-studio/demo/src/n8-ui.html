@@ -17,15 +17,15 @@ const NAV = [
    luidt, wat recruitment moet doen, en dan de overdracht. */
 const TABS = [
   { id: "aanvraag", label: "De aanvraag", short: "Aanvraag", pk: "aanvraag",
-    goal: "Waarom bestaat deze vacature, voor welke klant, en binnen welke kaders?" },
+    goal: "Om welke rol gaat het, wat zoek je precies, en binnen welke kaders?" },
   { id: "rol", label: "De rol", short: "Rol", pk: "rol",
-    goal: "Wat gaat iemand doen, en wat maakt juist deze rol aantrekkelijk?" },
+    goal: "Wat gaat iemand doen? Voorgesteld uit je omschrijving bij stap 1." },
   { id: "profiel", label: "Het profiel", short: "Profiel", pk: "profiel",
-    goal: "Wie zoeken we, en waar moet recruitment op letten?" },
+    goal: "Taal, certificaten, ervaring, opleiding en de must-haves." },
   { id: "tekst", label: "De vacaturetekst", short: "Vacaturetekst", pk: "tekst",
     goal: "De publieke tekst, opgebouwd uit de eerste drie stappen." },
   { id: "plan", label: "De opdracht aan recruitment", short: "Opdracht", pk: "plan",
-    goal: "Wat recruitment gaat doen: kanalen, zoekgebied, planning en reviewcriteria." },
+    goal: "In één klik voorgesteld: planning, zoektermen, funnel en reviewcriteria." },
   { id: "overdracht", label: "De overdracht", short: "Overdracht",
     goal: "De drie documenten waarmee recruitment aan de slag kan." },
 ];
@@ -199,6 +199,28 @@ function renderRich(text, headingTag) {
   return out.join("");
 }
 
+/* De vacature als echte advertentie: titel, meta, en per blok de vaste CGI-kop
+   met daaronder de opgemaakte inhoud. */
+function renderJobAd(v, lang, opts) {
+  const o = opts || {};
+  const rendered = buildMaster(v, lang, false);
+  if (!rendered.blocks.length) return "";
+  const meta = [BUSINESS_UNIT, v.need.location, v.need.workModel ? L.workModel[v.need.workModel] : "",
+    v.need.contractType ? L.contract[v.need.contractType] : "",
+    v.need.hoursPerWeek ? v.need.hoursPerWeek + " uur per week" : ""].filter(Boolean).join("  ·  ");
+  const body = rendered.blocks.map((r) => {
+    if (r.key === "ACQUISITION_NOTICE") return '<p class="fineprint">' + inlineRich(r.content) + "</p>";
+    const head = r.key === "PITCH" ? "" : (L.blockPublic[r.key] ? "<h3>" + esc(L.blockPublic[r.key]) + "</h3>" : "");
+    const cls = r.key === "PITCH" ? ' class="lede"' : "";
+    return '<div' + cls + ">" + head + renderRich(r.content, "h4") + "</div>";
+  }).join("");
+  /* In de documenten staat de titel al in de briefhoofding; dan slaan we die hier over. */
+  const head = o.heading === false ? "" :
+    '<h2>' + esc(v.publicTitle || "(nog geen titel)") + "</h2>" +
+    (meta ? '<p class="kicker">' + esc(meta) + "</p>" : "");
+  return '<article class="jobtext' + (o.heading === false ? " nohead" : "") + '">' + head + body + "</article>";
+}
+
 function note(html, tone) { return '<div class="note ' + (tone || "") + '">' + html + "</div>"; }
 function empty(title, desc) { return '<div class="empty"><p><b>' + esc(title) + "</b></p>" + (desc ? '<p class="small muted">' + esc(desc) + "</p>" : "") + "</div>"; }
 function bar(pct) { return '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>'; }
@@ -265,7 +287,7 @@ function filterRows(rows, f) {
 function vacancyTable(rows) {
   if (!rows.length) return empty("Geen vacatures gevonden", "Pas de filters aan of maak een nieuwe vacature aan.");
   return '<div class="tablewrap"><table><thead><tr>' +
-    ["Vacature", "Prioriteit", "Fase", "Aangevraagd door", "Overdracht aan", "Hires", "Startdatum", "Gereed"]
+    ["Vacature", "Prioriteit", "Fase", "Aangevraagd door", "Overdracht aan", "Niveau", "Startdatum", "Gereed"]
       .map((h, i) => '<th' + (i === 6 ? ' class="r"' : "") + ">" + esc(h) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows.map((r) => {
@@ -276,7 +298,7 @@ function vacancyTable(rows) {
         "<td>" + statusChip(r.status) + "</td>" +
         "<td>" + esc(r.hiringManager || "—") + "</td>" +
         "<td>" + (r.recruiter ? esc(r.recruiter) : '<span style="color:var(--warn)">Niet toegewezen</span>') + "</td>" +
-        '<td class="r">' + r.hires + "</td>" +
+        "<td>" + esc(r.seniority ? L.seniority[r.seniority] : "—") + "</td>" +
         "<td>" + esc(fmtDate(r.desiredStartDate)) + (dtd === null ? "" : '<div class="xs faint">' + (dtd >= 0 ? "over " + dtd + " dagen" : Math.abs(dtd) + " dagen te laat") + "</div>") + "</td>" +
         '<td style="min-width:150px">' + bar(r.ready) + '<div class="xs faint num">' + r.ready + "%</div></td>" +
         "</tr>";

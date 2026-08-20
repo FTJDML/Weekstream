@@ -194,35 +194,16 @@ const ROLE_LIBRARY = [
 /* Suggesties die altijd van toepassing zijn binnen Retail & Consumer Services. */
 const BASE_SUGGESTIONS = {
   languages: [
-    { language: "Nederlands", speaking: "VLOEIEND", writing: "VLOEIEND",
-      neededFor: "Klantgesprekken, workshops en stuurgroepen bij Nederlandse retailklanten.",
-      businessReason: "je zelfstandig met Nederlandse klanten en stakeholders werkt" },
-    { language: "Nederlands", speaking: "GOED", writing: "GOED",
-      neededFor: "Overleg met het klantteam en interne samenwerking.", businessReason: "" },
-    { language: "Engels", speaking: "GOED", writing: "GOED",
-      neededFor: "Interne documentatie en samenwerking met CGI-collega's in Europa.", businessReason: "" },
+    { language: "Duits", level: "B2", neededFor: "Samenwerking met een Duitse landenorganisatie van de klant." },
+    { language: "Frans", level: "B2", neededFor: "Samenwerking met een Franstalige landenorganisatie van de klant." },
   ],
   mustHaves: [
-    { text: "Beschikbaar om gemiddeld {onsite} dagen per week op klantlocatie te werken.",
+    { text: "Beschikbaar om gemiddeld {onsite} dagen per week op kantoor in Amsterdam en bij de klant te werken.",
       why: "De klant verwacht fysieke aanwezigheid tijdens de opstartfase.",
       how: "Expliciet bespreken bij de praktische aansluiting." },
     { text: "Mag op de startdatum zelfstandig in Nederland werken.",
       why: "Voor deze vacature is geen visumsponsoring beschikbaar.",
       how: "Vroeg in het eerste gesprek bespreken, vriendelijk en feitelijk." },
-  ],
-  preferences: [
-    { text: "Woont binnen redelijke reisafstand van de standplaats.", why: "Beperkt reistijd en vergroot de kans op een langdurige match." },
-  ],
-  blockers: [
-    { description: "Kandidaat heeft visumsponsoring nodig terwijl dat voor deze vacature niet beschikbaar is.",
-      kind: "HARD_BLOCKER", reason: "Er is geen sponsorshipbudget en geen doorlooptijd voor een IND-traject vóór de startdatum.",
-      recruiterNote: "Bespreek dit vroeg en vriendelijk; leg uit dat het per vacature verschilt." },
-    { description: "Salarisverwachting ligt boven de interne maximumrange.",
-      kind: "REVIEW_POINT", reason: "Er is ruimte tot het maximum van de range; daarboven is afstemming nodig.",
-      recruiterNote: "Toets de verwachting vroeg. Bij meer dan tien procent verschil eerst afstemmen met de hiring manager." },
-    { description: "Kandidaat kan of wil niet op de gevraagde dagen op klantlocatie werken.",
-      kind: "REVIEW_POINT", reason: "De klantafspraak gaat over aanwezigheid tijdens de opstartfase.",
-      recruiterNote: "Vraag door op wat wél kan en leg een afwijking voor aan de hiring manager." },
   ],
   excludeKeywords: ["recruiter", "sales", "student", "stagiair", "intern", "freelance", "zzp"],
 };
@@ -231,8 +212,10 @@ const BASE_SUGGESTIONS = {
 
 const SENIORITY_YEARS = { JUNIOR: 1, MEDIOR: 3, SENIOR: 6, LEAD: 8, PRINCIPAL: 10, MANAGER: 8 };
 
+/* De omschrijving die de hiring manager in stap 1 typt is de hoofdbron. Titel en
+   interne rolnaam komen erbij, zodat een korte omschrijving ook al werkt. */
 function roleText(v) {
-  return [v.publicTitle, v.internalRole, v.clientSegment, v.need.whyNeeded,
+  return [v.publicTitle, v.internalRole, v.need.profileBrief,
     v.profile.desiredCurrentTitles, v.profile.alternativeTitles].filter(Boolean).join(" ");
 }
 
@@ -240,8 +223,7 @@ function roleText(v) {
 const NUMBER_WORDS = { een: 1, "één": 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
 
 function yearsText(v) {
-  return [roleText(v), v.profile.retailExperienceType, v.profile.achievedResults,
-    v.profile.mustHaves.map((m) => m.description).join(" ")].filter(Boolean).join(" ");
+  return [roleText(v), v.profile.mustHaves.map((m) => m.description).join(" ")].filter(Boolean).join(" ");
 }
 
 function guessYears(v) {
@@ -258,26 +240,43 @@ function isRetailContext(v) {
   return !!v.profile.retailExperienceRequired || /retail|winkel|e-?commerce|fmcg|assortiment|filiaal|supply chain/i.test(roleText(v));
 }
 
+/* Een uitgebreide omschrijving raakt bijna altijd meer dan één rolfamilie: het
+   woord "leiden" is consulting, "platform" is architectuur. Alles meenemen geeft
+   een onbruikbare berg voorstellen, dus we tellen hoe vaak elke familie geraakt
+   wordt en houden alleen de sterkste over — plus een tweede als die er echt
+   dicht bij zit. De titel weegt dubbel: die zegt het meest over de rol. */
+function familyScores(v) {
+  const brief = String(v.need.profileBrief || "");
+  const title = [v.publicTitle, v.internalRole].filter(Boolean).join(" ");
+  return ROLE_LIBRARY.map((f) => {
+    const re = new RegExp(f.match.source, "gi");
+    const inBrief = (brief.match(re) || []).length;
+    const inTitle = ((title.match(new RegExp(f.match.source, "gi")) || []).length) * 3;
+    return { family: f, score: inBrief + inTitle };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+}
+
 function matchedFamilies(v) {
-  const text = roleText(v);
-  const hits = ROLE_LIBRARY.filter((f) => f.match.test(text));
-  return hits.length ? hits : [];
+  const scored = familyScores(v);
+  if (!scored.length) return [];
+  const best = scored[0].score;
+  return scored.filter((x, i) => i === 0 || x.score >= best * 0.6).slice(0, 2).map((x) => x.family);
 }
 
 /* Alle suggesties voor deze vacature, met de al aanwezige items eruit gefilterd. */
 function suggestFor(v) {
   const fams = matchedFamilies(v);
   const years = guessYears(v);
-  const onsite = v.need.onsiteDays || v.profile.onsiteDays || 2;
+  const onsite = v.need.onsiteDays || FIXED.onsiteDays;
   const retail = isRetailContext(v);
   const fill = (t) => String(t).replace("{years}", years).replace("{onsite}", onsite);
   const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 60);
 
-  const havePrefs = new Set(v.profile.preferences.map((x) => norm(x.description)));
+  const havePrefs = new Set();
   const haveMust = new Set(v.profile.mustHaves.map((x) => norm(x.description)));
   const haveCert = new Set(v.profile.certificates.map((x) => norm(x.name)));
   const haveLang = new Set(v.profile.languages.map((x) => (x.language || "").toLowerCase()));
-  const haveBlock = new Set(v.profile.blockers.map((x) => norm(x.description)));
+  const haveBlock = new Set();
   const haveExp = new Set(v.expectations.map((x) => norm(x.title)));
   const haveTitles = new Set(splitList(v.search.primaryTitles).concat(splitList(v.search.alternativeTitles),
     v.jobTitles.map((t) => t.title)).map((x) => x.toLowerCase()));
@@ -294,7 +293,6 @@ function suggestFor(v) {
     if (retail && f.retailMustHave && !haveMust.has(norm(f.retailMustHave.text))) {
       out.mustHaves.push({ text: f.retailMustHave.text, why: f.retailMustHave.why, how: f.retailMustHave.how, from: f.label });
     }
-    f.preferences.forEach((x) => { if (!havePrefs.has(norm(x.text))) out.preferences.push({ text: x.text, why: x.why, from: f.label }); });
     f.certificates.forEach((c) => { if (!haveCert.has(norm(c.name))) out.certificates.push({ name: c.name, alternatives: c.alternatives, from: f.label }); });
     (f.expectations || []).forEach((e) => { if (!haveExp.has(norm(e.title))) out.expectations.push(Object.assign({ from: f.label }, e)); });
     Object.entries(f.titles).forEach(([kind, list]) => list.forEach((t) => {
@@ -309,18 +307,61 @@ function suggestFor(v) {
     const text = fill(m.text);
     if (!haveMust.has(norm(text))) out.mustHaves.push({ text, why: m.why, how: m.how, from: "Altijd relevant" });
   });
-  BASE_SUGGESTIONS.preferences.forEach((x) => { if (!havePrefs.has(norm(x.text))) out.preferences.push({ text: x.text, why: x.why, from: "Altijd relevant" }); });
   BASE_SUGGESTIONS.languages.forEach((l) => { if (!haveLang.has(l.language.toLowerCase())) out.languages.push(Object.assign({ from: "Altijd relevant" }, l)); });
-  BASE_SUGGESTIONS.blockers.forEach((b) => { if (!haveBlock.has(norm(b.description))) out.blockers.push(Object.assign({ from: "Altijd relevant" }, b)); });
   out.excludeKeywords = BASE_SUGGESTIONS.excludeKeywords.slice();
 
   /* Nooit twee keer dezelfde taal voorstellen. */
   const seenLang = new Set();
   out.languages = out.languages.filter((l) => { const k = l.language.toLowerCase(); if (seenLang.has(k)) return false; seenLang.add(k); return true; });
 
-  out.total = out.mustHaves.length + out.preferences.length + out.certificates.length +
-    out.languages.length + out.blockers.length + out.expectations.length;
+  out.total = out.mustHaves.length + out.certificates.length + out.languages.length +
+    out.expectations.length + out.titles.length;
   return out;
+}
+
+/* Een rolomschrijving in tekstvorm, opgebouwd uit wat de hiring manager heeft
+   getypt. Dit is een voorstel om op verder te werken, geen vastgestelde tekst:
+   elke regel komt terug in een aanpasbare verwachting. */
+function proposeExpectations(v) {
+  const sug = suggestFor(v);
+  const brief = String(v.need.profileBrief || "");
+  const out = [];
+  /* Wat de hiring manager zelf in losse alinea's of regels heeft opgeschreven is
+     de beste bron: elke alinea met een werkwoord is een verwachting in de dop. */
+  brief.split(/\n+/).map((s) => s.trim()).filter((s) => s.length > 40).forEach((para) => {
+    const first = para.split(/(?<=[.!?])\s+/)[0] || para;
+    out.push({
+      title: shortTitle(first),
+      activities: clause(lowerFirst(stripLead(first))),
+      outcome: "", successCriteria: "", timeframe: "", stakeholder: "",
+      from: "Jouw omschrijving",
+    });
+  });
+  sug.expectations.forEach((e) => out.push(e));
+  return out.slice(0, 6);
+}
+
+/* "Ik zoek iemand die twee dataprogramma's kan leiden" → "Twee dataprogramma's leiden" */
+function stripLead(s) {
+  return String(s || "")
+    .replace(/^\s*(ik\s+(zoek|wil|heb)|we\s+(zoeken|willen)|wij\s+(zoeken|willen))\b[^.]*?\b(die|dat|om)\s+/i, "")
+    .replace(/^\s*(iemand|een\s+\w+)\s+die\s+/i, "")
+    .replace(/^\s*(ik\s+(zoek|wil)|we\s+zoeken|wij\s+zoeken)\s+/i, "")
+    .trim();
+}
+
+function shortTitle(s) {
+  const t = stripLead(s).replace(/[.;,]+$/, "");
+  const words = t.split(/\s+/);
+  const short = words.slice(0, 9).join(" ");
+  return short.charAt(0).toUpperCase() + short.slice(1) + (words.length > 9 ? "…" : "");
+}
+
+/* Voorgestelde functietitels om op te zoeken, op basis van de rolfamilie. */
+function titleSuggestions(v) {
+  const have = new Set(splitList(v.profile.desiredCurrentTitles)
+    .concat(splitList(v.profile.alternativeTitles)).map((x) => x.toLowerCase()));
+  return suggestFor(v).titles.filter((t) => !have.has(t.title.toLowerCase()));
 }
 
 /* Alle certificaten uit de bibliotheek, voor de dropdown. */
@@ -348,7 +389,7 @@ function certificateOptions(v) {
 /* Wat de tool uit je invoer heeft opgemaakt, in gewone taal. */
 function suggestSummary(v, sug) {
   const bits = [];
-  bits.push(sug.families.length ? "rolfamilie: " + sug.families.join(" en ") : "geen rolfamilie herkend uit de titel");
+  bits.push(sug.families.length ? "rolfamilie: " + sug.families.join(" en ") : "geen rolfamilie herkend uit je omschrijving");
   const fromText = /(\d+)\s*(?:\+)?\s*(?:jaar|jr|year)/i.test(yearsText(v)) ||
     new RegExp("\\b(" + Object.keys(NUMBER_WORDS).join("|") + ")\\s+jaar", "i").test(yearsText(v));
   bits.push(sug.years + " jaar ervaring als richtlijn" + (v.profile.minYearsExperience ? ""

@@ -39,12 +39,11 @@ function docVacancyText(v, lang) {
       '<p class="muted">Er is nog geen tekst. Ga naar het tabblad Vacaturetekst en genereer de blokken.</p>';
   }
   return docHead(v, v.publicTitle, "Vacaturetekst — " + L.outLang[lang]) +
-    kv([["Standplaats", [v.need.location, v.need.workModel ? L.workModel[v.need.workModel] : "",
-        v.need.onsiteDays ? v.need.onsiteDays + " dagen op locatie" : ""].filter(Boolean).join(" · ")],
+    kv([["Standplaats", FIXED.location + " · " + L.workModel[FIXED.workModel] + " · " + FIXED.onsiteDays + " dagen op locatie"],
       ["Contractvorm", v.need.contractType ? L.contract[v.need.contractType] : ""],
       ["Uren per week", v.need.hoursPerWeek ? String(v.need.hoursPerWeek) : ""],
-      ["Businessunit", v.businessUnit], ["Klantsegment", v.clientSegment]]) +
-    '<div class="jobtext">' + rendered.blocks.map((r) => renderRich(r.content)).join("") + "</div>" +
+      ["Businessunit", v.businessUnit], ["Werkgebied klanten", FIXED.region]]) +
+    renderJobAd(v, lang, { heading: false }) +
     '<p class="docfoot">Publieke vacaturetekst. Interne informatie — salarisrange, interne rolnaam en de interne motivatie — ' +
     "is bewust niet in deze tekst opgenomen" + (v.publication.includeSalary ? ", met uitzondering van de salarisindicatie die expliciet is vrijgegeven" : "") + ".</p>";
 }
@@ -65,12 +64,10 @@ function docProfile(v) {
   }
   const c = s.card;
   const langMust = p.languages.filter((l) => l.importance === "MUST_HAVE");
-  const hard = p.blockers.filter((x) => x.kind === "HARD_BLOCKER");
-  const review = p.blockers.filter((x) => x.kind !== "HARD_BLOCKER");
 
   return head +
     kv([["Aangevraagd door", userName(v.hiringManagerId)], ["Recruiter", userName(v.recruiterId) || "nog niet toegewezen"],
-      ["Aantal hires", String(v.need.hires)], ["Prioriteit", L.priorityShort[v.priority.level]],
+      ["Prioriteit", L.priorityShort[v.priority.level]],
       ["Gewenste startdatum", fmtDate(v.need.desiredStartDate)]]) +
     "<h2>Kern van de rol</h2><p>" + esc(c.roleCore) + "</p>" +
     "<h2>Wie zoeken we</h2>" +
@@ -80,11 +77,8 @@ function docProfile(v) {
     "<h2>Must-haves en waar je op let</h2>" +
     (p.mustHaves.length
       ? p.mustHaves.map((m, i) => "<h3>" + (i + 1) + ". " + esc(m.description) + "</h3>" +
-          (m.whyNecessary ? '<p class="muted">Waarom: ' + esc(m.whyNecessary) + "</p>" : "") +
-          (m.howVerified ? "<p>Controle: " + esc(m.howVerified) + "</p>" : "") +
-          (m.altEvidence ? '<p class="muted">Alternatief bewijs is toegestaan.</p>' : "")).join("")
+          (m.howVerified ? "<p>Controle: " + esc(m.howVerified) + "</p>" : "")).join("")
       : '<p class="muted">Nog geen must-haves vastgesteld.</p>') +
-    (p.preferences.length ? "<h3>Voorkeuren — nooit als eis behandelen</h3>" + ul(p.preferences.map((x) => x.description)) : "") +
     "<h2>Harde randvoorwaarden</h2>" +
     kv([["Taal", c.keyLanguageRequirement], ["Werkrecht", c.workRightPolicy],
       ["Locatie en reizen", c.locationExpectation], ["Salarisrange (intern)", c.salaryRangeText]]) +
@@ -107,10 +101,6 @@ function docProfile(v) {
         v.scorecard.map((x) => "<tr><td>" + esc(x.criterion) + "</td><td>" + esc(x.origin) + '</td><td class="faint">ja / deels / nee</td></tr>').join("") +
         "</tbody></table>"
       : '<p class="muted">Genereer de gespreksleidraad om de reviewcriteria te vullen.</p>') +
-    (hard.length ? "<h3>Harde voorwaarden om te bespreken</h3>" +
-      ul(hard.map((x) => x.description + (x.recruiterNote ? " — " + x.recruiterNote : ""))) : "") +
-    (review.length ? "<h3>Bespreekpunten</h3>" +
-      ul(review.map((x) => x.description + (x.recruiterNote ? " — " + x.recruiterNote : ""))) : "") +
     (sc ? "<h2>Vragen voor de recruiterscreen</h2>" +
       sc.sections.filter((x) => x.questions.length).map((sec) => "<h3>" + esc(sec.title) + "</h3>" +
         ul(sec.questions.map((q) => q.question))).join("") : "") +
@@ -121,7 +111,7 @@ function docProfilePlain(v) {
   const s = v.strategy, p = v.profile;
   const out = ["PROFIELPROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
   out.push("Aangevraagd door: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"));
-  out.push("Aantal hires: " + v.need.hires + " | Prioriteit: " + L.priorityShort[v.priority.level] +
+  out.push("Prioriteit: " + L.priorityShort[v.priority.level] +
     " | Startdatum: " + fmtDate(v.need.desiredStartDate), "");
   if (!s) { out.push("Nog niet gegenereerd: genereer eerst de recruitmentstrategie."); return out.join("\n"); }
   const c = s.card;
@@ -129,10 +119,8 @@ function docProfilePlain(v) {
     "MINIMAAL ACCEPTABEL PROFIEL", c.minimumAcceptable, "", "GROOTSTE RISICO", c.biggestRisk, "", "MUST-HAVES");
   p.mustHaves.forEach((m, i) => {
     out.push((i + 1) + ". " + m.description);
-    if (m.whyNecessary) out.push("   Waarom: " + m.whyNecessary);
     if (m.howVerified) out.push("   Controle: " + m.howVerified);
   });
-  if (p.preferences.length) { out.push("", "VOORKEUREN (geen eis)"); p.preferences.forEach((x) => out.push("- " + x.description)); }
   out.push("", "RANDVOORWAARDEN", "Taal: " + c.keyLanguageRequirement, "Werkrecht: " + c.workRightPolicy,
     "Locatie en reizen: " + c.locationExpectation, "Salarisrange (intern): " + c.salaryRangeText, "", "PERSONA'S");
   s.personas.forEach((pp) => {
@@ -148,8 +136,6 @@ function docProfilePlain(v) {
   }
   out.push("", "REVIEWCRITERIA (handmatig, geen score)");
   v.scorecard.forEach((x) => out.push("[ ] " + x.criterion + " (" + x.origin + ")"));
-  p.blockers.forEach((x) => out.push("- " + (x.kind === "HARD_BLOCKER" ? "Harde voorwaarde" : "Bespreekpunt") + ": " +
-    x.description + (x.recruiterNote ? " — " + x.recruiterNote : "")));
   if (v.recruiterScript) {
     out.push("", "VRAGEN VOOR DE SCREEN");
     v.recruiterScript.sections.forEach((sec) => sec.questions.forEach((q) => out.push("- " + q.question)));
@@ -165,8 +151,8 @@ function docPlan(v) {
   const rows = planRows(v).filter(([, d]) => d);
 
   return head +
-    kv([["Vacature", v.publicTitle], ["Aantal hires", String(v.need.hires)],
-      ["Prioriteit", L.priority[v.priority.level]], ["Toelichting prioriteit", v.priority.reason],
+    kv([["Vacature", v.publicTitle],
+      ["Prioriteit", L.priority[v.priority.level] + " — " + priorityDefaults(v).description],
       ["Hiring manager", userName(v.hiringManagerId)], ["Recruiter", userName(v.recruiterId) || "nog niet toegewezen"]]) +
     "<h2>Planning</h2>" +
     (rows.length
@@ -179,10 +165,9 @@ function docPlan(v) {
       : '<p class="muted">Nog geen planning ingevuld. Gebruik “Planning voorstellen” bij het recruitmentplan.</p>') +
     kv([["Feedbacktermijn hiring manager", p.feedbackSlaHours + " uur op doorgezette kandidaten"],
       ["Evaluatiemoment", "elke " + p.evalDays + " werkdagen"],
-      ["Klant- of businessdeadline", v.priority.businessDeadline ? fmtDate(v.priority.businessDeadline) : ""],
       ["Afspraken", p.notes]]) +
     "<h2>Zoekgebied</h2>" +
-    kv([["Wel zoeken", v.search.searchRegions || [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ")],
+    kv([["Wel zoeken", v.search.searchRegions || FIXED.region],
       ["Niet zoeken", v.search.excludeRegions],
       ["Toelichting", v.search.locationNote],
       ["Niet benaderen", v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName).join(", ")]]) +
@@ -197,7 +182,7 @@ function docPlan(v) {
       ? "<h3>Sourcinginzet per week</h3>" + ul(v.weeklyActivities.map((a) => a.activity + ": " + a.target + " per week" + (a.owner ? " (" + a.owner + ")" : "")))
       : '<p class="muted">Standaardinzet bij prioriteit ' + esc(ud.label) + ": " + esc(ud.activities.map((a) => a.activity + " " + a.target).join(", ")) + "</p>") +
     "<h2>Funneldoelen</h2>" +
-    '<p class="muted">Teruggerekend vanaf ' + v.need.hires + " gewenste hire(s), met " + v.inboundSharePct + "% instroom via inbound. " +
+    '<p class="muted">Teruggerekend vanaf één hire, met ' + v.inboundSharePct + "% instroom via inbound. " +
     "Dit zijn planningsgetallen, geen registratie.</p>" +
     (Object.keys(v.funnelTargets).length
       ? '<table><thead><tr><th>Fase</th><th class="r">Doel</th></tr></thead><tbody>' +
@@ -223,13 +208,13 @@ function docPlanPlain(v) {
   const s = v.strategy, p = v.plan;
   const out = ["RECRUITMENTPLAN EN DEADLINES — " + v.publicTitle + " (" + v.internalId + ")", "",
     "Hiring manager: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"),
-    "Aantal hires: " + v.need.hires + " | Prioriteit: " + L.priority[v.priority.level], "", "PLANNING"];
+    "Prioriteit: " + L.priority[v.priority.level], "", "PLANNING"];
   planRows(v).forEach(([label, d]) => { if (d) out.push("- " + label + ": " + fmtDate(d)); });
   out.push("", "Feedbacktermijn hiring manager: " + p.feedbackSlaHours + " uur",
     "Evaluatiemoment: elke " + p.evalDays + " werkdagen");
   if (p.notes) out.push("Afspraken: " + p.notes);
   out.push("", "ZOEKGEBIED",
-    "Wel zoeken: " + (v.search.searchRegions || [v.need.location, v.profile.desiredRegion].filter(Boolean).join(", ") || "—"),
+    "Wel zoeken: " + (v.search.searchRegions || FIXED.region),
     "Niet zoeken: " + (v.search.excludeRegions || "—"));
   if (v.search.locationNote) out.push("Toelichting: " + v.search.locationNote);
   const geenContact = v.targetCompanies.filter((t) => !t.outreachAllowed).map((t) => t.companyName);
@@ -239,7 +224,7 @@ function docPlanPlain(v) {
     (c.stopRule ? " | bijstellen bij: " + c.stopRule : "")));
   out.push("", "SOURCINGINZET PER WEEK");
   v.weeklyActivities.forEach((a) => out.push("- " + a.activity + ": " + a.target + " (" + (a.owner || "—") + ")"));
-  out.push("", "FUNNELDOELEN (teruggerekend vanaf " + v.need.hires + " hire(s))");
+  out.push("", "FUNNELDOELEN (teruggerekend vanaf één hire)");
   STAGES.forEach((st) => { if (v.funnelTargets[st]) out.push("- " + L.stage[st] + ": " + v.funnelTargets[st]); });
   out.push("", "SELECTIEPROCES");
   v.interviewStages.forEach((st) => out.push("- " + st.name + " (" + (st.durationMinutes || "?") + " min, " + (st.owner || "—") + "): " + (st.goal || "")));

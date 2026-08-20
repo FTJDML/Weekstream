@@ -17,10 +17,22 @@
    Retail & Consumer Services. Er is geen onderverdeling in praktijken. */
 const BUSINESS_UNIT = "Retail & Consumer Services";
 
+/* Wat bij ons altijd hetzelfde is, vragen we niet per vacature. Standplaats,
+   werkmodel, zoekgebied en sectoren staan hier één keer vast en komen daarna
+   automatisch in de vacaturetekst en in de opdracht aan recruitment. Wil je er
+   ooit van afwijken, dan verander je het hier — niet in elk formulier. */
+const FIXED = {
+  location: "Amsterdam",
+  workModel: "HYBRID",
+  onsiteDays: 3,
+  region: "Randstad",
+  sectors: ["Retail", "Consumer services", "Consultancy"],
+  placeNL: "Je standplaats is **Amsterdam** en je werkt hybride: deels op ons kantoor, deels bij de klant en deels thuis. De retailmerken waarvoor je werkt zitten in en rond de Randstad.",
+  placeEN: "Your home base is **Amsterdam** and you work hybrid: partly at our office, partly at the client and partly from home. The retail brands you work for are located in and around the Randstad.",
+};
+
 const L = {
   role: { HM: "Hiring manager", RECRUITER: "Recruiter" },
-  newOrReplace: { NEW: "Nieuwe positie (uitbreiding)", REPLACEMENT: "Vervanging" },
-  commitment: { SOLD: "Verkocht of gecommitteerd aan een klant", PIPELINE: "Verwacht, nog niet gegund", INTERNAL: "Interne capaciteit of propositie" },
   status: {
     CONCEPT: "Concept",
     IN_INTAKE: "Intake loopt",
@@ -47,8 +59,15 @@ const L = {
   contract: { FULL_TIME: "Fulltime", PART_TIME: "Parttime", INTERNSHIP: "Stage", TRAINEESHIP: "Traineeship" },
   workModel: { HYBRID: "Hybride", REMOTE: "Remote", ONSITE: "On-site" },
   importance: { MUST_HAVE: "Must-have", PREFERENCE: "Voorkeur", SOURCING_HINT: "Sourcinghint" },
-  langLevel: { BASIS: "Basis", GOED: "Goed", VLOEIEND: "Vloeiend", NATIVE: "Native" },
-  blockerKind: { HARD_BLOCKER: "Harde voorwaarde", REVIEW_POINT: "Bespreekpunt" },
+  /* Taalniveau volgens het Europees referentiekader, met moedertaal als aparte
+     optie. Zo staat er in de vacature een niveau dat iets betekent. */
+  langLevel: {
+    A1: "A1 — enkele woorden", A2: "A2 — eenvoudige gesprekken",
+    B1: "B1 — dagelijkse werksituaties", B2: "B2 — vlot in vakinhoudelijk overleg",
+    C1: "C1 — vloeiend, ook in stuurgroepen", C2: "C2 — nagenoeg als moedertaal",
+    NATIVE: "Moedertaal",
+  },
+  langLevelShort: { A1: "A1", A2: "A2", B1: "B1", B2: "B2", C1: "C1", C2: "C2", NATIVE: "Moedertaal" },
   rank: { HIGH: "Hoog", MEDIUM: "Midden", LOW: "Laag" },
   textSource: { AI: "AI", STANDARD: "Standaard", STANDARD_PLUS_CUSTOM: "Standaard + custom", CUSTOM: "Volledig custom" },
   textStatus: {
@@ -88,6 +107,22 @@ const L = {
   },
 };
 
+/* De koppen zoals ze in de vacature zelf staan. De pitch krijgt geen kop (dat
+   is de aanhef) en de acquisitietekst staat als kleine letter onderaan. */
+L.blockPublic = {
+  YOUR_ROLE_IN_OUR_TEAM: "Jouw rol in ons team",
+  HOW_YOU_STRENGTHEN_TEAM: "Hoe jij ons team versterkt",
+  WHAT_YOU_BRING: "Dit breng je mee",
+  NICE_TO_HAVE: "Daarnaast zien we graag",
+  CONDITIONAL_NOTICE: "Goed om te weten",
+  WHAT_WE_OFFER_IN_THIS_ROLE: "Wat bieden wij jou in deze rol?",
+  WHERE_YOU_LAND: "Waar kom je terecht?",
+  AI_FUTUREPROOF: "AI & futureproof",
+  WHY_CGI_RETAIL: "Waarom CGI Retail & Consumer Services?",
+  BENEFITS: "Arbeidsvoorwaarden",
+  APPLY_AND_CONTACT: "Solliciteren en contact",
+};
+
 const STAGES = Object.keys(L.stage);
 
 const FUNNEL_GROUPS = [
@@ -113,19 +148,21 @@ const CONVERSIONS = [
 /* De vaste vacaturevolgorde uit het CGI-template, met per blok de bronvelden
    die het voeden. Die index bepaalt ook wat "opnieuw controleren" wordt. */
 const BLOCK_SPECS = [
-  { key: "PITCH", order: 1, source: "AI", fields: ["need.title", "need.location", "need.workModel", "expectations", "attractiveness"] },
+  { key: "PITCH", order: 1, source: "AI", fields: ["need.title", "need.profileBrief", "expectations"] },
   { key: "YOUR_ROLE_IN_OUR_TEAM", order: 2, source: "AI", fields: ["expectations", "need.seniority"] },
   { key: "HOW_YOU_STRENGTHEN_TEAM", order: 3, source: "AI", fields: ["expectations"] },
   { key: "WHAT_YOU_BRING", order: 4, source: "AI", fields: ["profile.mustHaves", "profile.languages", "profile.education", "profile.experience", "profile.certificates"] },
-  { key: "NICE_TO_HAVE", order: 5, source: "AI", fields: ["profile.preferences", "profile.certificates"] },
+  { key: "NICE_TO_HAVE", order: 5, source: "AI", fields: ["profile.certificates", "profile.languages"] },
   /* Taal en werkrecht horen bij de eisen, niet bovenaan de vacature. Het blok
      wordt automatisch opgenomen zodra er een harde taaleis is of sponsoring
      ontbreekt, en anders weggelaten. */
   { key: "CONDITIONAL_NOTICE", order: 6, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-LANGUAGE-NOTICE",
     conditional: true, fields: ["profile.languages", "profile.sponsorship"] },
-  { key: "WHAT_WE_OFFER_IN_THIS_ROLE", order: 7, source: "AI", fields: ["attractiveness"] },
-  { key: "WHERE_YOU_LAND", order: 8, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-TEAM-RETAIL-CONSULTING", fields: ["need.businessUnit", "attractiveness"] },
-  { key: "AI_FUTUREPROOF", order: 9, source: "AI", optional: true, fields: ["attractiveness"] },
+  /* Wat CGI in élke rol biedt is vaste tekst. Dat vragen we niet per vacature
+     opnieuw uit: het staat in de bibliotheek en AI herschrijft het nooit. */
+  { key: "WHAT_WE_OFFER_IN_THIS_ROLE", order: 7, source: "STANDARD", std: "CGI-STD-ROLE-OFFER", fields: [] },
+  { key: "WHERE_YOU_LAND", order: 8, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-TEAM-RETAIL-CONSULTING", fields: ["need.businessUnit"] },
+  { key: "AI_FUTUREPROOF", order: 9, source: "STANDARD", std: "CGI-STD-AI-FUTUREPROOF", fields: [] },
   { key: "WHY_CGI_RETAIL", order: 10, source: "STANDARD", std: "CGI-STD-WHY-RCS", fields: [] },
   { key: "BENEFITS", order: 11, source: "STANDARD", std: "CGI-STD-BENEFITS-FULL", fields: [] },
   { key: "APPLY_AND_CONTACT", order: 12, source: "STANDARD_PLUS_CUSTOM", std: "CGI-STD-CONTACT", fields: ["publication"] },
@@ -161,6 +198,36 @@ const STANDARD_BLOCKS = [
       "- we advise and we build — you see your own work go live;",
       "- short lines to the client, often directly with their leadership;",
       "- colleagues who genuinely share what they know.",
+    ].join("\n"),
+  },
+  {
+    blockId: "CGI-STD-ROLE-OFFER", name: "Wat bieden wij jou in deze rol?", category: "Employer branding", version: 1, active: true, owner: "HR / Recruitment",
+    nl: [
+      "Wat je bij ons opbouwt, is bij elke rol hetzelfde uitgangspunt:",
+      "- **Eigenaarschap.** Je werkt zelfstandig bij de klant, met een leidinggevende die je loopbaan actief begeleidt.",
+      "- **Advies én realisatie.** Je ziet je eigen werk in productie gaan; je adviseert niet vanaf de zijlijn.",
+      "- **Groeien in de inhoud.** Een persoonlijk opleidingsbudget, de CGI Academy en collega's van junior tot principal die kennis delen.",
+      "- **Een pad dat je zelf kiest.** Doorgroeien in de inhoud, naar architectuur of naar leidinggeven — we bespreken het elk jaar opnieuw.",
+      "- **Meebouwen aan CGI.** Als CGI Partner deel je via aandelen en winstdeling in wat we samen presteren.",
+    ].join("\n"),
+    en: [
+      "What you build here starts from the same premise in every role:",
+      "- **Ownership.** You work independently at the client, with a manager who actively guides your career.",
+      "- **Advice and delivery.** You see your own work go live; you do not advise from the sidelines.",
+      "- **Growing in your craft.** A personal training budget, the CGI Academy and colleagues from junior to principal who share what they know.",
+      "- **A path you choose.** Deeper into the content, into architecture or into leadership — we revisit it every year.",
+      "- **Building CGI.** As a CGI Partner you share in our results through shares and profit participation.",
+    ].join("\n"),
+  },
+  {
+    blockId: "CGI-STD-AI-FUTUREPROOF", name: "AI & futureproof", category: "Employer branding", version: 1, active: true, owner: "HR / Recruitment",
+    nl: [
+      "Retail verandert snel, en AI verandert het werk zelf mee. Bij CGI is dat geen los innovatielab: we brengen AI naar de plek waar het geld en de klant zitten — forecasting, assortiment, pricing, supply chain en klantinteractie.",
+      "Je werkt met collega's die dit dagelijks doen, en je houdt je vak bij via de CGI Academy en ons interne AI-netwerk.",
+    ].join("\n"),
+    en: [
+      "Retail changes fast, and AI is changing the work itself. At CGI that is not a separate innovation lab: we bring AI to where the money and the customer are — forecasting, assortment, pricing, supply chain and customer interaction.",
+      "You work with colleagues who do this daily, and you keep your craft current through the CGI Academy and our internal AI network.",
     ].join("\n"),
   },
   {
@@ -270,11 +337,8 @@ const PRIORITY_DEFAULTS = [
 ];
 
 const PICKLISTS = {
-  clientSegment: ["Food retail", "Non-food retail", "E-commerce", "Fashion", "Wholesale", "FMCG"],
-  location: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Den Haag", "Arnhem"],
   language: ["Nederlands", "Engels", "Duits", "Frans"],
   educationLevel: ["MBO", "HBO", "WO bachelor", "WO master"],
-  sector: ["Food retail", "Non-food retail", "E-commerce", "Fashion", "Wholesale", "FMCG", "Logistiek", "Consultancy"],
   interviewStage: ["Recruiterscreen", "Hiring-managerinterview", "Verdiepend gesprek of case", "Finaal gesprek", "Arbeidsvoorwaardengesprek"],
 };
 

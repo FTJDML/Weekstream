@@ -37,6 +37,35 @@ const T = {
 function bullets(items) { return items.filter(Boolean).map((i) => "- " + i).join("\n"); }
 function lead(label, text) { return "**" + label + ":** " + clause(text); }
 
+/* Een must-have kan hetzelfde zeggen als een ingevuld ervarings- of opleidingsveld.
+   Dan zou de lezer twee keer dezelfde eis zien. We vergelijken de inhoudswoorden
+   en laten de tweede formulering weg. Er wordt niets samengevoegd of herschreven. */
+const STOPWORDS = /^(aantoonbare?|minimaal|minimum|ervaring|jaar|jaren|niveau|werken|werk|zoals|andere|binnen|waarvan|hebt|heeft|gewerkt|bijvoorbeeld|vergelijkbaar|vergelijkbare|kunnen|goede|sterke|years|experience|with|that|this|have|from)$/i;
+function contentWords(s) {
+  return String(s || "").toLowerCase().replace(/\*\*/g, "").replace(/[^a-z0-9À-ſ]+/g, " ")
+    .split(" ").filter((w) => w.length > 3 && !STOPWORDS.test(w));
+}
+function saysTheSame(a, b) {
+  const wa = contentWords(a), wb = contentWords(b);
+  if (!wa.length || !wb.length) return false;
+  const setB = new Set(wb);
+  const shared = wa.filter((w) => setB.has(w)).length;
+  return shared >= 2 && shared / Math.min(wa.length, wb.length) >= 0.6;
+}
+/* Zegt de nieuwe regel hetzelfde als een bestaande, dan blijft de meest
+   specifieke van de twee staan. Zo verdwijnt er geen informatie. */
+function pushUnique(items, text) {
+  if (!text) return false;
+  for (let i = 0; i < items.length; i++) {
+    if (saysTheSame(items[i], text)) {
+      if (contentWords(text).length > contentWords(items[i]).length) items[i] = text;
+      return false;
+    }
+  }
+  items.push(text);
+  return true;
+}
+
 function generateBlock(key, ctx, lang) {
   const t = T[lang];
   const nl = lang === "NL";
@@ -45,22 +74,16 @@ function generateBlock(key, ctx, lang) {
   const warnings = [];
   const pick = (id) => { const val = get(id); if (val) used.push(id); return val; };
 
-  const location = pick("need.location");
-  const workModel = pick("need.workModel");
   const seniority = pick("need.seniority");
-  const attr = (id) => { const a = ctx.attractiveness.find((x) => x.id === id); return a ? a.value : ""; };
   const done = (content) => ({ key, content, sourceFieldIds: used, warnings });
 
   switch (key) {
     case "PITCH": {
-      const diff = attr("attractiveness.differentiator");
-      if (diff) used.push("attractiveness.differentiator");
-      const build = attr("attractiveness.whatToBuild");
-      if (build) used.push("attractiveness.whatToBuild");
       const first = ctx.expectations[0];
       if (first) used.push(first.id);
-      if (!location) warnings.push("Standplaats ontbreekt; de pitch noemt daarom geen plaats.");
-      if (!first && !diff && !build) warnings.push("Nog geen functieverwachting of onderscheidend punt ingevuld; de pitch blijft daardoor algemeen.");
+      const second = ctx.expectations[1];
+      used.push("need.location");
+      if (!first) warnings.push("Nog geen functieverwachting ingevuld; de pitch blijft daardoor algemeen.");
 
       const doel = first ? clause(lowerFirst(first.outcome || first.title)) : "";
       const voor = first && first.stakeholder && !/klant|retailer|directie/i.test(doel)
@@ -71,18 +94,24 @@ function generateBlock(key, ctx, lang) {
               : "Do you want to work on retail questions that stay with you after hours?");
 
       const line2 = nl
-        ? "Wij zoeken een " + ctx.title + (seniority ? " op " + String(seniority).toLowerCase() + "niveau" : "") + " " + t.at
-          + (location ? ", met " + location + " als standplaats" : "") + "."
-        : "We are looking for a " + ctx.title + " " + t.at + (location ? ", based in " + location : "") + ".";
+        ? "Wij zoeken een " + ctx.title + (seniority ? " op " + String(seniority).toLowerCase() + "niveau" : "") + " " + t.at + "."
+        : "We are looking for a " + ctx.title + " " + t.at + ".";
+
+      /* De werkzaamheden staan in de derde persoon in de intake ("documenteert
+         de aanpak"). Met "Je" ervoor is dat in het Nederlands precies de
+         je-vorm, dus we hoeven niets te herschrijven. */
+      const doing = (first && first.activities) || (second && second.activities) || "";
+      const second2 = doing
+        ? (nl ? "Je " + clause(lowerFirst(doing)) + "." : "You " + clause(lowerFirst(doing)) + ".")
+        : "";
 
       return done([
         opener,
         line2,
-        build ? sentence(build) : "",
-        diff ? sentence(diff) : "",
-        workModel ? (nl
-          ? "Werkmodel: " + String(workModel).toLowerCase() + (get("need.onsiteDays") ? ", gemiddeld " + get("need.onsiteDays") + " dagen per week op locatie" : "") + "."
-          : "Working model: " + String(workModel).toLowerCase() + (get("need.onsiteDays") ? ", on average " + get("need.onsiteDays") + " days a week on site" : "") + ".") : "",
+        second2,
+        /* Standplaats en werkmodel staan vast en horen in de pitch: dat is de
+           eerste vraag van elke kandidaat. */
+        nl ? FIXED.placeNL : FIXED.placeEN,
       ].filter(Boolean).join("\n\n"));
     }
 
@@ -100,7 +129,6 @@ function generateBlock(key, ctx, lang) {
       });
       const level = (ctx.expectations.find((x) => x.responsibilityLevel) || {}).responsibilityLevel;
       return done([
-        t.role,
         bullets(items),
         level ? (nl ? "Je verantwoordelijkheid: " : "Your level of responsibility: ") + sentence(level) : "",
       ].filter(Boolean).join("\n\n"));
@@ -114,55 +142,68 @@ function generateBlock(key, ctx, lang) {
         warnings.push("Vul succescriteria in bij de functieverwachtingen; dan kan dit blok concreet worden.");
         return done("");
       }
-      return done([t.impact,
-        nl ? "Na een jaar kijken we hiernaar terug:" : "A year from now, this is what we look back on:",
+      return done([nl ? "Na een jaar kijken we hiernaar terug:" : "A year from now, this is what we look back on:",
         bullets(items)].join("\n\n"));
     }
 
     case "WHAT_YOU_BRING": {
       const items = [];
+      /* Must-haves zijn de eigen woorden van de hiring manager. Die zijn leidend:
+         een afgeleide standaardregel over hetzelfde onderwerp laten we dan weg. */
+      const mustTexts = ctx.mustHaves.map((m) => clause(m.description));
+      const saysYears = /(\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s*(\+\s*)?(jaar|jaren|years)/i;
+      const hardLangs = ctx.languages.filter((l) => l.importance === "MUST_HAVE").map((l) => String(l.language || ""));
+      /* De harde taaleis staat al in "Goed om te weten"; niet twee keer vragen. */
+      const isLangRequirement = (text) => hardLangs.some((la) => la && new RegExp("^\\W*" + la, "i").test(text));
+
       const years = get("profile.minYearsExperience");
       if (years) {
         used.push("profile.minYearsExperience");
-        items.push(lead(nl ? "Ervaring" : "Experience", (nl ? "minimaal " + years + " jaar in vergelijkbaar werk" : "at least " + years + " years in comparable work")));
+        if (!mustTexts.some((t) => saysYears.test(t))) {
+          pushUnique(items, lead(nl ? "Ervaring" : "Experience", (nl ? "minimaal " + years + " jaar in vergelijkbaar werk" : "at least " + years + " years in comparable work")));
+        }
       }
       const retail = get("profile.retailExperience");
-      if (retail) { used.push("profile.retailExperience"); items.push(lead(nl ? "Retail" : "Retail", retail)); }
+      if (retail) { used.push("profile.retailExperience"); pushUnique(items, lead(nl ? "Retail" : "Retail", retail)); }
       if (get("profile.consultancyExperience") === "ja") {
         used.push("profile.consultancyExperience");
-        items.push(lead(nl ? "Advieskracht" : "Advisory", nl ? "je hebt eerder in een advies- of consultancyrol gewerkt" : "you have worked in an advisory or consultancy role"));
+        pushUnique(items, lead(nl ? "Advieskracht" : "Advisory", nl ? "je hebt eerder in een advies- of consultancyrol gewerkt" : "you have worked in an advisory or consultancy role"));
       }
       const eduLevel = get("profile.educationLevel"), eduField = get("profile.educationField");
       if (eduLevel || eduField) {
         if (eduLevel) used.push("profile.educationLevel");
         if (eduField) used.push("profile.educationField");
         const alt = get("profile.equivalentExperience") === "ja";
-        items.push(lead(nl ? "Opleiding" : "Education",
+        pushUnique(items, lead(nl ? "Opleiding" : "Education",
           (eduLevel ? (nl ? "afgerond op " + clause(eduLevel) + "-niveau" : "completed at " + clause(eduLevel) + " level") : "")
           + (eduField ? (nl ? ", bij voorkeur richting " : ", preferably in ") + clause(eduField) : "")
           + (alt ? (nl ? " — vergelijkbare ervaring is net zo goed" : " — comparable experience counts too") : "")));
       }
-      ctx.mustHaves.forEach((m) => { used.push(m.id); items.push(clause(m.description)); });
+      ctx.mustHaves.forEach((m, i) => {
+        used.push(m.id);
+        if (isLangRequirement(mustTexts[i])) return;
+        pushUnique(items, mustTexts[i]);
+      });
       ctx.certificates.filter((c) => c.importance === "MUST_HAVE").forEach((c) => {
         used.push(c.id);
-        items.push(lead(nl ? "Certificering" : "Certification", c.name + (c.alternatives ? (nl ? " (of vergelijkbaar: " : " (or comparable: ") + clause(c.alternatives) + ")" : "")));
+        pushUnique(items, lead(nl ? "Certificering" : "Certification", c.name + (c.alternatives ? (nl ? " (of vergelijkbaar: " : " (or comparable: ") + clause(c.alternatives) + ")" : "")));
       });
       if (!items.length) {
         warnings.push("Nog geen must-haves of ervaringseisen ingevuld op stap 3.");
         return done("");
       }
-      return done([t.bring, bullets(items),
+      return done([bullets(items),
         nl ? "Herken je je hierin voor het grootste deel? Dan horen we graag van je."
            : "Recognise most of this? Then we would like to hear from you."].join("\n\n"));
     }
 
     case "NICE_TO_HAVE": {
       const items = [];
-      ctx.preferences.forEach((p) => { used.push(p.id); items.push(clause(p.description)); });
-      ctx.certificates.filter((c) => c.importance !== "MUST_HAVE").forEach((c) => { used.push(c.id); items.push(c.name); });
-      ctx.languages.filter((l) => l.importance !== "MUST_HAVE").forEach((l) => { used.push(l.id); items.push(l.language + " (" + l.levels + ")"); });
+      ctx.preferences.forEach((p) => { used.push(p.id); pushUnique(items, clause(p.description)); });
+      ctx.certificates.filter((c) => c.importance !== "MUST_HAVE").forEach((c) => { used.push(c.id); pushUnique(items, c.name); });
+      ctx.languages.filter((l) => l.importance !== "MUST_HAVE").forEach((l) => { used.push(l.id); pushUnique(items, l.language + " (" + l.levels + ")"); });
       if (!items.length) { warnings.push("Geen publieke voorkeuren ingevuld; dit blok kan uit."); return done(""); }
-      return done([t.nice, bullets(items),
+      return done([bullets(items),
         nl ? "Dit zijn voorkeuren. Ze maken je verhaal sterker, maar ze zijn geen eis."
            : "These are preferences, not requirements."].join("\n\n"));
     }
@@ -189,44 +230,18 @@ function generateBlock(key, ctx, lang) {
       if (!items.length) { warnings.push("Geen harde taaleis en sponsoring beschikbaar; dit blok is niet nodig."); return done(""); }
       items.push(nl ? "Een deel van het gesprek voeren we in de taal die je in het werk gebruikt. Geen test, gewoon een vakgesprek."
                     : "Part of the conversation is held in the language you will use at work. Not a test, just a professional conversation.");
-      return done([t.good, bullets(items)].join("\n\n"));
+      return done(bullets(items));
     }
 
-    case "WHAT_WE_OFFER_IN_THIS_ROLE": {
-      if (!ctx.attractiveness.length) {
-        warnings.push("Vul op stap 2 in wat deze rol interessant maakt; dan wordt dit blok specifiek.");
-        return done("");
-      }
-      ctx.attractiveness.forEach((a) => used.push(a.id));
-      return done([t.offer, bullets(ctx.attractiveness.map((a) => lead(a.label, a.value))),
-        nl ? "De volledige arbeidsvoorwaarden staan verder in deze vacature."
-           : "Full terms of employment are listed further down."].join("\n\n"));
-    }
+    /* "Wat bieden wij jou in deze rol?" en "AI & futureproof" zijn vaste
+       CGI-teksten. Ze worden ingevoegd, niet gegenereerd. */
 
     case "WHERE_YOU_LAND": {
-      const env = attr("attractiveness.clientEnvironment");
-      if (env) used.push("attractiveness.clientEnvironment");
       used.push("need.businessUnit");
-      const availability = get("profile.availability");
-      const parts = [];
-      if (env) parts.push(nl ? "**Jouw klantomgeving:** " + clause(env) + "." : "**Your client environment:** " + clause(env) + ".");
-      if (location) parts.push(nl ? "**Standplaats:** " + location + (availability ? ". " + sentence(availability) : ".")
-                                  : "**Location:** " + location + (availability ? ". " + sentence(availability) : "."));
-      if (!env) warnings.push("Klantomgeving is niet ingevuld; dit blok bevat alleen de vaste teamtekst en de standplaats.");
-      return done(parts.join("\n\n"));
-    }
-
-    case "AI_FUTUREPROOF": {
-      const tech = attr("attractiveness.technologies");
-      if (!tech) { warnings.push("Geen technologieën of methoden ingevuld; dit blok kan uit."); return done(""); }
-      used.push("attractiveness.technologies");
-      const growth = attr("attractiveness.professionalGrowth");
-      if (growth) used.push("attractiveness.professionalGrowth");
-      return done([
-        nl ? "**Waarmee je werkt**" : "**What you work with**",
-        sentence((nl ? "In deze rol werk je met " : "In this role you work with ") + clause(tech)),
-        growth ? sentence(growth) : "",
-      ].filter(Boolean).join("\n\n"));
+      used.push("need.location");
+      return done(nl
+        ? "**Waar je werkt:** " + FIXED.placeNL.replace(/^Je standplaats is /, "je standplaats is ")
+        : "**Where you work:** " + FIXED.placeEN.replace(/^Your home base is /, "your home base is "));
     }
 
     case "APPLY_AND_CONTACT": {
@@ -277,9 +292,10 @@ function generateVariant(v, channel, lang) {
   const warnings = [];
   if (!master.trim()) warnings.push("De mastervacature is nog leeg; genereer eerst de tekstblokken.");
   const get = (id) => { const f = ctx.fields.find((x) => x.id === id); return f ? f.value : ""; };
-  const location = get("need.location"), workModel = get("need.workModel");
+  const location = FIXED.location, workModel = L.workModel[FIXED.workModel];
   const trunc = (s, n) => (!s ? "" : s.length <= n ? s : s.slice(0, n).trimEnd() + "…");
-  const reasons = ctx.attractiveness.slice(0, 3).map((a) => a.value);
+  /* Redenen om te reageren komen uit de rol zelf, niet uit een apart wensenveld. */
+  const reasons = ctx.expectations.slice(0, 3).map((e) => clause(e.outcome || e.title));
 
   if (channel === "WEBSITE") {
     return { channel, lang, content: buildMaster(v, lang, true).master, warnings };
@@ -293,8 +309,8 @@ function generateVariant(v, channel, lang) {
     ].filter(Boolean).join("\n\n") };
   }
   if (channel === "LINKEDIN_POST") {
-    const hook = (ctx.attractiveness.find((a) => a.id === "attractiveness.differentiator") || {}).value;
-    if (reasons.length < 2) warnings.push("Minder dan twee redenen beschikbaar; vul functiespecifieke aantrekkelijkheid verder in.");
+    const hook = reasons[0] ? (nl ? "Wat je gaat neerzetten: " : "What you will build: ") + reasons[0] + "." : "";
+    if (reasons.length < 2) warnings.push("Minder dan twee functieverwachtingen ingevuld; de post blijft daardoor algemeen.");
     return { channel, lang, warnings, content: [
       nl ? "Wij zoeken een " + ctx.title + (location ? " in " + location : "") + "." : "We are hiring a " + ctx.title + (location ? " in " + location : "") + ".",
       hook || (by.PITCH || "").split("\n")[0] || "",
@@ -329,7 +345,7 @@ const CHANNEL_PURPOSE = {
 };
 
 function generateStrategy(v) {
-  const p = v.profile, n = v.need, a = v.attractiveness;
+  const p = v.profile, n = v.need;
   const level = v.priority.level;
   const ud = priorityDefaults(v);
   const warnings = [];
@@ -340,9 +356,10 @@ function generateStrategy(v) {
 
   const primary = splitList(p.desiredCurrentTitles);
   const alt = splitList(p.alternativeTitles);
-  const employers = splitList(p.desiredEmployers);
-  const sectors = splitList(p.desiredSectors);
-  const altSectors = splitList(p.alternativeSectors);
+  const employers = v.targetCompanies.map((t) => t.companyName);
+  const sectors = FIXED.sectors.slice();
+  /* Buiten de vaste sectoren kijken mag, tenzij de hiring manager dat uitzet. */
+  const altSectors = p.sectorFlexible ? ["aangrenzende sectoren met vergelijkbare ketenlogica"] : [];
   const langMust = p.languages.filter((l) => l.importance === "MUST_HAVE");
   const reqSkills = splitList(v.search.mustKeywords);
   const desSkills = splitList(v.search.extraKeywords);
@@ -350,9 +367,9 @@ function generateStrategy(v) {
 
   const biggestRisk = (() => {
     const parts = [];
-    const strongLang = langMust.filter((l) => isStrongLevel(l.speaking));
+    const strongLang = langMust.filter((l) => isStrongLevel(l.level));
     if (strongLang.length && !p.sponsorshipAvailable) {
-      parts.push("De combinatie van " + strongLang.map((l) => l.language + " " + (L.langLevel[l.speaking] || "").toLowerCase()).join(" en ") +
+      parts.push("De combinatie van " + strongLang.map((l) => l.language + " " + (L.langLevelShort[l.level] || "")).join(" en ") +
         " zonder visumsponsoring verkleint de pool aanzienlijk");
     }
     if (p.retailExperienceRequired && p.consultancyExperienceRequired) parts.push("retail- én consultancyervaring samen komt relatief weinig voor");
@@ -368,19 +385,19 @@ function generateStrategy(v) {
 
   const card = {
     roleCore: e0 ? v.publicTitle + ": " + clause(e0.outcome || e0.title) + (e0.stakeholder ? " voor " + clause(e0.stakeholder) : "") + "."
-      : v.publicTitle + " binnen " + (v.clientSegment || v.businessUnit) + ".",
+      : v.publicTitle + " binnen " + v.businessUnit + ".",
     idealCandidate: [
       primary.length ? "Nu actief als " + primary.slice(0, 3).join(" / ") : "",
       p.minYearsExperience ? p.minYearsExperience + "+ jaar relevante ervaring" : "",
-      p.retailExperienceRequired ? "retailervaring (" + clause(p.retailExperienceType || "aantoonbaar") + ")" : "",
+      p.retailExperienceRequired ? "aantoonbare retailervaring" : "",
       p.consultancyExperienceRequired ? "consultancy-achtergrond" : "",
       employers.length ? "bij voorkeur vanuit " + employers.slice(0, 4).join(", ") : "",
     ].filter(Boolean).join("; ") || "Nog niet scherp: vul het kandidaatprofiel verder in.",
     minimumAcceptable: [
       p.mustHaves.length ? "Voldoet aan alle must-haves: " + p.mustHaves.map((m) => clause(m.description)).join("; ") : "Must-haves ontbreken nog",
-      langMust.length ? "taal: " + langMust.map((l) => l.language + " " + (l.speaking || "")).join(", ").trim() : "",
-      altSectors.length ? "sector mag ook " + altSectors.join(" of ") + " zijn wanneer de retailcontext snel leerbaar is" : "",
-    ].filter(Boolean).join(". ") + ".",
+      langMust.length ? "Taal: " + langMust.map((l) => l.language + " " + (L.langLevelShort[l.level] || "")).join(", ").trim() : "",
+      altSectors.length ? "Sector mag ook " + altSectors.join(" of ") + " zijn wanneer de retailcontext snel leerbaar is" : "",
+    ].filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(". ") + ".",
     keyLanguageRequirement: langMust.length
       ? langMust.map((l) => l.language + " — " + (langLevels(l) || "niveau niet vastgelegd") +
           (l.neededFor ? " (nodig voor " + clause(lowerFirst(l.neededFor)) + ")" : "")).join(" | ")
@@ -388,9 +405,8 @@ function generateStrategy(v) {
     workRightPolicy: p.sponsorshipAvailable
       ? "Visumsponsoring is mogelijk voor deze vacature." + (p.sponsorshipNotes ? " " + p.sponsorshipNotes : "")
       : "Geen visumsponsoring voor deze vacature. Kandidaat moet " + (p.workRightRequiredAtStart ? "op de startdatum " : "") + "zelfstandig in Nederland mogen werken." + (p.sponsorshipNotes ? " " + p.sponsorshipNotes : ""),
-    locationExpectation: [n.location ? "Standplaats " + n.location : "", n.workModel ? L.workModel[n.workModel].toLowerCase() : "",
-      n.onsiteDays ? n.onsiteDays + " dagen per week op locatie" : "",
-      n.travelRequired ? "reisbereidheid: " + clause(n.travelNotes || "vereist") : "geen structurele reisverplichting"].filter(Boolean).join(", "),
+    locationExpectation: "Standplaats " + FIXED.location + ", " + L.workModel[FIXED.workModel].toLowerCase() +
+      ", gemiddeld " + FIXED.onsiteDays + " dagen per week op kantoor of bij de klant. Klanten zitten in en rond de " + FIXED.region + ".",
     salaryRangeText: n.salaryMin && n.salaryMax
       ? euro(n.salaryMin) + " – " + euro(n.salaryMax) + " bruto per maand (intern; " + (v.publication.includeSalary ? "mag publiek worden genoemd" : "niet publiek") + ")"
       : "Nog niet vastgesteld",
@@ -400,17 +416,16 @@ function generateStrategy(v) {
 
   const personas = [
     { kind: "DIRECT", name: "Directe match", titles: primary.length ? primary : [v.publicTitle], employers,
-      experience: [p.minYearsExperience ? p.minYearsExperience + "+ jaar" : "", sectors.length ? "in " + sectors.join(", ") : "",
-        p.achievedResults ? "heeft aantoonbaar " + lowerFirst(clause(p.achievedResults)) : ""].filter(Boolean).join(" ") || "Nog niet gespecificeerd",
+      experience: [p.minYearsExperience ? p.minYearsExperience + "+ jaar" : "", sectors.length ? "in " + sectors.join(", ") : ""].filter(Boolean).join(" ") || "Nog niet gespecificeerd",
       coreSkills: reqSkills,
-      switchMotivation: a.differentiator ? "Zoekt " + lowerFirst(clause(a.differentiator)) : "Zoekt meer inhoudelijke diepgang en klantimpact",
-      cgiProposition: a.whatToBuild || "Bouwen aan een groeiend retail-portfolio met eigenaarschap",
+      switchMotivation: e0 ? "Zoekt een rol waarin je " + lowerFirst(clause(e0.outcome || e0.title)) + " neerzet" : "Zoekt meer inhoudelijke diepgang en klantimpact",
+      cgiProposition: "Advies én realisatie bij toonaangevende retailmerken, met eigenaarschap over je eigen klanttraject",
       transferableSkills: "", mayLack: "", learnableFast: "", whySuccessful: "", approved: false },
     { kind: "ADJACENT", name: "Aangrenzende match", titles: alt.length ? alt : primary.slice(0, 2), employers: [],
       experience: altSectors.length ? "Aangrenzende sectoren: " + altSectors.join(", ") : "Aangrenzende sectoren nog niet ingevuld",
       coreSkills: desSkills.length ? desSkills : reqSkills.slice(0, 3),
       switchMotivation: "Wil de stap naar retail en klantgerichte consultancy maken",
-      cgiProposition: a.professionalGrowth || "", transferableSkills: reqSkills.slice(0, 4).join(", "),
+      cgiProposition: "Persoonlijk opleidingsbudget en de CGI Academy om de retailkennis snel op te bouwen", transferableSkills: reqSkills.slice(0, 4).join(", "),
       mayLack: p.retailExperienceRequired ? "Diepe retail-domeinkennis mag ontbreken wanneer de overige must-haves sterk zijn" : "Sectorspecifieke ervaring mag ontbreken",
       learnableFast: "Retailprocessen en CGI-methodiek; opbouw binnen het eerste half jaar met begeleiding vanuit het team",
       whySuccessful: "", approved: false },
@@ -418,7 +433,7 @@ function generateStrategy(v) {
       titles: alt.slice(0, 2).concat(primary[0] ? ["Medior " + primary[0]] : []), employers: [],
       experience: p.minYearsExperience ? "Ongeveer " + Math.max((p.minYearsExperience || 5) - 2, 1) + " jaar ervaring, met sterke groeicurve" : "Beperktere ervaring met sterke groeicurve",
       coreSkills: reqSkills.slice(0, 3), switchMotivation: "Zoekt versnelling in verantwoordelijkheid en klantcontact",
-      cgiProposition: a.careerPath || "", transferableSkills: "Analytisch vermogen, stakeholdercommunicatie, projectritme",
+      cgiProposition: "Een doorgroeipad dat elk jaar met de leidinggevende opnieuw wordt besproken", transferableSkills: "Analytisch vermogen, stakeholdercommunicatie, projectritme",
       mayLack: "Zelfstandig eindverantwoordelijk zijn voor een klanttraject", learnableFast: "Domeinkennis en methodiek",
       whySuccessful: "Dit profiel is succesvol wanneer de must-haves op kern-skills en taal geraakt worden en er begeleiding vanuit het team beschikbaar is. Bespreek dit profiel expliciet met de hiring manager voordat je opschaalt.",
       approved: false },
@@ -441,7 +456,7 @@ function generateStrategy(v) {
     purpose: CHANNEL_PURPOSE[c.channel] || "Bereik vergroten binnen de doelgroep",
     weeklyActivity: c.weeklyActivity || weeklyByLevel[c.channel] || "Wekelijks evalueren en bijstellen",
     owner: userName(v.recruiterId) || "Verantwoordelijke recruiter",
-    keyMessage: (a.differentiator ? clause(a.differentiator) : "Werken aan " + v.publicTitle + " binnen CGI Retail"),
+    keyMessage: e0 ? clause(e0.outcome || e0.title) : "Werken aan " + v.publicTitle + " binnen CGI Retail",
     evaluationMoment: c.evaluationDate ? fmtDate(c.evaluationDate) : "Na " + ud.evalDays + " werkdagen",
     stopRule: c.stopRule || (c.channel === "LINKEDIN_RECRUITER"
       ? "Responsratio onder 20% na 30 outreaches: boodschap en titels herzien. Boven 35%: outreachvolume opschalen."

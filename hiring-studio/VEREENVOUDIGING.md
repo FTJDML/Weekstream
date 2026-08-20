@@ -169,6 +169,69 @@ door de netwerkproxy, dus de officiële CGI-teksten en merkkleuren kunnen hier n
 opgehaald of gecontroleerd. De vaste tekstblokken zijn daarom voorbeeldteksten, overal als zodanig
 gelabeld, en in Beheer in één keer te vervangen door de echte versie.
 
+## Ronde 5: de vijf stappen veld voor veld herbouwd
+
+Per stap is precies gedaan wat er gevraagd is: alles wat niet nodig is eruit, en wat overblijft in
+een logische volgorde met de voorstellen bij het veld waar ze horen.
+
+**Stap 1 — de aanvraag.** Weg: klantsegment, "waarom bestaat deze vacature", nieuw of vervanging,
+commerciële status, klant of programma, wat gebeurt er bij niet tijdig vullen, reden voor de
+prioriteit, klant- of businessdeadline, omzetkritisch, aantal hires, standplaats, werkmodel, dagen
+op locatie en de externe referenties. Gebleven: publieke titel, interne CGI-rolnaam, afdeling
+(vast), functieniveau, prioriteit, contractvorm, uren per week, beide startdata, salarisrange,
+hiring manager en recruiter.
+
+"Waarom is deze vacature nodig" is vervangen door één groot veld: **"Omschrijf zo uitgebreid
+mogelijk wat je zoekt in het profiel dat deze vacature moet vervullen."** Dat is nu de hoofdbron
+van de tool. Eronder staat live wat de tool eruit opmaakt — rolfamilie, jaren ervaring,
+retailcontext — en hoeveel voorstellen dat oplevert bij de volgende stappen. De rolfamilie wordt
+gescoord in plaats van simpel gematcht, zodat een uitgebreide tekst niet alle vier de families
+tegelijk raakt.
+
+**Stap 2 — de rol.** De acht aantrekkelijkheidsvelden zijn helemaal weg en gestandaardiseerd: er
+is een vast CGI-blok "Wat bieden wij jou in deze rol?" en een vast blok "AI & futureproof". Op de
+stap staat nu welke vaste teksten er zijn en waar je ze aanpast. De opbouw is omgedraaid: je begint
+met één knop "Zet de voorstellen erin", die uit je eigen omschrijving verwachtingen maakt; pas
+daarna staan de resterende voorstellen ingeklapt onder de lijst.
+
+**Stap 3 — het profiel.** Het grote suggestieblok bovenaan is weg; elk voorstel staat nu bij zijn
+eigen veld. De volgorde is taal → certificaten → ervaring en opleiding → waar vinden we dit profiel
+→ praktische voorwaarden → must-haves (als laatste). Taal: Nederlands en Engels staan er altijd in,
+met een echt niveau (A1 t/m C2 of moedertaal) en het gebruik waarvoor het nodig is; de tekst
+onderbouwt de eis daarmee in "Goed om te weten". Certificaten: alleen nog de lijstkeuze plus zelf
+invullen. Ervaring: minimum jaren en de drie vinkjes blijven; type retailervaring en behaalde
+resultaten zijn weg. Opleiding staat standaard uitgeklapt met alle opties. Functietitels krijgen
+aanvinkbare AI-voorstellen. Weg: sectoren en alternatieve sectoren (nu vast: Retail, Consumer
+services, Consultancy, met een vinkje "buiten deze sectoren mag ook"), extra functietitels,
+interessante werkgevers, gewenste regio (nu vast Randstad, met een vinkje), vereiste aanwezigheid,
+reisbereidheid, specifiek gebied, beschikbaar vanaf, dagen op locatie, internationale
+reisbereidheid, inzetbaarheid publiek opnemen, voorkeuren, aandachtspunten voor de screen en de
+verdieping voor de gespreksleidraad.
+
+**Stap 4 — de vacaturetekst.** De driekolomseditor is weg. Er staat nu één kolom: de vacature zoals
+kandidaten hem lezen, en per alinea een knop "Aanpassen" die precies die tekst opent. Wat nog niet
+gevuld is staat onderaan met de reden erbij. Alles wat je zelden nodig hebt — welke blokken erin
+staan, de publicatie-instellingen en de kanaalversies — zit achter één opening.
+
+**Stap 5 — de opdracht aan recruitment.** Van een pagina met acht kaarten en veel invulvelden naar
+één knop **"Maak het hele plan"**, die de opdracht, de planning, de zoektermen, de funneldoelen, de
+reviewcriteria en de LinkedIn-search in één keer voorstelt. Daarna lees je vijf overzichtelijke
+blokken na; bijstellen zit per blok achter "Bijstellen".
+
+**Vast in plaats van gevraagd.** Standplaats (Amsterdam), werkmodel (hybride, gemiddeld drie dagen),
+zoekgebied (Randstad) en sectoren staan in één `FIXED`-blok in de code. Ze worden niet meer
+uitgevraagd maar staan wel duidelijk in de vacaturetekst en in de opdracht aan recruitment.
+
+**Verder in deze ronde**
+- De enige volledige herlaadactie is eruit; "Demo terugzetten" herstelt nu uit een momentopname in
+  het geheugen. Daarmee is de "forbidden"-pagina bij navigeren verdwenen.
+- Het vacaturedocument had de titel dubbel (brieffhoofding én advertentie); dat is opgelost.
+- Een eis die twee keer werd gesteld (bijvoorbeeld de ervaringsjaren uit het veld én uit een
+  must-have) wordt nu samengevoegd: de meest specifieke formulering blijft staan. Een harde taaleis
+  staat alleen nog in "Goed om te weten".
+- Onder Beheer kun je een bestaande CGI-vacature plakken; de tool knipt hem op zijn koppen en stelt
+  per stuk voor in welk vast blok het hoort. Wat je overneemt is letterlijk wat je hebt geplakt.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

@@ -5,6 +5,88 @@
    Één pagina voor de dingen die je één keer instelt: de vaste CGI-teksten,
    het team, de standaardinzet per prioriteitsniveau en de keuzelijsten. */
 
+/* ---------- teksten overnemen uit een bestaande CGI-vacature ----------
+   De vaste blokken horen letterlijk uit een gepubliceerde CGI-vacature te komen.
+   Plak zo'n vacature en de tool knipt hem op zijn koppen en stelt per stuk voor in
+   welk vast blok het hoort. Er wordt niets herschreven en niets verzonnen: de tekst
+   die je overneemt is exact de tekst die je hebt geplakt. Jij bevestigt per blok. */
+
+const HEADING_HINTS = [
+  { block: "CGI-STD-WHY-RCS", re: /(waarom\s+cgi|why\s+cgi|over\s+cgi|about\s+cgi|wie\s+(zijn\s+)?wij|who\s+we\s+are|together,?\s+as\s+owners|jouw\s+toekomst|insights\s+you\s+can\s+act\s+on)/i },
+  { block: "CGI-STD-BENEFITS-FULL", re: /(arbeidsvoorwaarden|wat\s+(wij|we)\s+(je\s+)?(bieden|aanbieden)|wat\s+(kun|kan)\s+je\s+van\s+ons\s+verwachten|what\s+you\s+can\s+expect\s+from\s+us|benefits|secundaire)/i },
+  { block: "CGI-STD-CONTACT", re: /(interesse|solliciteer|solliciteren|contact|apply|application|procedure|sollicitatieprocedure|vragen\s+over\s+(deze\s+)?vacature)/i },
+  { block: "CGI-STD-ACQUISITION", re: /(acquisitie|acquisition|bureaus?|intermediair)/i },
+  { block: "CGI-STD-DIVERSITY", re: /(diversiteit|inclusi|diversity|inclusion|equal\s+opportunity|gelijke\s+kansen)/i },
+  { block: "CGI-STD-LANGUAGE-NOTICE", re: /(goed\s+om\s+te\s+weten|taaleis|nederlandse\s+taal|good\s+to\s+know|language\s+requirement|werkvergunning|visum)/i },
+  { block: "CGI-STD-TEAM-RETAIL-CONSULTING", re: /(over\s+(het\s+)?team|jouw\s+team|your\s+team|de\s+afdeling|retail\s+&?\s*consumer)/i },
+];
+
+/* Een kop is een korte losse regel: geen opsommingsregel, geen volzin met punt. */
+function looksLikeHeading(line) {
+  const t = line.trim();
+  if (!t || t.length > 80) return false;
+  if (/^[-•*\d]/.test(t)) return false;
+  if (/[.,;]$/.test(t)) return false;
+  return /^[A-ZÀ-Þ]/.test(t) && t.split(/\s+/).length <= 12;
+}
+
+function splitPastedVacancy(raw) {
+  const lines = String(raw || "").replace(/\r/g, "").split("\n");
+  const out = [];
+  let cur = null;
+  lines.forEach((line, i) => {
+    const next = (lines[i + 1] || "").trim();
+    if (looksLikeHeading(line) && next) {
+      cur = { heading: line.trim(), lines: [] };
+      out.push(cur);
+      return;
+    }
+    if (!line.trim()) { if (cur) cur.lines.push(""); return; }
+    if (!cur) { cur = { heading: "", lines: [] }; out.push(cur); }
+    cur.lines.push(line.trim());
+  });
+  return out.map((sec) => ({
+    heading: sec.heading,
+    text: sec.lines.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+  })).filter((sec) => sec.text.length > 30);
+}
+
+function suggestStandardBlock(sec) {
+  const hay = sec.heading + " " + sec.text.slice(0, 300);
+  const hit = HEADING_HINTS.find((h) => h.re.test(sec.heading)) || HEADING_HINTS.find((h) => h.re.test(hay));
+  return hit ? hit.block : "";
+}
+
+function importSection(sec, i) {
+  const target = SCRATCH["mapSec." + i] !== undefined ? SCRATCH["mapSec." + i] : suggestStandardBlock(sec);
+  const options = { "": "Niet overnemen" };
+  DB.standardBlocks.forEach((sb) => { options[sb.blockId] = sb.name; });
+  const words = sec.text.split(/\s+/).length;
+  return '<div class="subcard"><div class="row-end">' +
+    "<div><b>" + esc(sec.heading || "(kop niet herkend)") + "</b>" +
+    '<p class="xs faint">' + words + " woorden" + (target ? " · voorstel: " + esc((DB.standardBlocks.find((b) => b.blockId === target) || {}).name || target) : " · geen voorstel") + "</p></div>" +
+    '<div class="field" style="min-width:240px">' + sel("mapSec." + i, target, options) + "</div></div>" +
+    '<pre class="pasted">' + esc(sec.text.length > 700 ? sec.text.slice(0, 700) + "\n…" : sec.text) + "</pre></div>";
+}
+
+function importCard() {
+  const raw = SCRATCH.pasteVacancy || "";
+  const secs = SCRATCH.pasteParsed || [];
+  return card("Teksten overnemen uit een bestaande CGI-vacature",
+    '<p class="small muted">De vaste blokken horen letterlijk uit een gepubliceerde CGI-vacature te komen. Plak hier een ' +
+    "vacature van cgi.com of uit het vacaturesysteem; de tool knipt hem op de koppen en stelt per stuk voor in welk vast " +
+    "blok het hoort. Er wordt niets herschreven en niets verzonnen — wat je overneemt is exact wat je hebt geplakt.</p>" +
+    field("Vacaturetekst plakken", area("pasteVacancy", raw, 6,
+      { placeholder: "Plak hier de volledige tekst van een bestaande CGI-vacature, inclusief de kopjes." }), { required: false }) +
+    '<div class="row">' + btn("Blokken herkennen", "parseVacancy", {}, { variant: "outline" }) +
+    (secs.length ? btn("Geselecteerde blokken overnemen", "applyVacancyImport", {}, {}) : "") +
+    (raw ? btn("Leegmaken", "clearVacancyImport", {}, { variant: "ghost", sm: true }) : "") + "</div>" +
+    (secs.length
+      ? '<div class="stack stack-10">' + secs.map(importSection).join("") + "</div>"
+      : (SCRATCH.pasteTried ? note("<p>Geen herkenbare kopjes gevonden. Zet elk kopje op een eigen regel, met de tekst " +
+          "eronder, en probeer het opnieuw.</p>", "warn") : "")));
+}
+
 function viewBeheer() {
   const s = DB.settings;
   return '<div class="stack stack-20">' +
@@ -31,6 +113,7 @@ function viewBeheer() {
             copyBtn(sb.nl, "NL kopiëren") + (sb.en ? copyBtn(sb.en, "EN kopiëren") : "") +
             '<span class="mono xs faint">' + esc(sb.blockId) + "</span></div>" +
         "</div></details>").join("") + "</div>") +
+    importCard() +
     card("Team",
       '<p class="small muted">Hiring managers vragen een vacature aan; recruiters voeren hem uit. Wissel rechtsboven van persoon ' +
       "om te zien hoe de tool eruitziet voor iemand anders.</p>" +
@@ -65,13 +148,12 @@ function viewBeheer() {
             '<p class="small num">· ' + esc(x.activity) + ": <b>" + x.target + "</b>" + (x.note ? ' <span class="xs faint">— ' + esc(x.note) + "</span>" : "") + "</p>").join("") + "</div></div>" +
         "</div>").join("") + "</div>") +
     card("Standaard conversiepercentages",
-      '<p class="small muted">Gebruikt bij het terugrekenen van de funnel vanaf het gewenste aantal hires. Per vacature blijven ze aanpasbaar.</p>' +
+      '<p class="small muted">Gebruikt bij het terugrekenen van de funnel. Per vacature blijven ze aanpasbaar.</p>' +
       '<div class="grid g3">' + CONVERSIONS.map((c) =>
         field(c.label, inp("settings.conversions." + c.key, s.conversions[c.key], { type: "number", min: 1, max: 100 }), { required: false })).join("") + "</div>") +
     card("Keuzelijsten",
       '<div class="grid g2">' + Object.entries(DB.picklists).map(([key, list]) =>
-        '<div class="subcard"><h3>' + esc({ businessUnit: "Businessunits", location: "Standplaatsen", language: "Talen",
-          educationLevel: "Opleidingsniveaus", sector: "Sectoren", clientSegment: "Klantsegmenten",
+        '<div class="subcard"><h3>' + esc({ language: "Talen", educationLevel: "Opleidingsniveaus",
           interviewStage: "Selectiefasen" }[key] || key) + "</h3>" +
         '<div class="row" style="gap:4px">' + list.map((x) => chip(x, "")).join("") + "</div>" +
         '<div class="row-end"><div class="field" style="min-width:180px;flex:1">' + inp("newPick." + key, "", { placeholder: "Nieuwe optie" }) + "</div>" +

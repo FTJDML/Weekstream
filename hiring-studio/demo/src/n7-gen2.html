@@ -25,17 +25,17 @@ function suggestExtraTitles(primary) {
 function derivedSearch(v) {
   const p = v.profile, n = v.need;
   return {
-    sectors: splitList(p.desiredSectors),
+    sectors: FIXED.sectors.slice(),
     companies: v.targetCompanies.filter((t) => t.outreachAllowed).map((t) => t.companyName),
-    regions: splitList(v.search.searchRegions).length ? splitList(v.search.searchRegions) : [n.location, p.desiredRegion].filter(Boolean),
+    regions: splitList(v.search.searchRegions).length ? splitList(v.search.searchRegions) : [FIXED.region],
     excludeRegions: splitList(v.search.excludeRegions),
-    languages: p.languages.map((l) => (l.language + " " + (L.langLevel[l.speaking] || "")).trim()),
+    languages: p.languages.filter((l) => l.level).map((l) => (l.language + " " + (L.langLevelShort[l.level] || "")).trim()),
     certificates: p.certificates.map((c) => c.name),
   };
 }
 
 function generateLinkedIn(v) {
-  const li = v.search, p = v.profile, n = v.need, a = v.attractiveness;
+  const li = v.search, p = v.profile, n = v.need;
   const warnings = [];
   const der = derivedSearch(v);
   const primary = splitList(li.primaryTitles).length ? splitList(li.primaryTitles) : splitList(p.desiredCurrentTitles);
@@ -62,12 +62,12 @@ function generateLinkedIn(v) {
 
   const nlLang = (li.outreachLanguage || "NL") !== "EN";
   const sender = userName(v.recruiterId) || "de verantwoordelijke recruiter";
-  const location = n.location || "Nederland";
-  const workModelText = [n.workModel === "HYBRID" ? "hybride" : n.workModel === "REMOTE" ? "remote" : "op locatie",
-    n.onsiteDays ? n.onsiteDays + " dagen per week op locatie" : ""].filter(Boolean).join(", ");
+  const location = FIXED.location;
+  const workModelText = L.workModel[FIXED.workModel].toLowerCase() + ", gemiddeld " + FIXED.onsiteDays + " dagen per week op kantoor of bij de klant";
 
-  const reasons = [a.differentiator, a.whatToBuild, a.autonomy, a.technologies, a.careerPath].filter(Boolean);
-  if (reasons.length < 2) warnings.push("Minder dan twee aantrekkelijkheidsargumenten beschikbaar voor de outreach.");
+  /* De redenen om te reageren komen uit de rol: wat ga je neerzetten. */
+  const reasons = v.expectations.map((e) => clause(e.outcome || e.title)).filter(Boolean);
+  if (reasons.length < 2) warnings.push("Minder dan twee functieverwachtingen ingevuld; de outreach blijft daardoor algemeen.");
 
   let salaryLine = null;
   if (li.mentionSalary && n.salaryMin && n.salaryMax) {
@@ -111,7 +111,7 @@ function generateLinkedIn(v) {
     { variant: "ALTERNATIVE", name: "Alternatieve search — aangrenzend en potentieel",
       goal: "Aangrenzende profielen vinden wanneer de directe pool te klein blijkt.",
       filters: { jobTitles: alt.length ? alt : primary, skills: required.slice(0, 2).concat(desired),
-        industries: splitList(p.alternativeSectors).length ? splitList(p.alternativeSectors) : sectors,
+        industries: sectors,
         companies: [], locations: regions, languages, yearsInRole: "", excludeKeywords: exclude },
       boolean: joinBoolean([alt.length ? "(" + q(alt) + ")" : primaryBool ? "(" + primaryBool + ")" : "",
         desiredBool ? "AND (" + desiredBool + ")" : skillBool ? "AND (" + skillBool + ")" : "",
@@ -148,13 +148,13 @@ function generateLinkedIn(v) {
     targetCompanies: companies, regions, languages, certificates, searches,
     personas: [
       { kind: "DIRECT", titles: primary, employers: companies, experience: p.minYearsExperience ? p.minYearsExperience + "+ jaar" : "",
-        coreSkills: required, switchMotivation: reasons[0] || "", cgiProposition: a.whatToBuild || "", mayLack: "", learnableFast: "", whySuccessful: "" },
-      { kind: "ADJACENT", titles: alt, employers: [], experience: splitList(p.alternativeSectors).join(", "),
-        coreSkills: desired.length ? desired : required.slice(0, 2), switchMotivation: reasons[1] || "", cgiProposition: a.professionalGrowth || "",
+        coreSkills: required, switchMotivation: reasons[0] || "", cgiProposition: "Advies én realisatie, met eigenaarschap over je eigen klanttraject", mayLack: "", learnableFast: "", whySuccessful: "" },
+      { kind: "ADJACENT", titles: alt, employers: [], experience: p.sectorFlexible ? "Aangrenzende sectoren met vergelijkbare ketenlogica" : FIXED.sectors.join(", "),
+        coreSkills: desired.length ? desired : required.slice(0, 2), switchMotivation: reasons[1] || "", cgiProposition: "Persoonlijk opleidingsbudget en de CGI Academy",
         mayLack: p.retailExperienceRequired ? "Retail-domeinkennis" : "Sectorkennis", learnableFast: "Retailprocessen en CGI-methodiek", whySuccessful: "" },
       { kind: "POTENTIAL", titles: alt.slice(0, 1).concat(primary.slice(0, 1).map((t) => "Medior " + t)), employers: [],
         experience: "Sterke groeicurve, iets minder jaren ervaring", coreSkills: required.slice(0, 2),
-        switchMotivation: reasons[2] || "", cgiProposition: a.careerPath || "", mayLack: "Zelfstandige eindverantwoordelijkheid",
+        switchMotivation: reasons[2] || "", cgiProposition: "Doorgroeipad dat elk jaar opnieuw wordt besproken", mayLack: "Zelfstandige eindverantwoordelijkheid",
         learnableFast: "Domeinkennis", whySuccessful: "Alleen na afstemming met de hiring manager opschalen." },
     ],
     searchOrder: [
@@ -222,22 +222,17 @@ function generateScript(v, minutes) {
     derivedFrom: "mustHave." + m.id,
   }));
   if (p.retailExperienceRequired) qs.push({
-    question: "Welke retailorganisaties heb je van binnenuit leren kennen, en welk type vraagstuk pakte je daar op?" + (p.retailExperienceType ? " We zoeken specifiek: " + p.retailExperienceType : ""),
+    question: "Welke retailorganisaties heb je van binnenuit leren kennen, en welk type vraagstuk pakte je daar op?",
     rationale: "Toetst de retail-eis uit het kandidaatprofiel.", derivedFrom: "profile.retailExperience",
   });
   if (p.consultancyExperienceRequired) qs.push({
     question: "Hoe ga je om met een klant die halverwege het traject van richting verandert? Geef een voorbeeld waarin je dit hebt meegemaakt.",
     rationale: "Toetst consultancy-ervaring en klantgerichtheid.", derivedFrom: "profile.consultancyExperience",
   });
-  if (p.achievedResults) qs.push({
-    question: 'Welk resultaat uit je loopbaan lijkt het meest op het volgende? "' + p.achievedResults + '" Beschrijf de aanpak en jouw aandeel daarin.',
-    rationale: "Toetst eerder behaalde relevante resultaten.", derivedFrom: "profile.achievedResults",
-  });
 
   const checkpoints = [
     n.desiredStartDate ? "Beschikbaarheid en opzegtermijn — gewenste startdatum is " + fmtDate(n.desiredStartDate) + (n.latestStartDate ? ", laatst acceptabel " + fmtDate(n.latestStartDate) : "") : "Beschikbaarheid en opzegtermijn",
-    [n.location ? "Standplaats " + n.location : "Standplaats", n.onsiteDays ? n.onsiteDays + " dagen per week op locatie" : "",
-      n.travelRequired ? "reizen: " + clause(n.travelNotes || "vereist") : ""].filter(Boolean).join(", "),
+    "Standplaats " + FIXED.location + ", " + L.workModel[FIXED.workModel].toLowerCase() + ", gemiddeld " + FIXED.onsiteDays + " dagen per week op kantoor of bij de klant",
     "Werkrecht in Nederland op de startdatum",
     p.sponsorshipAvailable ? "Sponsorship: voor deze vacature is visumsponsoring mogelijk" : "Sponsorship: voor deze vacature is GEEN visumsponsoring beschikbaar",
     n.hoursPerWeek ? "Uren per week: " + n.hoursPerWeek : "Uren per week",
@@ -246,13 +241,11 @@ function generateScript(v, minutes) {
       : "Salarisverwachting (interne range is nog niet vastgesteld)",
     dutch ? "Nederlands taalniveau — vereist is " + langLevels(dutch) : "Nederlands taalniveau (geen harde eis vastgelegd)",
   ];
-  p.blockers.forEach((b) => checkpoints.push(
-    (b.kind === "HARD_BLOCKER" ? "Harde voorwaarde" : "Reviewpunt") + ": " + b.description + (b.recruiterNote ? " — " + b.recruiterNote : "")));
 
   const sections = [
     { title: "Introductie", minutes: 4,
       intro: ["Stel jezelf voor en schets kort CGI Retail & Consumer Services" + (v.businessUnit ? " (" + v.businessUnit + ")" : "") + ".",
-        "Leg uit dat het gaat om de rol " + v.publicTitle + (n.location ? " met standplaats " + n.location : "") + ".",
+        "Leg uit dat het gaat om de rol " + v.publicTitle + " met standplaats " + FIXED.location + ".",
         "Geef het doel en de opbouw van het gesprek: ongeveer " + minutes + " minuten, praktische aansluiting, ervaring, motivatie en vervolg."].join(" "),
       checkpoints: [], questions: [] },
     { title: "Praktische aansluiting (recruiter bespreekt handmatig)", minutes: 6,
@@ -265,7 +258,7 @@ function generateScript(v, minutes) {
 
   if (dutch) {
     sections.push({ title: "Nederlands in de werkcontext", minutes: 5,
-      intro: "Professioneel Nederlands is noodzakelijk (" + langLevels(dutch) + (dutch.businessReason ? ", omdat " + lowerFirst(clause(dutch.businessReason)) : "") + "). Voer dit deel in het Nederlands en beoordeel of het taalgebruik past bij de werkpraktijk. Dit is geen taaltest maar een inhoudelijke werkvraag.",
+      intro: "Professioneel Nederlands is noodzakelijk (" + langLevels(dutch) + (dutch.neededFor ? ", nodig voor " + lowerFirst(clause(dutch.neededFor)) : "") + "). Voer dit deel in het Nederlands en beoordeel of het taalgebruik past bij de werkpraktijk. Dit is geen taaltest maar een inhoudelijke werkvraag.",
       checkpoints: ["Nodig voor: " + (dutch.neededFor || "klantcontact en interne samenwerking"),
         "Leg vast hoe het gesprek in het Nederlands verliep"],
       questions: [
@@ -282,7 +275,7 @@ function generateScript(v, minutes) {
     { title: "Motivatie", minutes: 5, intro: "", checkpoints: [], questions: [
       { question: "Wat trekt je aan deze rol als " + v.publicTitle + "?", rationale: "Motivatie voor de rol.", derivedFrom: "vacancy.publicTitle" },
       { question: "Waarom CGI, en wat weet je al van onze retailpraktijk?", rationale: "Motivatie voor de organisatie.", derivedFrom: "" },
-      { question: "Welke volgende stap zoek je in je loopbaan, en wat wil je daarin leren?", rationale: "Gewenste volgende stap.", derivedFrom: v.attractiveness.careerPath ? "attractiveness.careerPath" : "" },
+      { question: "Welke volgende stap zoek je in je loopbaan, en wat wil je daarin leren?", rationale: "Gewenste volgende stap.", derivedFrom: "" },
       { question: "Wat zijn voor jou de belangrijkste redenen om nu van werkgever te veranderen? Wat moet er in ieder geval beter zijn?", rationale: "Overstapmotieven; input voor de sourcingboodschap.", derivedFrom: "" },
     ] },
     { title: "Afronding", minutes: 4,
@@ -301,7 +294,8 @@ function generateScript(v, minutes) {
       { criterion: "Salarisverwachting binnen de range", origin: "PRACTICAL" },
       { criterion: "Motivatie voor rol en CGI", origin: "PRACTICAL" },
     ])
-    .concat(p.preferences.slice(0, 3).map((x) => ({ criterion: "Voorkeur: " + x.description, origin: "PREFERENCE" })));
+    .concat(p.certificates.filter((c) => c.importance === "MUST_HAVE")
+      .map((c) => ({ criterion: "Certificering: " + c.name, origin: "CERTIFICATE" })));
 
   return { totalMinutes: sections.reduce((s, x) => s + x.minutes, 0), sections, scorecard, warnings, generatedAt: new Date().toISOString() };
 }
