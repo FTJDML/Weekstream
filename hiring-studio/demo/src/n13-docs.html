@@ -9,7 +9,7 @@
 
 const DOCS = [
   { id: "vacaturetekst", label: "1. Vacaturetekst", desc: "De publieke tekst, klaar om te publiceren." },
-  { id: "profiel", label: "2. Profielprofiel voor recruitment", desc: "Wie zoeken we, waar vinden we die, en waar let je op." },
+  { id: "profiel", label: "2. Profiel voor recruitment", desc: "Wie zoeken we, waar vinden we die, en waar let je op." },
   { id: "plan", label: "3. Recruitmentplan en deadlines", desc: "Aanpak, planning en evaluatiemomenten." },
 ];
 
@@ -57,7 +57,7 @@ function docVacancyTextPlain(v, lang) {
 
 function docProfile(v) {
   const s = v.strategy, p = v.profile, sc = v.recruiterScript;
-  const head = docHead(v, "Profielprofiel — " + (v.publicTitle || "vacature"), "Voor recruitment");
+  const head = docHead(v, "Profiel voor recruitment — " + (v.publicTitle || "vacature"), "Voor recruitment");
   if (!s) {
     return head + '<p class="muted">Dit document wordt opgebouwd uit de recruitmentstrategie. Ga naar het tabblad Recruitmentplan ' +
       "en genereer de strategie; daarna staat dit document klaar.</p>";
@@ -109,7 +109,7 @@ function docProfile(v) {
 
 function docProfilePlain(v) {
   const s = v.strategy, p = v.profile;
-  const out = ["PROFIELPROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
+  const out = ["PROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
   out.push("Aangevraagd door: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"));
   out.push("Prioriteit: " + L.priorityShort[v.priority.level] +
     " | Startdatum: " + fmtDate(v.need.desiredStartDate), "");
@@ -233,6 +233,14 @@ function docPlanPlain(v) {
   return out.join("\n");
 }
 
+/* De platte tekst van één document. Dit is ook het uitwijkbestand als de
+   weergave geen pdf mag aanbieden. */
+function documentPlain(v, kind, lang) {
+  if (kind === "profiel") return docProfilePlain(v);
+  if (kind === "plan") return docPlanPlain(v);
+  return docVacancyTextPlain(v, lang || v.publication.language || "NL");
+}
+
 /* ---------- tab: documenten ---------- */
 
 function tabDocs(v) {
@@ -243,9 +251,18 @@ function tabDocs(v) {
   const plain = which === "profiel" ? docProfilePlain(v) : which === "plan" ? docPlanPlain(v) : docVacancyTextPlain(v, lang);
   const langs = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
 
+  const canDownload = DL.mode !== "unavailable";
+  const dlBtn = (kind, label, small) =>
+    btn(label, "downloadPdf", { vid: v.id, kind: kind, lang: lang },
+      { variant: small ? "outline" : "primary", sm: !!small });
+
   const picker = '<section class="card noprint"><div class="card-body" style="padding-top:16px">' +
-    '<p class="small muted">Drie uitvoerdocumenten. Klik <b>Printen</b> voor een schone versie zonder navigatie — ' +
-    "in het printvenster kies je “Opslaan als PDF”. Of kopieer de platte tekst voor een mail of Word.</p>" +
+    '<p class="small muted">Drie uitvoerdocumenten. ' +
+    (canDownload
+      ? "Download het document als pdf, of kopieer de platte tekst voor een mail of Word. " +
+        "<b>Printen</b> geeft een schone versie zonder navigatie."
+      : "Deze weergave mag geen bestanden aanbieden. Klik <b>Printen</b> en kies in het printvenster " +
+        "“Opslaan als PDF”, of kopieer de platte tekst.") + "</p>" +
     '<div class="grid g3">' + DOCS.map((d) =>
       '<a href="' + base + "?doc=" + d.id + (which === "vacaturetekst" && d.id === "vacaturetekst" ? "&lang=" + lang : "") + '" ' +
       'class="subcard' + (d.id === which ? " tint" : "") + '" style="color:inherit;text-decoration:none;gap:4px' +
@@ -253,13 +270,19 @@ function tabDocs(v) {
       "<p><b>" + esc(d.label) + "</b></p>" +
       '<p class="small muted">' + esc(d.desc) + "</p>" +
       (d.id === which ? '<p class="xs" style="color:var(--accent)">Nu geopend</p>' : "") + "</a>").join("") + "</div>" +
-    '<div class="row">' + btn("Printen", "print", {}, {}) + copyBtn(plain, "Kopieer als tekst") +
+    '<div class="row">' + (canDownload ? dlBtn(which, "Download als pdf") : "") +
+      btn("Printen", "print", {}, {}) + copyBtn(plain, "Kopieer als tekst") +
       (which === "vacaturetekst" && langs.length > 1
         ? '<span class="row" style="margin-left:8px"><span class="xs faint">Taal:</span>' +
           langs.map((lg) => '<a class="chip' + (lg === lang ? " accent" : "") + '" style="text-decoration:none" href="' +
             base + "?doc=vacaturetekst&lang=" + lg + '">' + esc(L.outLang[lg]) + "</a>").join("") + "</span>"
         : "") +
-    "</div></div></section>";
+    "</div>" +
+    (canDownload
+      ? '<div class="row" style="margin-top:10px"><span class="xs faint">Los downloaden:</span>' +
+        DOCS.map((d) => dlBtn(d.id, d.label.replace(/^\d+\.\s*/, ""), true)).join("") + "</div>"
+      : "") +
+    "</div></section>";
 
   return '<div class="stack stack-20">' + picker + '<div class="paper">' + body + "</div></div>";
 }

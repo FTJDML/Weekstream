@@ -233,26 +233,32 @@ function planCard(v) {
   const p = v.plan;
   const ed = can("vacancy.editRecruitment");
   const b = (path) => bindPath(v, path);
-  const late = p.publishDate && daysUntil(p.publishDate) < 0 && v.status === "CONCEPT";
+  const warns = planWarnings(v);
+  /* Een mijlpaal die nog moet gebeuren kan niet in het verleden liggen. */
+  const today = inputDate(startOfToday().toISOString());
+  const dateField = (label, key, opts) => field(label,
+    inp(b("plan." + key), inputDate(p[key]), Object.assign({ type: "date", disabled: !ed }, opts || {})),
+    { required: false });
+
   return card("Planning en deadlines",
-    '<p class="small muted">Teruggerekend vanaf de gewenste startdatum, met ongeveer acht weken tussen aanbod en start voor de opzegtermijn. ' +
-    "Alles blijft handmatig aanpasbaar.</p>" +
-    (late ? note("<p>De voorgestelde publicatiedatum ligt in het verleden. De doorlooptijd is korter dan gebruikelijk — " +
-      "bespreek of de startdatum haalbaar is of dat er extra inzet nodig is.</p>", "warn") : "") +
+    '<p class="small muted">Teruggerekend vanaf de gewenste startdatum. Die datum is leidend, en er wordt nooit in het ' +
+    "verleden gepland: is er minder tijd dan de gebruikelijke dertien weken, dan worden de fasen samengeperst tussen " +
+    "vandaag en de startdatum. Alles blijft handmatig aanpasbaar.</p>" +
+    (warns.length ? note(warns.map((w) => "<p>· " + esc(w) + "</p>").join(""), "warn") : "") +
     '<div class="grid g3">' +
-    field("Intake afgerond", inp(b("plan.intakeDone"), inputDate(p.intakeDone), { type: "date", disabled: !ed }), { required: false }) +
-    field("Vacature live", inp(b("plan.publishDate"), inputDate(p.publishDate), { type: "date", disabled: !ed }), { required: false }) +
-    field("Eerste shortlist bij hiring manager", inp(b("plan.firstShortlist"), inputDate(p.firstShortlist), { type: "date", disabled: !ed }), { required: false }) +
-    field("Hiring-managerinterviews vanaf", inp(b("plan.hmInterviewsFrom"), inputDate(p.hmInterviewsFrom), { type: "date", disabled: !ed }), { required: false }) +
-    field("Besluit over finale kandidaten", inp(b("plan.decisionBy"), inputDate(p.decisionBy), { type: "date", disabled: !ed }), { required: false }) +
-    field("Aanbod uiterlijk uit", inp(b("plan.offerBy"), inputDate(p.offerBy), { type: "date", disabled: !ed }), { required: false }) +
+    dateField("Intake afgerond", "intakeDone") +
+    dateField("Vacature live", "publishDate", { min: today }) +
+    dateField("Eerste shortlist bij hiring manager", "firstShortlist", { min: today }) +
+    dateField("Hiring-managerinterviews vanaf", "hmInterviewsFrom", { min: today }) +
+    dateField("Besluit over finale kandidaten", "decisionBy", { min: today }) +
+    dateField("Aanbod uiterlijk uit", "offerBy", { min: today }) +
     "</div>" +
     '<div class="grid g3">' +
     field("Feedbacktermijn hiring manager (uren)", inp(b("plan.feedbackSlaHours"), p.feedbackSlaHours, { type: "number", min: 4, disabled: !ed }), { required: false,
       hint: "Binnen deze termijn geeft de hiring manager terugkoppeling op doorgezette kandidaten." }) +
     field("Evaluatiemoment (werkdagen)", inp(b("plan.evalDays"), p.evalDays, { type: "number", min: 1, disabled: !ed }), { required: false }) +
     '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' +
-      (can("vacancy.editRecruitment") ? btn("Planning voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) : "") + "</div>" +
+      (ed ? btn("Planning opnieuw voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) : "") + "</div>" +
     "</div>" +
     field("Afspraken en beschikbaarheid", area(b("plan.notes"), p.notes, 2, { disabled: !ed }), { required: false, visibility: "INTERNAL",
       hint: "Bijvoorbeeld: vakanties, vaste overlegmomenten of wie waarneemt." }));

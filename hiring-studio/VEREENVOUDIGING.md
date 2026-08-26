@@ -342,6 +342,27 @@ De acceptatietest controleert nu expliciet dat die zeven onderdelen er staan, da
 woonplaats en opleiding echte velden zijn, en dat de rail ze noemt — zodat ze niet nog een keer
 stilletjes kunnen verdwijnen.
 
+## Ronde 8: de planning kan niet terug in de tijd, en de documenten zijn te downloaden
+
+**Planning.** De planning werd teruggerekend vanaf de gewenste startdatum en kwam bij een korte
+doorlooptijd achter vandaag uit: een vacature die vorige maand live had moeten gaan. De datum is
+bekend, dus dat hoort niet te kunnen. `proposePlan()` houdt de startdatum leidend maar plant nooit
+voor vandaag: is er dertien weken of meer, dan wordt gewoon teruggerekend; is er minder, dan worden
+de fasen proportioneel samengeperst tussen vandaag en de startdatum; is de startdatum al geweest,
+dan staat alles op vandaag met de melding dat die datum niet meer haalbaar is. De datumvelden van de
+toekomstige mijlpalen hebben een ondergrens van vandaag, dus ook met de hand kan het niet.
+`planWarnings()` benoemt wat er niet klopt zonder te blokkeren — behalve bij een vacature die al
+loopt, want dan is een publicatiedatum in het verleden een feit en geen fout.
+
+**Downloaden als pdf.** De drie documenten konden alleen worden geprint of als tekst gekopieerd. Nu
+is er per document een echte pdf. Die wordt in de pagina zelf gemaakt (`n7c-pdf.html`, een eigen
+pdf-schrijver met de echte Helvetica-tekenbreedtes): een externe bibliotheek kan niet, want de
+beveiliging van een ingesloten weergave blokkeert scripts van andere domeinen. De pdf wordt opgebouwd
+uit de HTML van hetzelfde document dat op het scherm staat, dus er is geen tweede versie van de
+inhoud die uit elkaar kan lopen. Het bestand wordt aan de weergave aangeboden en jij bevestigt de
+naam; mag pdf niet, dan gaat hetzelfde document als tekstbestand mee en staat dat er ook bij; mag
+downloaden helemaal niet, dan verdwijnt de knop en blijven Printen en Kopiëren over.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

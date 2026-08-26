@@ -144,8 +144,11 @@ function tabRequest(v) {
       '<div class="grid g4">' +
       field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract, { disabled: !ed }), {}) +
       field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number", disabled: !ed }), {}) +
-      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date", disabled: !ed }), { required: true }) +
-      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date", disabled: !ed }), {}) +
+      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate),
+        { type: "date", disabled: !ed, min: inputDate(startOfToday().toISOString()) }), { required: true,
+        hint: "De hele planning voor recruitment wordt hiervanaf teruggerekend." }) +
+      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate),
+        { type: "date", disabled: !ed, min: inputDate(n.desiredStartDate || startOfToday().toISOString()) }), {}) +
       "</div>" +
       '<div class="grid g2">' +
       field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number", disabled: !ed }), { visibility: "INTERNAL" }) +

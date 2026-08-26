@@ -16,7 +16,7 @@ Het bestand wordt samengesteld uit de losse delen in `src/`, in numerieke volgor
 ```
 cat src/n1-head.html src/n2-data.html src/n3-seed.html src/n4-seed2.html \
     src/n5-engine.html src/n6-gen.html src/n6b-suggest.html src/n7-gen2.html \
-    src/n8-ui.html src/n9-detail.html src/n10-profile.html src/n11-text.html \
+    src/n7c-pdf.html src/n8-ui.html src/n9-detail.html src/n10-profile.html src/n11-text.html \
     src/n12-strategy.html src/n13-docs.html src/n14-pages.html src/n15-actions.html \
     src/n16-boot.html > hiring-studio-demo.html
 ```
@@ -29,6 +29,7 @@ cat src/n1-head.html src/n2-data.html src/n3-seed.html src/n4-seed2.html \
 | `n5-engine` | opslag, gereedheidschecklist, voortgang, planning, publiek/intern-scheiding |
 | `n6-gen`, `n7-gen2` | generatoren: vacaturetekst, strategie, LinkedIn, gespreksleidraad |
 | `n6b-suggest` | suggestiebibliotheek per rolfamilie: must-haves, certificaten, titels, rolvoorstellen |
+| `n7c-pdf` | pdf-schrijver: de drie documenten als downloadbaar bestand |
 | `n8-ui` … `n14-pages` | weergavelaag per stap |
 | `n15-actions`, `n16-boot` | bindingen, acties, intakewizard, routing |
 
@@ -57,7 +58,8 @@ ziet wat een uitgebreidere omschrijving oplevert.
    precies die tekst aan te passen. Vult zich uit de eerste drie stappen.
 5. **De opdracht aan recruitment** — één knop maakt de opdracht, de planning, de zoektermen, de
    funneldoelen, de reviewcriteria en de LinkedIn-search. Daarna lees je na en stel je bij.
-6. **De overdracht** — drie printbare documenten.
+6. **De overdracht** — drie documenten, elk te downloaden als pdf, te printen of als platte tekst
+   te kopiëren.
 
 ## Hoe de omschrijving gelezen wordt
 
@@ -169,6 +171,49 @@ vacaturesysteem bruikbaar blijft.
 De tekst wordt ook op dubbele eisen gecontroleerd: zegt een must-have hetzelfde als een ingevuld
 ervarings- of opleidingsveld, dan blijft de meest specifieke van de twee staan. Een harde taaleis
 staat alleen in “Goed om te weten” en niet óók bij “Dit breng je mee”.
+
+## Downloaden als pdf
+
+De drie documenten zijn te downloaden als pdf. De pdf wordt in de pagina zelf gemaakt
+(`n7c-pdf.html`): een externe pdf-bibliotheek kan niet, want de beveiliging van een ingesloten
+weergave blokkeert scripts van andere domeinen. `pdfFromDocumentHtml()` loopt de HTML van het
+document door dat óók op het scherm staat — koppen, alinea's, opsommingen, sleutel-waarderegels en
+tabellen — zodat de pdf per definitie hetzelfde bevat als wat je ziet. Er is dus geen tweede versie
+van de inhoud die uit elkaar kan lopen.
+
+Wat erin zit: A4, Helvetica met de echte tekenbreedtes zodat regels op de juiste plek afbreken, de
+CGI-hoofding met rode lijn op elke pagina, paginanummering, en per document een voettekst
+(“Publieke vacaturetekst”, “Intern document — niet met kandidaten delen”). Een kop komt nooit alleen
+onderaan een pagina te staan.
+
+Downloaden gaat via de weergave, niet buiten je om: de pagina vraagt om het bestand aan te bieden en
+jij bevestigt de naam. Mag dat niet, dan gebeurt er dit:
+
+| Situatie | Wat je ziet |
+| --- | --- |
+| pdf toegestaan | download met de naam `CGI-<titel>-<document>-<datum>.pdf` |
+| pdf niet toegestaan, tekstbestand wel | hetzelfde document als `.md`, met die melding erbij |
+| downloaden helemaal niet toegestaan | geen downloadknop; Printen en Kopieer als tekst blijven staan |
+| los html-bestand in de browser | gewone browserdownload |
+
+## De planning rekent nooit terug in de tijd
+
+De gewenste startdatum is leidend en een vacature kan niet in het verleden live gaan. `proposePlan()`
+in `n5-engine.html` doet daarom drie dingen, afhankelijk van hoeveel tijd er nog is:
+
+- **Dertien weken of meer** — gewoon terugrekenen vanaf de startdatum: live op −90 dagen, eerste
+  shortlist −75, hiring-managerinterviews −68, besluit −60, aanbod uit −56.
+- **Minder dan dertien weken** — de fasen worden proportioneel samengeperst tussen vandaag en de
+  startdatum. Live is dan vandaag; de rest schuift mee. Nooit een datum voor vandaag.
+- **De startdatum is vandaag of al geweest** — alles op vandaag, met de waarschuwing dat de datum
+  niet meer haalbaar is.
+
+`planWarnings()` vertelt wat er niet klopt zonder iets te blokkeren: geen startdatum, een startdatum
+in het verleden, minder dan dertien weken doorlooptijd, minder dan acht weken tussen aanbod en start
+(de gebruikelijke opzegtermijn), of een laatst acceptabele startdatum die vóór de gewenste ligt. Bij
+een vacature die al loopt is een publicatiedatum in het verleden een feit en geen fout; daarover
+zwijgt de tool. De datumvelden van de toekomstige mijlpalen hebben een ondergrens van vandaag, dus
+ook met de hand kun je niet terugplannen.
 
 ## Belangrijk: de vaste CGI-teksten zijn voorbeeldteksten
 

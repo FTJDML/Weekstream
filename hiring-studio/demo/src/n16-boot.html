@@ -234,6 +234,7 @@ window.addEventListener("hashchange", onRoute);
 
 /* Eerder werk terughalen. Zonder opslag blijft alles werken, maar dan is een
    herlaadactie wél definitief — dat zeggen we dan ook. */
+dlProbe();
 takeSeedSnapshot();
 const restored = loadState();
 if (!location.hash) location.hash = "#/vacatures";

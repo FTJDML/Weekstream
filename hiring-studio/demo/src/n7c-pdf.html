@@ -1,0 +1,426 @@
+<script>
+"use strict";
+
+/* =====================================================================
+   PDF maken, in de pagina zelf.
+
+   De drie documenten moeten te downloaden zijn als pdf, niet alleen te
+   printen of te kopiëren. Een externe pdf-bibliotheek kan niet: de
+   beveiliging van de weergave blokkeert scripts van andere domeinen. Dus
+   schrijven we hier zelf een pdf — alleen wat we nodig hebben: Helvetica,
+   koppen, opsommingen, sleutel-waarderegels, tabellen en een CGI-hoofding.
+
+   De inhoud komt uit dezelfde documentopbouw als op het scherm: de HTML
+   van het document wordt doorlopen en omgezet in tekstblokken. Zo kan de
+   pdf nooit iets anders bevatten dan wat je in de app ziet staan.
+   ===================================================================== */
+
+/* ---------- tekenbreedtes ----------
+   De echte Helvetica-breedtes (per 1000 eenheden) voor de tekens die in een
+   Nederlandse vacaturetekst voorkomen. Daarmee klopt het afbreken van regels
+   precies, in plaats van dat we het schatten. */
+const HELV_W = (function () {
+  const w = {};
+  const set = (from, to, val) => { for (let c = from; c <= to; c++) w[c] = val; };
+  const one = (ch, val) => { w[ch.charCodeAt(0)] = val; };
+  set(32, 255, 556);                       /* redelijke standaard voor de rest */
+  one(" ", 278); one("!", 278); one('"', 355); one("#", 556); one("$", 556);
+  one("%", 889); one("&", 667); one("'", 191); one("(", 333); one(")", 333);
+  one("*", 389); one("+", 584); one(",", 278); one("-", 333); one(".", 278);
+  one("/", 278); set(48, 57, 556); one(":", 278); one(";", 278); one("<", 584);
+  one("=", 584); one(">", 584); one("?", 556); one("@", 1015);
+  one("A", 667); one("B", 667); one("C", 722); one("D", 722); one("E", 667);
+  one("F", 611); one("G", 778); one("H", 722); one("I", 278); one("J", 500);
+  one("K", 667); one("L", 556); one("M", 833); one("N", 722); one("O", 778);
+  one("P", 667); one("Q", 778); one("R", 722); one("S", 667); one("T", 611);
+  one("U", 722); one("V", 667); one("W", 944); one("X", 667); one("Y", 667);
+  one("Z", 611); one("[", 278); one("\\", 278); one("]", 278); one("^", 469);
+  one("_", 556); one("`", 333);
+  one("a", 556); one("b", 556); one("c", 500); one("d", 556); one("e", 556);
+  one("f", 278); one("g", 556); one("h", 556); one("i", 222); one("j", 222);
+  one("k", 500); one("l", 222); one("m", 833); one("n", 556); one("o", 556);
+  one("p", 556); one("q", 556); one("r", 333); one("s", 500); one("t", 278);
+  one("u", 556); one("v", 500); one("w", 722); one("x", 500); one("y", 500);
+  one("z", 500); one("{", 334); one("|", 260); one("}", 334); one("~", 584);
+  w[0x92] = 191; w[0x91] = 191; w[0x93] = 333; w[0x94] = 333;   /* aanhalingstekens */
+  w[0x96] = 556; w[0x97] = 1000; w[0x85] = 1000; w[0xb7] = 278; /* streepjes, puntjes, middenpunt */
+  return w;
+})();
+
+/* Vet is iets breder. Eén factor is nauwkeurig genoeg zolang we regels op
+   iets minder dan de volle breedte afbreken. */
+const BOLD_FACTOR = 1.07;
+
+function pdfTextWidth(text, size, bold) {
+  let units = 0;
+  const bytes = winAnsi(text);
+  for (let i = 0; i < bytes.length; i++) units += (HELV_W[bytes[i]] || 556);
+  return (units / 1000) * size * (bold ? BOLD_FACTOR : 1);
+}
+
+/* ---------- tekens ----------
+   Een pdf met Helvetica gebruikt WinAnsiEncoding. Voor bijna alles is dat
+   Latin-1; de typografische tekens die wij gebruiken hebben een eigen plek. */
+const WINANSI_SPECIAL = {
+  0x20ac: 0x80, 0x201a: 0x82, 0x201e: 0x84, 0x2026: 0x85, 0x2020: 0x86,
+  0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95,
+  0x2013: 0x96, 0x2014: 0x97, 0x2122: 0x99,
+};
+
+function winAnsi(text) {
+  const out = [];
+  const s = String(text === null || text === undefined ? "" : text);
+  for (let i = 0; i < s.length; i++) {
+    const cp = s.codePointAt(i);
+    if (cp > 0xffff) i++;
+    if (WINANSI_SPECIAL[cp] !== undefined) { out.push(WINANSI_SPECIAL[cp]); continue; }
+    if (cp < 256) { out.push(cp); continue; }
+    out.push(0x3f);                                    /* onbekend teken: ? */
+  }
+  return out;
+}
+
+/* Een tekenreeks in een pdf: ( ) en \ moeten worden ontweken. Regeleindes
+   horen niet in een tekstregel: de opmaak bepaalt waar een regel eindigt. */
+function pdfString(text) {
+  const bytes = winAnsi(String(text === null || text === undefined ? "" : text).replace(/[\r\n]+/g, " "));
+  let out = "";
+  bytes.forEach((b) => {
+    if (b === 0x28 || b === 0x29 || b === 0x5c) out += "\\" + String.fromCharCode(b);
+    else if (b < 32 || b > 126) out += "\\" + ("00" + b.toString(8)).slice(-3);
+    else out += String.fromCharCode(b);
+  });
+  return "(" + out + ")";
+}
+
+/* ---------- de pdf zelf ----------
+   A4, marges van 48 punt, Helvetica en Helvetica-Bold. Streams worden niet
+   gecomprimeerd: dat scheelt code, en een paar tientallen kilobytes is voor
+   een document van vijf pagina's geen probleem. */
+const PDF = {
+  W: 595.28, H: 841.89, ML: 52, MR: 52, MT: 56, MB: 58,
+  RED: "0.890 0.098 0.216", INK: "0.10 0.10 0.12", GREY: "0.42 0.42 0.46", LINE: "0.85 0.85 0.88",
+};
+
+function pdfWriter(meta) {
+  const pages = [];
+  let ops = [];
+  let y = 0;
+  const contentW = PDF.W - PDF.ML - PDF.MR;
+
+  function newPage() {
+    if (ops.length) pages.push(ops);
+    ops = [];
+    y = PDF.H - PDF.MT;
+    header();
+  }
+
+  function text(str, x, yy, size, bold, colour) {
+    ops.push("BT", "/" + (bold ? "F2" : "F1") + " " + size + " Tf",
+      (colour || PDF.INK) + " rg", "1 0 0 1 " + x.toFixed(2) + " " + yy.toFixed(2) + " Tm",
+      pdfString(str) + " Tj", "ET");
+  }
+  function rect(x, yy, w, h, colour) {
+    ops.push(colour + " rg", x.toFixed(2) + " " + yy.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re f");
+  }
+
+  function header() {
+    text("CGI", PDF.ML, y - 16, 19, true, PDF.RED);
+    text("Retail & Consumer Services Nederland", PDF.ML + 40, y - 15, 8.5, false, PDF.GREY);
+    const right = meta.kind || "";
+    text(right, PDF.W - PDF.MR - pdfTextWidth(right, 8.5, true), y - 8, 8.5, true, PDF.GREY);
+    const sub = [meta.internalId, meta.date].filter(Boolean).join("  ·  ");
+    text(sub, PDF.W - PDF.MR - pdfTextWidth(sub, 8.5, false), y - 20, 8.5, false, PDF.GREY);
+    rect(PDF.ML, y - 30, contentW, 1.6, PDF.RED);
+    y -= 52;
+  }
+
+  function room(h) { if (y - h < PDF.MB) newPage(); }
+
+  /* Regels afbreken op woordgrenzen, met een kleine marge zodat de
+     benadering voor vet nooit over de rand loopt. */
+  function wrap(str, size, bold, width) {
+    const words = String(str || "").split(/\s+/).filter(Boolean);
+    const max = width * 0.995;
+    const lines = [];
+    let line = "";
+    words.forEach((w) => {
+      const test = line ? line + " " + w : w;
+      if (pdfTextWidth(test, size, bold) <= max || !line) line = test;
+      else { lines.push(line); line = w; }
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
+
+  const api = {
+    heading1(str) {
+      room(34 + 30);                                   /* geen kop zonder tekst eronder */
+      const lines = wrap(str, 17, true, contentW);
+      lines.forEach((ln) => { room(22); text(ln, PDF.ML, y - 15, 17, true); y -= 21; });
+      y -= 8;
+    },
+    heading2(str) {
+      room(30 + 32);
+      y -= 10;
+      const lines = wrap(str.toUpperCase(), 9, true, contentW);
+      lines.forEach((ln) => { room(16); text(ln, PDF.ML, y - 8, 9, true, PDF.GREY); y -= 12; });
+      rect(PDF.ML, y - 1, contentW, 0.6, PDF.LINE);
+      y -= 12;
+    },
+    heading3(str) {
+      room(24 + 30);
+      y -= 6;
+      wrap(str, 11.5, true, contentW).forEach((ln) => { room(16); text(ln, PDF.ML, y - 10, 11.5, true); y -= 15; });
+      y -= 2;
+    },
+    paragraph(str, opts) {
+      const o = opts || {};
+      const size = o.size || 10;
+      const colour = o.grey ? PDF.GREY : PDF.INK;
+      wrap(str, size, !!o.bold, contentW - (o.indent || 0)).forEach((ln) => {
+        room(15);
+        text(ln, PDF.ML + (o.indent || 0), y - size, size, !!o.bold, colour);
+        y -= size * 1.42;
+      });
+      y -= 4;
+    },
+    bullet(str) {
+      const lines = wrap(str, 10, false, contentW - 16);
+      room(lines.length > 1 ? 29 : 15);
+      lines.forEach((ln, i) => {
+        room(15);
+        if (i === 0) text("\u2022", PDF.ML + 4, y - 10, 9, false, PDF.RED);
+        text(ln, PDF.ML + 16, y - 10, 10, false);
+        y -= 14.2;
+      });
+      y -= 1;
+    },
+    keyValue(k, v2) {
+      const kw = 140;
+      const lines = wrap(v2, 10, false, contentW - kw - 10);
+      room(15);
+      text(k, PDF.ML, y - 10, 9, false, PDF.GREY);
+      lines.forEach((ln, i) => {
+        if (i > 0) room(14);
+        text(ln, PDF.ML + kw, y - 10, 10, false);
+        y -= 13.6;
+      });
+      y -= 2;
+    },
+    tableRow(cells, opts) {
+      const o = opts || {};
+      const cols = cells.length;
+      const w = contentW / cols;
+      const wrapped = cells.map((c, i) => wrap(c, 9.5, !!o.head, (i === cols - 1 ? w * 1.6 : w) - 8));
+      const rows = Math.max.apply(null, wrapped.map((x) => x.length));
+      room(rows * 13 + 4);
+      for (let r = 0; r < rows; r++) {
+        wrapped.forEach((lines, i) => {
+          if (!lines[r]) return;
+          text(lines[r], PDF.ML + i * w, y - 9, 9.5, !!o.head, o.head ? PDF.GREY : PDF.INK);
+        });
+        y -= 13;
+      }
+      rect(PDF.ML, y + 1, contentW, 0.5, PDF.LINE);
+      y -= 5;
+    },
+    spacer(h) { y -= (h || 8); },
+    rule() { room(10); rect(PDF.ML, y - 4, contentW, 0.6, PDF.LINE); y -= 12; },
+    footnote(str) {
+      y -= 8;
+      room(24);
+      rect(PDF.ML, y, contentW, 0.6, PDF.LINE);
+      y -= 6;
+      wrap(str, 8, false, contentW).forEach((ln) => { room(12); text(ln, PDF.ML, y - 7, 8, false, PDF.GREY); y -= 10; });
+    },
+    finish() {
+      if (ops.length) pages.push(ops);
+      return pages;
+    },
+  };
+
+  newPage();
+  return api;
+}
+
+/* De pdf-bytes samenstellen. Vier vaste objecten plus twee per pagina. */
+function pdfBytes(pages, meta) {
+  const objects = [];
+  const add = (body) => { objects.push(body); return objects.length; };
+
+  const pageIds = [];
+  const contentIds = [];
+  pages.forEach(() => { pageIds.push(0); contentIds.push(0); });
+
+  /* 1 catalog, 2 pages, 3 font regular, 4 font bold */
+  const catalogId = add("<< /Type /Catalog /Pages 2 0 R >>");
+  const pagesId = add("");
+  const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const boldId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+
+  pages.forEach((ops, i) => {
+    const nr = "Pagina " + (i + 1) + " van " + pages.length;
+    const footer = ["BT", "/F1 8 Tf", PDF.GREY + " rg",
+      "1 0 0 1 " + (PDF.W - PDF.MR - pdfTextWidth(nr, 8, false)).toFixed(2) + " " + (PDF.MB - 26).toFixed(2) + " Tm",
+      pdfString(nr) + " Tj", "ET"];
+    const mark = meta.footer
+      ? ["BT", "/F1 8 Tf", PDF.GREY + " rg", "1 0 0 1 " + PDF.ML + " " + (PDF.MB - 26).toFixed(2) + " Tm",
+        pdfString(meta.footer) + " Tj", "ET"]
+      : [];
+    const stream = ops.concat(footer, mark).join("\n");
+    const cid = add("<< /Length " + winAnsi(stream).length + " >>\nstream\n" + stream + "\nendstream");
+    contentIds[i] = cid;
+    pageIds[i] = add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PDF.W.toFixed(2) + " " + PDF.H.toFixed(2) +
+      "] /Resources << /Font << /F1 " + fontId + " 0 R /F2 " + boldId + " 0 R >> >> /Contents " + cid + " 0 R >>");
+  });
+
+  objects[pagesId - 1] = "<< /Type /Pages /Count " + pages.length + " /Kids [" +
+    pageIds.map((id) => id + " 0 R").join(" ") + "] >>";
+
+  /* Alles achter elkaar, met de byteposities voor de kruisverwijstabel. */
+  let body = "%PDF-1.4\n%âãÏÓ\n";
+  const offsets = [];
+  objects.forEach((obj, i) => {
+    offsets.push(winAnsi(body).length);
+    body += (i + 1) + " 0 obj\n" + obj + "\nendobj\n";
+  });
+  const xrefAt = winAnsi(body).length;
+  body += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  offsets.forEach((off) => { body += ("0000000000" + off).slice(-10) + " 00000 n \n"; });
+  body += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R" +
+    " /Info << /Title " + pdfString(meta.title || "") + " /Producer " + pdfString("CGI Retail Hiring Studio") + " >> >>\n" +
+    "startxref\n" + xrefAt + "\n%%EOF\n";
+
+  return new Uint8Array(winAnsi(body));
+}
+
+/* ---------- van documentopbouw naar pdf ----------
+   De documenten bestaan al als HTML. Die lopen we door, zodat de pdf per
+   definitie hetzelfde bevat als het scherm en er geen tweede versie van de
+   inhoud ontstaat die uit elkaar kan lopen. */
+function pdfFromDocumentHtml(html, meta) {
+  const root = document.createElement("div");
+  root.innerHTML = html;
+  const w = pdfWriter(meta);
+
+  const walk = (el) => {
+    Array.prototype.forEach.call(el.children, (node) => {
+      const tag = node.tagName.toLowerCase();
+      const txt = (node.textContent || "").replace(/\s+/g, " ").trim();
+      if (node.classList.contains("dochead")) return;         /* de hoofding zet de pdf zelf */
+      if (tag === "h1") { if (txt) w.heading1(txt); return; }
+      if (tag === "h2") { if (txt) w.heading2(txt); return; }
+      if (tag === "h3" || tag === "h4") { if (txt) w.heading3(txt); return; }
+      if (tag === "p") {
+        if (!txt) return;
+        if (node.classList.contains("docfoot")) w.footnote(txt);
+        else w.paragraph(txt, { grey: node.classList.contains("muted") || node.classList.contains("faint") });
+        return;
+      }
+      if (tag === "ul" || tag === "ol") {
+        Array.prototype.forEach.call(node.children, (li) => {
+          const t = (li.textContent || "").replace(/\s+/g, " ").trim();
+          if (t) w.bullet(t);
+        });
+        w.spacer(4);
+        return;
+      }
+      if (tag === "dl") {
+        let key = "";
+        Array.prototype.forEach.call(node.children, (kid) => {
+          const t = (kid.textContent || "").replace(/\s+/g, " ").trim();
+          if (kid.tagName.toLowerCase() === "dt") key = t;
+          else if (key || t) { w.keyValue(key, t); key = ""; }
+        });
+        w.spacer(4);
+        return;
+      }
+      if (tag === "table") {
+        const rows = node.querySelectorAll("tr");
+        Array.prototype.forEach.call(rows, (tr) => {
+          const cells = Array.prototype.map.call(tr.children, (td) => (td.textContent || "").replace(/\s+/g, " ").trim());
+          const head = tr.children.length && tr.children[0].tagName.toLowerCase() === "th";
+          w.tableRow(cells, { head: head });
+        });
+        w.spacer(6);
+        return;
+      }
+      if (tag === "hr") { w.rule(); return; }
+      /* een omhullend element: één niveau dieper kijken */
+      walk(node);
+    });
+  };
+
+  walk(root);
+  return pdfBytes(w.finish(), meta);
+}
+
+/* De drie documenten, elk met hun eigen bestandsnaam en voettekst. */
+function documentPdf(v, kind) {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const safe = (s) => String(s || "document").replace(/[^\wÀ-ɏ -]+/g, "").replace(/\s+/g, "-").slice(0, 60);
+  const specs = {
+    vacaturetekst: { html: () => docVacancyText(v, v.publication.language || "NL"),
+      kind: "VACATURETEKST", name: "vacaturetekst", footer: "Publieke vacaturetekst" },
+    profiel: { html: () => docProfile(v),
+      kind: "PROFIEL VOOR RECRUITMENT", name: "profiel", footer: "Intern document — niet met kandidaten delen" },
+    plan: { html: () => docPlan(v),
+      kind: "RECRUITMENTPLAN EN DEADLINES", name: "recruitmentplan", footer: "Intern document" },
+  };
+  const spec = specs[kind];
+  if (!spec) return null;
+  const meta = { kind: spec.kind, internalId: v.internalId, date: fmtDate(new Date().toISOString()),
+    title: spec.kind + " — " + (v.publicTitle || v.internalId), footer: spec.footer };
+  return { bytes: pdfFromDocumentHtml(spec.html(), meta),
+    filename: "CGI-" + safe(v.publicTitle) + "-" + spec.name + "-" + stamp + ".pdf" };
+}
+
+/* ---------- het aanbieden van het bestand ----------
+   In de gepubliceerde weergave mag de pagina niets zelf downloaden. Ze
+   vraagt de weergave om het bestand aan te bieden; jij bevestigt de naam en
+   pas dan wordt het opgeslagen. In het losse html-bestand is er geen
+   weergave die dat kan doen; daar doet de browser het zelf.
+
+   Zolang we niet weten of het mag, blijft de knop staan. Weten we dat het
+   niet mag, dan verdwijnt de knop en blijven Printen en Kopiëren over. Zo
+   staat er nooit een knop die niets doet.
+   ===================================================================== */
+
+const DL = { mode: "probing", ns: null, promise: null };
+
+function dlProbe() {
+  const c = typeof window !== "undefined" ? window.claude : null;
+  if (!c || typeof c.use !== "function") { DL.mode = "blob"; return null; }
+  DL.promise = Promise.resolve(c.use("downloads")).then(
+    (ns) => {
+      DL.ns = ns || null;
+      DL.mode = ns ? "capability" : "unavailable";
+      if (typeof queueRender === "function") queueRender();
+      return ns;
+    },
+    () => { DL.mode = "unavailable"; if (typeof queueRender === "function") queueRender(); return null; }
+  );
+  return DL.promise;
+}
+
+function dlBlob(filename, bytes, mime) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* Geeft "saved" of "unavailable" terug; alle andere uitkomsten komen als
+   afwijzing met een code terug, zodat de aanroeper er iets over kan zeggen. */
+function saveFile(filename, data, mime) {
+  if (DL.mode === "probing" && DL.promise) return DL.promise.then(() => saveFile(filename, data, mime));
+  if (DL.mode === "blob") { dlBlob(filename, data, mime); return Promise.resolve("saved"); }
+  if (!DL.ns) return Promise.resolve("unavailable");
+  return DL.ns.save({ filename: filename, data: data }).then(() => "saved");
+}
+</script>

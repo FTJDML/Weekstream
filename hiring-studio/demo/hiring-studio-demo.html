@@ -1507,27 +1507,87 @@ function moduleProgress(v) {
    Terugplannen vanaf de gewenste startdatum. Alles blijft handmatig
    aanpasbaar; dit is een voorstel, geen vaste regel. */
 
+/* De mijlpalen, met de ideale afstand tot de startdatum en — als die tijd er
+   niet is — de plek in de resterende doorlooptijd. Ideaal is dertien weken:
+   publiceren op dag 0, aanbod acht weken vóór de start voor de opzegtermijn. */
+const PLAN_PHASES = [
+  { key: "publishDate", label: "Vacature live", days: 90, frac: 0 },
+  { key: "firstShortlist", label: "Eerste shortlist", days: 75, frac: 0.17 },
+  { key: "hmInterviewsFrom", label: "Hiring-managerinterviews", days: 68, frac: 0.24 },
+  { key: "decisionBy", label: "Besluit", days: 60, frac: 0.33 },
+  { key: "offerBy", label: "Aanbod uit", days: 56, frac: 0.38 },
+];
+const PLAN_IDEAL_DAYS = 90;
+const PLAN_NOTICE_DAYS = 56;
+
+function startOfToday() { const d = new Date(); d.setHours(9, 0, 0, 0); return d; }
+
 function proposePlan(v) {
   const start = v.need.desiredStartDate;
-  const ud = priorityDefaults(v);
   if (!start) return null;
-  const d = (offset) => { const x = new Date(start); x.setDate(x.getDate() + offset); x.setHours(9, 0, 0, 0); return x.toISOString(); };
-  /* Uitgangspunt: twee maanden opzegtermijn, dus het aanbod ligt ongeveer
-     acht weken vóór de startdatum. Daarvoor terugrekenend krijg je de
-     data waarop publicatie, shortlist en interviews moeten liggen.
-     Valt de publicatiedatum in het verleden, dan is dat een signaal:
-     de doorlooptijd is korter dan gebruikelijk. */
-  return {
-    intakeDone: v.plan.intakeDone || new Date().toISOString(),
-    publishDate: d(-90),
-    firstShortlist: d(-75),
-    hmInterviewsFrom: d(-68),
-    decisionBy: d(-60),
-    offerBy: d(-56),
-    feedbackSlaHours: ud.slaHours,
-    evalDays: ud.evalDays,
-    notes: v.plan.notes,
+  const ud = priorityDefaults(v);
+  const today = startOfToday();
+  const available = daysUntil(start);
+  const at = (n) => { const x = new Date(today); x.setDate(x.getDate() + Math.max(0, n)); x.setHours(9, 0, 0, 0); return x.toISOString(); };
+
+  const out = {
+    intakeDone: v.plan.intakeDone || today.toISOString(),
+    feedbackSlaHours: ud.slaHours, evalDays: ud.evalDays, notes: v.plan.notes,
   };
+
+  if (available >= PLAN_IDEAL_DAYS) {
+    /* Ruimte genoeg: gewoon terugrekenen vanaf de startdatum. */
+    PLAN_PHASES.forEach((ph) => { out[ph.key] = at(available - ph.days); });
+  } else if (available > 1) {
+    /* Minder tijd dan ideaal. De startdatum blijft leidend, dus de fasen worden
+       samengeperst tussen vandaag en de start — nooit terug in de tijd. */
+    PLAN_PHASES.forEach((ph) => { out[ph.key] = at(Math.min(available - 1, Math.round(available * ph.frac))); });
+  } else {
+    /* De startdatum is vandaag of al geweest: alles op vandaag, en de
+       waarschuwing hieronder vertelt dat de datum niet meer haalbaar is. */
+    PLAN_PHASES.forEach((ph) => { out[ph.key] = at(0); });
+  }
+  return out;
+}
+
+/* Wat er aan de planning niet klopt. Adviserend, nooit blokkerend.
+   Bij een vacature die al loopt is een publicatiedatum in het verleden geen
+   fout maar een feit, dus dan zwijgen we daarover. */
+const LIVE_STATUSES = ["HANDOVER", "ACTIVE", "INTERVIEWING", "OFFER", "CLOSED"];
+
+function planWarnings(v) {
+  const out = [];
+  const start = v.need.desiredStartDate;
+  const live = LIVE_STATUSES.includes(v.status);
+  if (!start) { out.push("Zonder gewenste startdatum kan de planning niet worden teruggerekend."); return out; }
+
+  const available = daysUntil(start);
+  if (available < 0) out.push("De gewenste startdatum ligt in het verleden. Zet er een haalbare datum voor; de hele planning hangt eraan.");
+  else if (available < PLAN_IDEAL_DAYS) {
+    out.push("Er zitten " + available + " dagen tot de startdatum, waar een vacature normaal ongeveer " +
+      PLAN_IDEAL_DAYS + " dagen doorlooptijd vraagt. De fasen zijn samengeperst — bespreek of de startdatum " +
+      "haalbaar is of dat er extra sourcinginzet nodig is.");
+  }
+
+  if (v.plan.offerBy && start) {
+    const gap = Math.round((new Date(start) - new Date(v.plan.offerBy)) / 86400000);
+    if (gap < PLAN_NOTICE_DAYS) {
+      out.push("Tussen het aanbod en de startdatum zit " + gap + " dagen. Twee maanden opzegtermijn is gebruikelijk, " +
+        "dus reken op een latere start of een eerder aanbod.");
+    }
+  }
+
+  if (!live) {
+    PLAN_PHASES.forEach((ph) => {
+      const d = v.plan[ph.key];
+      if (d && daysUntil(d) < 0) out.push(ph.label + " staat op " + fmtDate(d) + " — dat is verleden tijd.");
+    });
+  }
+
+  if (v.need.latestStartDate && start && new Date(v.need.latestStartDate) < new Date(start)) {
+    out.push("De laatst acceptabele startdatum ligt vóór de gewenste startdatum.");
+  }
+  return out;
 }
 
 function priorityDefaults(v) {
@@ -3405,6 +3465,432 @@ function renderStrategyPackText(v) {
 "use strict";
 
 /* =====================================================================
+   PDF maken, in de pagina zelf.
+
+   De drie documenten moeten te downloaden zijn als pdf, niet alleen te
+   printen of te kopiëren. Een externe pdf-bibliotheek kan niet: de
+   beveiliging van de weergave blokkeert scripts van andere domeinen. Dus
+   schrijven we hier zelf een pdf — alleen wat we nodig hebben: Helvetica,
+   koppen, opsommingen, sleutel-waarderegels, tabellen en een CGI-hoofding.
+
+   De inhoud komt uit dezelfde documentopbouw als op het scherm: de HTML
+   van het document wordt doorlopen en omgezet in tekstblokken. Zo kan de
+   pdf nooit iets anders bevatten dan wat je in de app ziet staan.
+   ===================================================================== */
+
+/* ---------- tekenbreedtes ----------
+   De echte Helvetica-breedtes (per 1000 eenheden) voor de tekens die in een
+   Nederlandse vacaturetekst voorkomen. Daarmee klopt het afbreken van regels
+   precies, in plaats van dat we het schatten. */
+const HELV_W = (function () {
+  const w = {};
+  const set = (from, to, val) => { for (let c = from; c <= to; c++) w[c] = val; };
+  const one = (ch, val) => { w[ch.charCodeAt(0)] = val; };
+  set(32, 255, 556);                       /* redelijke standaard voor de rest */
+  one(" ", 278); one("!", 278); one('"', 355); one("#", 556); one("$", 556);
+  one("%", 889); one("&", 667); one("'", 191); one("(", 333); one(")", 333);
+  one("*", 389); one("+", 584); one(",", 278); one("-", 333); one(".", 278);
+  one("/", 278); set(48, 57, 556); one(":", 278); one(";", 278); one("<", 584);
+  one("=", 584); one(">", 584); one("?", 556); one("@", 1015);
+  one("A", 667); one("B", 667); one("C", 722); one("D", 722); one("E", 667);
+  one("F", 611); one("G", 778); one("H", 722); one("I", 278); one("J", 500);
+  one("K", 667); one("L", 556); one("M", 833); one("N", 722); one("O", 778);
+  one("P", 667); one("Q", 778); one("R", 722); one("S", 667); one("T", 611);
+  one("U", 722); one("V", 667); one("W", 944); one("X", 667); one("Y", 667);
+  one("Z", 611); one("[", 278); one("\\", 278); one("]", 278); one("^", 469);
+  one("_", 556); one("`", 333);
+  one("a", 556); one("b", 556); one("c", 500); one("d", 556); one("e", 556);
+  one("f", 278); one("g", 556); one("h", 556); one("i", 222); one("j", 222);
+  one("k", 500); one("l", 222); one("m", 833); one("n", 556); one("o", 556);
+  one("p", 556); one("q", 556); one("r", 333); one("s", 500); one("t", 278);
+  one("u", 556); one("v", 500); one("w", 722); one("x", 500); one("y", 500);
+  one("z", 500); one("{", 334); one("|", 260); one("}", 334); one("~", 584);
+  w[0x92] = 191; w[0x91] = 191; w[0x93] = 333; w[0x94] = 333;   /* aanhalingstekens */
+  w[0x96] = 556; w[0x97] = 1000; w[0x85] = 1000; w[0xb7] = 278; /* streepjes, puntjes, middenpunt */
+  return w;
+})();
+
+/* Vet is iets breder. Eén factor is nauwkeurig genoeg zolang we regels op
+   iets minder dan de volle breedte afbreken. */
+const BOLD_FACTOR = 1.07;
+
+function pdfTextWidth(text, size, bold) {
+  let units = 0;
+  const bytes = winAnsi(text);
+  for (let i = 0; i < bytes.length; i++) units += (HELV_W[bytes[i]] || 556);
+  return (units / 1000) * size * (bold ? BOLD_FACTOR : 1);
+}
+
+/* ---------- tekens ----------
+   Een pdf met Helvetica gebruikt WinAnsiEncoding. Voor bijna alles is dat
+   Latin-1; de typografische tekens die wij gebruiken hebben een eigen plek. */
+const WINANSI_SPECIAL = {
+  0x20ac: 0x80, 0x201a: 0x82, 0x201e: 0x84, 0x2026: 0x85, 0x2020: 0x86,
+  0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95,
+  0x2013: 0x96, 0x2014: 0x97, 0x2122: 0x99,
+};
+
+function winAnsi(text) {
+  const out = [];
+  const s = String(text === null || text === undefined ? "" : text);
+  for (let i = 0; i < s.length; i++) {
+    const cp = s.codePointAt(i);
+    if (cp > 0xffff) i++;
+    if (WINANSI_SPECIAL[cp] !== undefined) { out.push(WINANSI_SPECIAL[cp]); continue; }
+    if (cp < 256) { out.push(cp); continue; }
+    out.push(0x3f);                                    /* onbekend teken: ? */
+  }
+  return out;
+}
+
+/* Een tekenreeks in een pdf: ( ) en \ moeten worden ontweken. Regeleindes
+   horen niet in een tekstregel: de opmaak bepaalt waar een regel eindigt. */
+function pdfString(text) {
+  const bytes = winAnsi(String(text === null || text === undefined ? "" : text).replace(/[\r\n]+/g, " "));
+  let out = "";
+  bytes.forEach((b) => {
+    if (b === 0x28 || b === 0x29 || b === 0x5c) out += "\\" + String.fromCharCode(b);
+    else if (b < 32 || b > 126) out += "\\" + ("00" + b.toString(8)).slice(-3);
+    else out += String.fromCharCode(b);
+  });
+  return "(" + out + ")";
+}
+
+/* ---------- de pdf zelf ----------
+   A4, marges van 48 punt, Helvetica en Helvetica-Bold. Streams worden niet
+   gecomprimeerd: dat scheelt code, en een paar tientallen kilobytes is voor
+   een document van vijf pagina's geen probleem. */
+const PDF = {
+  W: 595.28, H: 841.89, ML: 52, MR: 52, MT: 56, MB: 58,
+  RED: "0.890 0.098 0.216", INK: "0.10 0.10 0.12", GREY: "0.42 0.42 0.46", LINE: "0.85 0.85 0.88",
+};
+
+function pdfWriter(meta) {
+  const pages = [];
+  let ops = [];
+  let y = 0;
+  const contentW = PDF.W - PDF.ML - PDF.MR;
+
+  function newPage() {
+    if (ops.length) pages.push(ops);
+    ops = [];
+    y = PDF.H - PDF.MT;
+    header();
+  }
+
+  function text(str, x, yy, size, bold, colour) {
+    ops.push("BT", "/" + (bold ? "F2" : "F1") + " " + size + " Tf",
+      (colour || PDF.INK) + " rg", "1 0 0 1 " + x.toFixed(2) + " " + yy.toFixed(2) + " Tm",
+      pdfString(str) + " Tj", "ET");
+  }
+  function rect(x, yy, w, h, colour) {
+    ops.push(colour + " rg", x.toFixed(2) + " " + yy.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re f");
+  }
+
+  function header() {
+    text("CGI", PDF.ML, y - 16, 19, true, PDF.RED);
+    text("Retail & Consumer Services Nederland", PDF.ML + 40, y - 15, 8.5, false, PDF.GREY);
+    const right = meta.kind || "";
+    text(right, PDF.W - PDF.MR - pdfTextWidth(right, 8.5, true), y - 8, 8.5, true, PDF.GREY);
+    const sub = [meta.internalId, meta.date].filter(Boolean).join("  ·  ");
+    text(sub, PDF.W - PDF.MR - pdfTextWidth(sub, 8.5, false), y - 20, 8.5, false, PDF.GREY);
+    rect(PDF.ML, y - 30, contentW, 1.6, PDF.RED);
+    y -= 52;
+  }
+
+  function room(h) { if (y - h < PDF.MB) newPage(); }
+
+  /* Regels afbreken op woordgrenzen, met een kleine marge zodat de
+     benadering voor vet nooit over de rand loopt. */
+  function wrap(str, size, bold, width) {
+    const words = String(str || "").split(/\s+/).filter(Boolean);
+    const max = width * 0.995;
+    const lines = [];
+    let line = "";
+    words.forEach((w) => {
+      const test = line ? line + " " + w : w;
+      if (pdfTextWidth(test, size, bold) <= max || !line) line = test;
+      else { lines.push(line); line = w; }
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
+
+  const api = {
+    heading1(str) {
+      room(34 + 30);                                   /* geen kop zonder tekst eronder */
+      const lines = wrap(str, 17, true, contentW);
+      lines.forEach((ln) => { room(22); text(ln, PDF.ML, y - 15, 17, true); y -= 21; });
+      y -= 8;
+    },
+    heading2(str) {
+      room(30 + 32);
+      y -= 10;
+      const lines = wrap(str.toUpperCase(), 9, true, contentW);
+      lines.forEach((ln) => { room(16); text(ln, PDF.ML, y - 8, 9, true, PDF.GREY); y -= 12; });
+      rect(PDF.ML, y - 1, contentW, 0.6, PDF.LINE);
+      y -= 12;
+    },
+    heading3(str) {
+      room(24 + 30);
+      y -= 6;
+      wrap(str, 11.5, true, contentW).forEach((ln) => { room(16); text(ln, PDF.ML, y - 10, 11.5, true); y -= 15; });
+      y -= 2;
+    },
+    paragraph(str, opts) {
+      const o = opts || {};
+      const size = o.size || 10;
+      const colour = o.grey ? PDF.GREY : PDF.INK;
+      wrap(str, size, !!o.bold, contentW - (o.indent || 0)).forEach((ln) => {
+        room(15);
+        text(ln, PDF.ML + (o.indent || 0), y - size, size, !!o.bold, colour);
+        y -= size * 1.42;
+      });
+      y -= 4;
+    },
+    bullet(str) {
+      const lines = wrap(str, 10, false, contentW - 16);
+      room(lines.length > 1 ? 29 : 15);
+      lines.forEach((ln, i) => {
+        room(15);
+        if (i === 0) text("\u2022", PDF.ML + 4, y - 10, 9, false, PDF.RED);
+        text(ln, PDF.ML + 16, y - 10, 10, false);
+        y -= 14.2;
+      });
+      y -= 1;
+    },
+    keyValue(k, v2) {
+      const kw = 140;
+      const lines = wrap(v2, 10, false, contentW - kw - 10);
+      room(15);
+      text(k, PDF.ML, y - 10, 9, false, PDF.GREY);
+      lines.forEach((ln, i) => {
+        if (i > 0) room(14);
+        text(ln, PDF.ML + kw, y - 10, 10, false);
+        y -= 13.6;
+      });
+      y -= 2;
+    },
+    tableRow(cells, opts) {
+      const o = opts || {};
+      const cols = cells.length;
+      const w = contentW / cols;
+      const wrapped = cells.map((c, i) => wrap(c, 9.5, !!o.head, (i === cols - 1 ? w * 1.6 : w) - 8));
+      const rows = Math.max.apply(null, wrapped.map((x) => x.length));
+      room(rows * 13 + 4);
+      for (let r = 0; r < rows; r++) {
+        wrapped.forEach((lines, i) => {
+          if (!lines[r]) return;
+          text(lines[r], PDF.ML + i * w, y - 9, 9.5, !!o.head, o.head ? PDF.GREY : PDF.INK);
+        });
+        y -= 13;
+      }
+      rect(PDF.ML, y + 1, contentW, 0.5, PDF.LINE);
+      y -= 5;
+    },
+    spacer(h) { y -= (h || 8); },
+    rule() { room(10); rect(PDF.ML, y - 4, contentW, 0.6, PDF.LINE); y -= 12; },
+    footnote(str) {
+      y -= 8;
+      room(24);
+      rect(PDF.ML, y, contentW, 0.6, PDF.LINE);
+      y -= 6;
+      wrap(str, 8, false, contentW).forEach((ln) => { room(12); text(ln, PDF.ML, y - 7, 8, false, PDF.GREY); y -= 10; });
+    },
+    finish() {
+      if (ops.length) pages.push(ops);
+      return pages;
+    },
+  };
+
+  newPage();
+  return api;
+}
+
+/* De pdf-bytes samenstellen. Vier vaste objecten plus twee per pagina. */
+function pdfBytes(pages, meta) {
+  const objects = [];
+  const add = (body) => { objects.push(body); return objects.length; };
+
+  const pageIds = [];
+  const contentIds = [];
+  pages.forEach(() => { pageIds.push(0); contentIds.push(0); });
+
+  /* 1 catalog, 2 pages, 3 font regular, 4 font bold */
+  const catalogId = add("<< /Type /Catalog /Pages 2 0 R >>");
+  const pagesId = add("");
+  const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const boldId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+
+  pages.forEach((ops, i) => {
+    const nr = "Pagina " + (i + 1) + " van " + pages.length;
+    const footer = ["BT", "/F1 8 Tf", PDF.GREY + " rg",
+      "1 0 0 1 " + (PDF.W - PDF.MR - pdfTextWidth(nr, 8, false)).toFixed(2) + " " + (PDF.MB - 26).toFixed(2) + " Tm",
+      pdfString(nr) + " Tj", "ET"];
+    const mark = meta.footer
+      ? ["BT", "/F1 8 Tf", PDF.GREY + " rg", "1 0 0 1 " + PDF.ML + " " + (PDF.MB - 26).toFixed(2) + " Tm",
+        pdfString(meta.footer) + " Tj", "ET"]
+      : [];
+    const stream = ops.concat(footer, mark).join("\n");
+    const cid = add("<< /Length " + winAnsi(stream).length + " >>\nstream\n" + stream + "\nendstream");
+    contentIds[i] = cid;
+    pageIds[i] = add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PDF.W.toFixed(2) + " " + PDF.H.toFixed(2) +
+      "] /Resources << /Font << /F1 " + fontId + " 0 R /F2 " + boldId + " 0 R >> >> /Contents " + cid + " 0 R >>");
+  });
+
+  objects[pagesId - 1] = "<< /Type /Pages /Count " + pages.length + " /Kids [" +
+    pageIds.map((id) => id + " 0 R").join(" ") + "] >>";
+
+  /* Alles achter elkaar, met de byteposities voor de kruisverwijstabel. */
+  let body = "%PDF-1.4\n%âãÏÓ\n";
+  const offsets = [];
+  objects.forEach((obj, i) => {
+    offsets.push(winAnsi(body).length);
+    body += (i + 1) + " 0 obj\n" + obj + "\nendobj\n";
+  });
+  const xrefAt = winAnsi(body).length;
+  body += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  offsets.forEach((off) => { body += ("0000000000" + off).slice(-10) + " 00000 n \n"; });
+  body += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R" +
+    " /Info << /Title " + pdfString(meta.title || "") + " /Producer " + pdfString("CGI Retail Hiring Studio") + " >> >>\n" +
+    "startxref\n" + xrefAt + "\n%%EOF\n";
+
+  return new Uint8Array(winAnsi(body));
+}
+
+/* ---------- van documentopbouw naar pdf ----------
+   De documenten bestaan al als HTML. Die lopen we door, zodat de pdf per
+   definitie hetzelfde bevat als het scherm en er geen tweede versie van de
+   inhoud ontstaat die uit elkaar kan lopen. */
+function pdfFromDocumentHtml(html, meta) {
+  const root = document.createElement("div");
+  root.innerHTML = html;
+  const w = pdfWriter(meta);
+
+  const walk = (el) => {
+    Array.prototype.forEach.call(el.children, (node) => {
+      const tag = node.tagName.toLowerCase();
+      const txt = (node.textContent || "").replace(/\s+/g, " ").trim();
+      if (node.classList.contains("dochead")) return;         /* de hoofding zet de pdf zelf */
+      if (tag === "h1") { if (txt) w.heading1(txt); return; }
+      if (tag === "h2") { if (txt) w.heading2(txt); return; }
+      if (tag === "h3" || tag === "h4") { if (txt) w.heading3(txt); return; }
+      if (tag === "p") {
+        if (!txt) return;
+        if (node.classList.contains("docfoot")) w.footnote(txt);
+        else w.paragraph(txt, { grey: node.classList.contains("muted") || node.classList.contains("faint") });
+        return;
+      }
+      if (tag === "ul" || tag === "ol") {
+        Array.prototype.forEach.call(node.children, (li) => {
+          const t = (li.textContent || "").replace(/\s+/g, " ").trim();
+          if (t) w.bullet(t);
+        });
+        w.spacer(4);
+        return;
+      }
+      if (tag === "dl") {
+        let key = "";
+        Array.prototype.forEach.call(node.children, (kid) => {
+          const t = (kid.textContent || "").replace(/\s+/g, " ").trim();
+          if (kid.tagName.toLowerCase() === "dt") key = t;
+          else if (key || t) { w.keyValue(key, t); key = ""; }
+        });
+        w.spacer(4);
+        return;
+      }
+      if (tag === "table") {
+        const rows = node.querySelectorAll("tr");
+        Array.prototype.forEach.call(rows, (tr) => {
+          const cells = Array.prototype.map.call(tr.children, (td) => (td.textContent || "").replace(/\s+/g, " ").trim());
+          const head = tr.children.length && tr.children[0].tagName.toLowerCase() === "th";
+          w.tableRow(cells, { head: head });
+        });
+        w.spacer(6);
+        return;
+      }
+      if (tag === "hr") { w.rule(); return; }
+      /* een omhullend element: één niveau dieper kijken */
+      walk(node);
+    });
+  };
+
+  walk(root);
+  return pdfBytes(w.finish(), meta);
+}
+
+/* De drie documenten, elk met hun eigen bestandsnaam en voettekst. */
+function documentPdf(v, kind) {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const safe = (s) => String(s || "document").replace(/[^\wÀ-ɏ -]+/g, "").replace(/\s+/g, "-").slice(0, 60);
+  const specs = {
+    vacaturetekst: { html: () => docVacancyText(v, v.publication.language || "NL"),
+      kind: "VACATURETEKST", name: "vacaturetekst", footer: "Publieke vacaturetekst" },
+    profiel: { html: () => docProfile(v),
+      kind: "PROFIEL VOOR RECRUITMENT", name: "profiel", footer: "Intern document — niet met kandidaten delen" },
+    plan: { html: () => docPlan(v),
+      kind: "RECRUITMENTPLAN EN DEADLINES", name: "recruitmentplan", footer: "Intern document" },
+  };
+  const spec = specs[kind];
+  if (!spec) return null;
+  const meta = { kind: spec.kind, internalId: v.internalId, date: fmtDate(new Date().toISOString()),
+    title: spec.kind + " — " + (v.publicTitle || v.internalId), footer: spec.footer };
+  return { bytes: pdfFromDocumentHtml(spec.html(), meta),
+    filename: "CGI-" + safe(v.publicTitle) + "-" + spec.name + "-" + stamp + ".pdf" };
+}
+
+/* ---------- het aanbieden van het bestand ----------
+   In de gepubliceerde weergave mag de pagina niets zelf downloaden. Ze
+   vraagt de weergave om het bestand aan te bieden; jij bevestigt de naam en
+   pas dan wordt het opgeslagen. In het losse html-bestand is er geen
+   weergave die dat kan doen; daar doet de browser het zelf.
+
+   Zolang we niet weten of het mag, blijft de knop staan. Weten we dat het
+   niet mag, dan verdwijnt de knop en blijven Printen en Kopiëren over. Zo
+   staat er nooit een knop die niets doet.
+   ===================================================================== */
+
+const DL = { mode: "probing", ns: null, promise: null };
+
+function dlProbe() {
+  const c = typeof window !== "undefined" ? window.claude : null;
+  if (!c || typeof c.use !== "function") { DL.mode = "blob"; return null; }
+  DL.promise = Promise.resolve(c.use("downloads")).then(
+    (ns) => {
+      DL.ns = ns || null;
+      DL.mode = ns ? "capability" : "unavailable";
+      if (typeof queueRender === "function") queueRender();
+      return ns;
+    },
+    () => { DL.mode = "unavailable"; if (typeof queueRender === "function") queueRender(); return null; }
+  );
+  return DL.promise;
+}
+
+function dlBlob(filename, bytes, mime) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* Geeft "saved" of "unavailable" terug; alle andere uitkomsten komen als
+   afwijzing met een code terug, zodat de aanroeper er iets over kan zeggen. */
+function saveFile(filename, data, mime) {
+  if (DL.mode === "probing" && DL.promise) return DL.promise.then(() => saveFile(filename, data, mime));
+  if (DL.mode === "blob") { dlBlob(filename, data, mime); return Promise.resolve("saved"); }
+  if (!DL.ns) return Promise.resolve("unavailable");
+  return DL.ns.save({ filename: filename, data: data }).then(() => "saved");
+}
+</script>
+<script>
+"use strict";
+
+/* =====================================================================
    Weergavelaag: hash-routing, gedelegeerde events en een set kleine
    bouwstenen. Velden schrijven direct naar de state zodra je het veld
    verlaat.
@@ -3877,8 +4363,11 @@ function tabRequest(v) {
       '<div class="grid g4">' +
       field("Contractvorm", sel(b("need.contractType"), n.contractType, L.contract, { disabled: !ed }), {}) +
       field("Uren per week", inp(b("need.hoursPerWeek"), n.hoursPerWeek, { type: "number", disabled: !ed }), {}) +
-      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate), { type: "date", disabled: !ed }), { required: true }) +
-      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate), { type: "date", disabled: !ed }), {}) +
+      field("Gewenste startdatum", inp(b("need.desiredStartDate"), inputDate(n.desiredStartDate),
+        { type: "date", disabled: !ed, min: inputDate(startOfToday().toISOString()) }), { required: true,
+        hint: "De hele planning voor recruitment wordt hiervanaf teruggerekend." }) +
+      field("Laatst acceptabele startdatum", inp(b("need.latestStartDate"), inputDate(n.latestStartDate),
+        { type: "date", disabled: !ed, min: inputDate(n.desiredStartDate || startOfToday().toISOString()) }), {}) +
       "</div>" +
       '<div class="grid g2">' +
       field("Salarisrange minimum", inp(b("need.salaryMin"), n.salaryMin, { type: "number", disabled: !ed }), { visibility: "INTERNAL" }) +
@@ -4642,26 +5131,32 @@ function planCard(v) {
   const p = v.plan;
   const ed = can("vacancy.editRecruitment");
   const b = (path) => bindPath(v, path);
-  const late = p.publishDate && daysUntil(p.publishDate) < 0 && v.status === "CONCEPT";
+  const warns = planWarnings(v);
+  /* Een mijlpaal die nog moet gebeuren kan niet in het verleden liggen. */
+  const today = inputDate(startOfToday().toISOString());
+  const dateField = (label, key, opts) => field(label,
+    inp(b("plan." + key), inputDate(p[key]), Object.assign({ type: "date", disabled: !ed }, opts || {})),
+    { required: false });
+
   return card("Planning en deadlines",
-    '<p class="small muted">Teruggerekend vanaf de gewenste startdatum, met ongeveer acht weken tussen aanbod en start voor de opzegtermijn. ' +
-    "Alles blijft handmatig aanpasbaar.</p>" +
-    (late ? note("<p>De voorgestelde publicatiedatum ligt in het verleden. De doorlooptijd is korter dan gebruikelijk — " +
-      "bespreek of de startdatum haalbaar is of dat er extra inzet nodig is.</p>", "warn") : "") +
+    '<p class="small muted">Teruggerekend vanaf de gewenste startdatum. Die datum is leidend, en er wordt nooit in het ' +
+    "verleden gepland: is er minder tijd dan de gebruikelijke dertien weken, dan worden de fasen samengeperst tussen " +
+    "vandaag en de startdatum. Alles blijft handmatig aanpasbaar.</p>" +
+    (warns.length ? note(warns.map((w) => "<p>· " + esc(w) + "</p>").join(""), "warn") : "") +
     '<div class="grid g3">' +
-    field("Intake afgerond", inp(b("plan.intakeDone"), inputDate(p.intakeDone), { type: "date", disabled: !ed }), { required: false }) +
-    field("Vacature live", inp(b("plan.publishDate"), inputDate(p.publishDate), { type: "date", disabled: !ed }), { required: false }) +
-    field("Eerste shortlist bij hiring manager", inp(b("plan.firstShortlist"), inputDate(p.firstShortlist), { type: "date", disabled: !ed }), { required: false }) +
-    field("Hiring-managerinterviews vanaf", inp(b("plan.hmInterviewsFrom"), inputDate(p.hmInterviewsFrom), { type: "date", disabled: !ed }), { required: false }) +
-    field("Besluit over finale kandidaten", inp(b("plan.decisionBy"), inputDate(p.decisionBy), { type: "date", disabled: !ed }), { required: false }) +
-    field("Aanbod uiterlijk uit", inp(b("plan.offerBy"), inputDate(p.offerBy), { type: "date", disabled: !ed }), { required: false }) +
+    dateField("Intake afgerond", "intakeDone") +
+    dateField("Vacature live", "publishDate", { min: today }) +
+    dateField("Eerste shortlist bij hiring manager", "firstShortlist", { min: today }) +
+    dateField("Hiring-managerinterviews vanaf", "hmInterviewsFrom", { min: today }) +
+    dateField("Besluit over finale kandidaten", "decisionBy", { min: today }) +
+    dateField("Aanbod uiterlijk uit", "offerBy", { min: today }) +
     "</div>" +
     '<div class="grid g3">' +
     field("Feedbacktermijn hiring manager (uren)", inp(b("plan.feedbackSlaHours"), p.feedbackSlaHours, { type: "number", min: 4, disabled: !ed }), { required: false,
       hint: "Binnen deze termijn geeft de hiring manager terugkoppeling op doorgezette kandidaten." }) +
     field("Evaluatiemoment (werkdagen)", inp(b("plan.evalDays"), p.evalDays, { type: "number", min: 1, disabled: !ed }), { required: false }) +
     '<div class="field"><div class="field-head"><label>&nbsp;</label></div>' +
-      (can("vacancy.editRecruitment") ? btn("Planning voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) : "") + "</div>" +
+      (ed ? btn("Planning opnieuw voorstellen", "proposePlan", { vid: v.id }, { variant: "outline" }) : "") + "</div>" +
     "</div>" +
     field("Afspraken en beschikbaarheid", area(b("plan.notes"), p.notes, 2, { disabled: !ed }), { required: false, visibility: "INTERNAL",
       hint: "Bijvoorbeeld: vakanties, vaste overlegmomenten of wie waarneemt." }));
@@ -4789,7 +5284,7 @@ function tabLinkedIn(v) {
 
 const DOCS = [
   { id: "vacaturetekst", label: "1. Vacaturetekst", desc: "De publieke tekst, klaar om te publiceren." },
-  { id: "profiel", label: "2. Profielprofiel voor recruitment", desc: "Wie zoeken we, waar vinden we die, en waar let je op." },
+  { id: "profiel", label: "2. Profiel voor recruitment", desc: "Wie zoeken we, waar vinden we die, en waar let je op." },
   { id: "plan", label: "3. Recruitmentplan en deadlines", desc: "Aanpak, planning en evaluatiemomenten." },
 ];
 
@@ -4837,7 +5332,7 @@ function docVacancyTextPlain(v, lang) {
 
 function docProfile(v) {
   const s = v.strategy, p = v.profile, sc = v.recruiterScript;
-  const head = docHead(v, "Profielprofiel — " + (v.publicTitle || "vacature"), "Voor recruitment");
+  const head = docHead(v, "Profiel voor recruitment — " + (v.publicTitle || "vacature"), "Voor recruitment");
   if (!s) {
     return head + '<p class="muted">Dit document wordt opgebouwd uit de recruitmentstrategie. Ga naar het tabblad Recruitmentplan ' +
       "en genereer de strategie; daarna staat dit document klaar.</p>";
@@ -4889,7 +5384,7 @@ function docProfile(v) {
 
 function docProfilePlain(v) {
   const s = v.strategy, p = v.profile;
-  const out = ["PROFIELPROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
+  const out = ["PROFIEL VOOR RECRUITMENT — " + v.publicTitle + " (" + v.internalId + ")", ""];
   out.push("Aangevraagd door: " + (userName(v.hiringManagerId) || "—") + " | Recruiter: " + (userName(v.recruiterId) || "—"));
   out.push("Prioriteit: " + L.priorityShort[v.priority.level] +
     " | Startdatum: " + fmtDate(v.need.desiredStartDate), "");
@@ -5013,6 +5508,14 @@ function docPlanPlain(v) {
   return out.join("\n");
 }
 
+/* De platte tekst van één document. Dit is ook het uitwijkbestand als de
+   weergave geen pdf mag aanbieden. */
+function documentPlain(v, kind, lang) {
+  if (kind === "profiel") return docProfilePlain(v);
+  if (kind === "plan") return docPlanPlain(v);
+  return docVacancyTextPlain(v, lang || v.publication.language || "NL");
+}
+
 /* ---------- tab: documenten ---------- */
 
 function tabDocs(v) {
@@ -5023,9 +5526,18 @@ function tabDocs(v) {
   const plain = which === "profiel" ? docProfilePlain(v) : which === "plan" ? docPlanPlain(v) : docVacancyTextPlain(v, lang);
   const langs = Array.from(new Set(v.textBlocks.map((x) => x.lang)));
 
+  const canDownload = DL.mode !== "unavailable";
+  const dlBtn = (kind, label, small) =>
+    btn(label, "downloadPdf", { vid: v.id, kind: kind, lang: lang },
+      { variant: small ? "outline" : "primary", sm: !!small });
+
   const picker = '<section class="card noprint"><div class="card-body" style="padding-top:16px">' +
-    '<p class="small muted">Drie uitvoerdocumenten. Klik <b>Printen</b> voor een schone versie zonder navigatie — ' +
-    "in het printvenster kies je “Opslaan als PDF”. Of kopieer de platte tekst voor een mail of Word.</p>" +
+    '<p class="small muted">Drie uitvoerdocumenten. ' +
+    (canDownload
+      ? "Download het document als pdf, of kopieer de platte tekst voor een mail of Word. " +
+        "<b>Printen</b> geeft een schone versie zonder navigatie."
+      : "Deze weergave mag geen bestanden aanbieden. Klik <b>Printen</b> en kies in het printvenster " +
+        "“Opslaan als PDF”, of kopieer de platte tekst.") + "</p>" +
     '<div class="grid g3">' + DOCS.map((d) =>
       '<a href="' + base + "?doc=" + d.id + (which === "vacaturetekst" && d.id === "vacaturetekst" ? "&lang=" + lang : "") + '" ' +
       'class="subcard' + (d.id === which ? " tint" : "") + '" style="color:inherit;text-decoration:none;gap:4px' +
@@ -5033,13 +5545,19 @@ function tabDocs(v) {
       "<p><b>" + esc(d.label) + "</b></p>" +
       '<p class="small muted">' + esc(d.desc) + "</p>" +
       (d.id === which ? '<p class="xs" style="color:var(--accent)">Nu geopend</p>' : "") + "</a>").join("") + "</div>" +
-    '<div class="row">' + btn("Printen", "print", {}, {}) + copyBtn(plain, "Kopieer als tekst") +
+    '<div class="row">' + (canDownload ? dlBtn(which, "Download als pdf") : "") +
+      btn("Printen", "print", {}, {}) + copyBtn(plain, "Kopieer als tekst") +
       (which === "vacaturetekst" && langs.length > 1
         ? '<span class="row" style="margin-left:8px"><span class="xs faint">Taal:</span>' +
           langs.map((lg) => '<a class="chip' + (lg === lang ? " accent" : "") + '" style="text-decoration:none" href="' +
             base + "?doc=vacaturetekst&lang=" + lg + '">' + esc(L.outLang[lg]) + "</a>").join("") + "</span>"
         : "") +
-    "</div></div></section>";
+    "</div>" +
+    (canDownload
+      ? '<div class="row" style="margin-top:10px"><span class="xs faint">Los downloaden:</span>' +
+        DOCS.map((d) => dlBtn(d.id, d.label.replace(/^\d+\.\s*/, ""), true)).join("") + "</div>"
+      : "") +
+    "</div></section>";
 
   return '<div class="stack stack-20">' + picker + '<div class="paper">' + body + "</div></div>";
 }
@@ -5484,6 +6002,44 @@ const ACTIONS = {
   goto: (d) => go(d.href),
   clearFilters: () => go("#/" + route.page),
   print: () => { window.print(); return false; },
+
+  /* Downloaden als pdf. De pdf wordt hier in de pagina gemaakt uit dezelfde
+     documentopbouw als op het scherm, dus hij kan nooit afwijken van wat je
+     ziet. Mag de weergave geen pdf aanbieden, dan gaat hetzelfde document
+     als tekstbestand mee — en dat zeggen we ook. */
+  downloadPdf: (d, el) => {
+    const v = vacancy(d.vid);
+    if (!v) return false;
+    const doc = documentPdf(v, d.kind);
+    if (!doc) { toast("Onbekend document."); return false; }
+    if (el) { el.disabled = true; setTimeout(() => { el.disabled = false; }, 2500); }
+
+    const fallback = () => {
+      const txt = documentPlain(v, d.kind, d.lang);
+      return saveFile(doc.filename.replace(/\.pdf$/, ".md"), txt, "text/markdown").then(
+        (res) => toast(res === "saved"
+          ? "Pdf mag niet in deze weergave. Hetzelfde document is als tekstbestand (.md) opgeslagen."
+          : "Downloaden kan niet in deze weergave. Gebruik Printen of Kopieer als tekst."),
+        () => toast("Downloaden kan niet in deze weergave. Gebruik Printen of Kopieer als tekst."));
+    };
+
+    saveFile(doc.filename, doc.bytes).then(
+      (res) => {
+        if (res === "saved") toast("Pdf aangeboden: " + doc.filename);
+        else toast("Deze weergave mag geen bestanden aanbieden. Gebruik Printen of Kopieer als tekst.");
+      },
+      (err) => {
+        const code = err && err.code;
+        if (code === "declined") { toast("Download afgebroken. Er is niets opgeslagen."); return; }
+        if (code === "rate_limited") { toast("Er staat al een downloadvraag open. Bevestig of sluit die eerst."); return; }
+        if (code === "extension_not_enabled" || code === "rejected_extension") { fallback(); return; }
+        if (code === "too_large") { toast("Het document is te groot om aan te bieden (meer dan 16 MB)."); return; }
+        toast("Downloaden lukte niet" + (err && err.message ? ": " + err.message : "") +
+          ". Gebruik Printen of Kopieer als tekst.");
+      }
+    );
+    return false;
+  },
   resetDemo: () => { resetState(); toast("De voorbeeldgegevens staan weer klaar."); },
   importDemo: () => {
     const text = (SCRATCH.importText || "").trim();
@@ -6256,6 +6812,7 @@ window.addEventListener("hashchange", onRoute);
 
 /* Eerder werk terughalen. Zonder opslag blijft alles werken, maar dan is een
    herlaadactie wél definitief — dat zeggen we dan ook. */
+dlProbe();
 takeSeedSnapshot();
 const restored = loadState();
 if (!location.hash) location.hash = "#/vacatures";

@@ -464,6 +464,36 @@ await step("stap 5 maakt het hele plan in één klik", async () => {
   if (!got.s || !got.f || !got.sc || !got.li || !got.pl || !got.w) throw new Error("niet alles gemaakt: " + JSON.stringify(got));
 });
 
+await step("de planning plant nooit terug in de tijd", async () => {
+  const KEYS = ["publishDate", "firstShortlist", "hmInterviewsFrom", "decisionBy", "offerBy"];
+  const uitkomst = await p.evaluate((keys) => {
+    const day = 86400000;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const bron = DB.vacancies[0];
+    return [200, 90, 30, 5, 0, -40].map((off) => {
+      const v = JSON.parse(JSON.stringify(bron));
+      v.need.desiredStartDate = new Date(today.getTime() + off * day).toISOString();
+      const plan = proposePlan(v) || {};
+      const dag = (d) => new Date(d).toISOString().slice(0, 10);      /* op de dag, niet op het uur */
+      const start = dag(v.need.desiredStartDate), nu = dag(today);
+      return { off: off,
+        verleden: keys.filter((k) => plan[k] && dag(plan[k]) < nu),
+        naStart: off < 0 ? [] : keys.filter((k) => plan[k] && dag(plan[k]) > start),
+        volgorde: keys.map((k) => plan[k]).filter(Boolean) };
+    });
+  }, KEYS);
+  uitkomst.forEach((r) => {
+    if (r.verleden.length) throw new Error("startdatum over " + r.off + " dagen: " + r.verleden.join(", ") + " ligt in het verleden");
+    if (r.naStart.length) throw new Error("startdatum over " + r.off + " dagen: " + r.naStart.join(", ") + " ligt na de startdatum");
+    r.volgorde.forEach((d, i) => { if (i && d < r.volgorde[i - 1]) throw new Error("mijlpalen in de verkeerde volgorde bij " + r.off); });
+  });
+  await goHash("#/vacature/" + NEW + "/plan");
+  const zonderMin = await p.evaluate(() =>
+    Array.from(document.querySelectorAll('input[type="date"][data-bind*=".plan."]'))
+      .filter((i) => !i.min && !/intakeDone/.test(i.dataset.bind)).map((i) => i.dataset.bind));
+  if (zonderMin.length) throw new Error("datumveld zonder ondergrens: " + zonderMin.join(", "));
+});
+
 await step("de LinkedIn-uitwerking levert drie zoekvarianten met Boolean strings", async () => {
   const li = await p.evaluate((id) => DB.vacancies.find((x) => x.id === id).linkedInStrategy, NEW);
   if (!li.searches || li.searches.length !== 3) throw new Error("geen drie zoekvarianten");
@@ -490,6 +520,34 @@ await step("de drie documenten staan klaar en zijn te printen en te kopiëren", 
     if (!(await p.getByRole("button", { name: "Printen" }).count())) throw new Error("geen printknop bij " + d);
     if (!(await p.getByRole("button", { name: "Kopieer als tekst" }).count())) throw new Error("geen kopieerknop bij " + d);
   }
+});
+
+await step("de drie documenten zijn te downloaden als echte pdf", async () => {
+  await goHash("#/vacature/" + NEW + "/overdracht");
+  const knoppen = await p.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-act="downloadPdf"]')).map((b) => b.dataset.kind));
+  for (const d of ["vacaturetekst", "profiel", "plan"]) {
+    if (!knoppen.includes(d)) throw new Error("geen downloadknop voor " + d);
+  }
+  const pdfs = await p.evaluate((id) => {
+    const v = DB.vacancies.find((x) => x.id === id);
+    return ["vacaturetekst", "profiel", "plan"].map((k) => {
+      const d = documentPdf(v, k);
+      const raw = Array.from(d.bytes).map((b) => String.fromCharCode(b)).join("");
+      return { kind: k, filename: d.filename, size: d.bytes.length,
+        kop: raw.slice(0, 8), eof: raw.trimEnd().slice(-5),
+        pages: (raw.match(/\/Type \/Page[^s]/g) || []).length,
+        xref: /startxref\s+(\d+)\s+%%EOF\s*$/.test(raw.trimEnd()) };
+    });
+  }, NEW);
+  pdfs.forEach((d) => {
+    if (d.kop !== "%PDF-1.4") throw new Error(d.kind + ": geen pdf-kop");
+    if (d.eof !== "%%EOF") throw new Error(d.kind + ": geen pdf-einde");
+    if (!d.xref) throw new Error(d.kind + ": geen kruisverwijstabel");
+    if (!d.pages) throw new Error(d.kind + ": nul pagina's");
+    if (d.size < 2000) throw new Error(d.kind + ": verdacht klein (" + d.size + " bytes)");
+    if (!/\.pdf$/.test(d.filename)) throw new Error(d.kind + ": bestandsnaam " + d.filename);
+  });
 });
 
 await step("document 1 heeft de titel één keer en de tekst met opmaak", async () => {

@@ -209,27 +209,87 @@ function moduleProgress(v) {
    Terugplannen vanaf de gewenste startdatum. Alles blijft handmatig
    aanpasbaar; dit is een voorstel, geen vaste regel. */
 
+/* De mijlpalen, met de ideale afstand tot de startdatum en — als die tijd er
+   niet is — de plek in de resterende doorlooptijd. Ideaal is dertien weken:
+   publiceren op dag 0, aanbod acht weken vóór de start voor de opzegtermijn. */
+const PLAN_PHASES = [
+  { key: "publishDate", label: "Vacature live", days: 90, frac: 0 },
+  { key: "firstShortlist", label: "Eerste shortlist", days: 75, frac: 0.17 },
+  { key: "hmInterviewsFrom", label: "Hiring-managerinterviews", days: 68, frac: 0.24 },
+  { key: "decisionBy", label: "Besluit", days: 60, frac: 0.33 },
+  { key: "offerBy", label: "Aanbod uit", days: 56, frac: 0.38 },
+];
+const PLAN_IDEAL_DAYS = 90;
+const PLAN_NOTICE_DAYS = 56;
+
+function startOfToday() { const d = new Date(); d.setHours(9, 0, 0, 0); return d; }
+
 function proposePlan(v) {
   const start = v.need.desiredStartDate;
-  const ud = priorityDefaults(v);
   if (!start) return null;
-  const d = (offset) => { const x = new Date(start); x.setDate(x.getDate() + offset); x.setHours(9, 0, 0, 0); return x.toISOString(); };
-  /* Uitgangspunt: twee maanden opzegtermijn, dus het aanbod ligt ongeveer
-     acht weken vóór de startdatum. Daarvoor terugrekenend krijg je de
-     data waarop publicatie, shortlist en interviews moeten liggen.
-     Valt de publicatiedatum in het verleden, dan is dat een signaal:
-     de doorlooptijd is korter dan gebruikelijk. */
-  return {
-    intakeDone: v.plan.intakeDone || new Date().toISOString(),
-    publishDate: d(-90),
-    firstShortlist: d(-75),
-    hmInterviewsFrom: d(-68),
-    decisionBy: d(-60),
-    offerBy: d(-56),
-    feedbackSlaHours: ud.slaHours,
-    evalDays: ud.evalDays,
-    notes: v.plan.notes,
+  const ud = priorityDefaults(v);
+  const today = startOfToday();
+  const available = daysUntil(start);
+  const at = (n) => { const x = new Date(today); x.setDate(x.getDate() + Math.max(0, n)); x.setHours(9, 0, 0, 0); return x.toISOString(); };
+
+  const out = {
+    intakeDone: v.plan.intakeDone || today.toISOString(),
+    feedbackSlaHours: ud.slaHours, evalDays: ud.evalDays, notes: v.plan.notes,
   };
+
+  if (available >= PLAN_IDEAL_DAYS) {
+    /* Ruimte genoeg: gewoon terugrekenen vanaf de startdatum. */
+    PLAN_PHASES.forEach((ph) => { out[ph.key] = at(available - ph.days); });
+  } else if (available > 1) {
+    /* Minder tijd dan ideaal. De startdatum blijft leidend, dus de fasen worden
+       samengeperst tussen vandaag en de start — nooit terug in de tijd. */
+    PLAN_PHASES.forEach((ph) => { out[ph.key] = at(Math.min(available - 1, Math.round(available * ph.frac))); });
+  } else {
+    /* De startdatum is vandaag of al geweest: alles op vandaag, en de
+       waarschuwing hieronder vertelt dat de datum niet meer haalbaar is. */
+    PLAN_PHASES.forEach((ph) => { out[ph.key] = at(0); });
+  }
+  return out;
+}
+
+/* Wat er aan de planning niet klopt. Adviserend, nooit blokkerend.
+   Bij een vacature die al loopt is een publicatiedatum in het verleden geen
+   fout maar een feit, dus dan zwijgen we daarover. */
+const LIVE_STATUSES = ["HANDOVER", "ACTIVE", "INTERVIEWING", "OFFER", "CLOSED"];
+
+function planWarnings(v) {
+  const out = [];
+  const start = v.need.desiredStartDate;
+  const live = LIVE_STATUSES.includes(v.status);
+  if (!start) { out.push("Zonder gewenste startdatum kan de planning niet worden teruggerekend."); return out; }
+
+  const available = daysUntil(start);
+  if (available < 0) out.push("De gewenste startdatum ligt in het verleden. Zet er een haalbare datum voor; de hele planning hangt eraan.");
+  else if (available < PLAN_IDEAL_DAYS) {
+    out.push("Er zitten " + available + " dagen tot de startdatum, waar een vacature normaal ongeveer " +
+      PLAN_IDEAL_DAYS + " dagen doorlooptijd vraagt. De fasen zijn samengeperst — bespreek of de startdatum " +
+      "haalbaar is of dat er extra sourcinginzet nodig is.");
+  }
+
+  if (v.plan.offerBy && start) {
+    const gap = Math.round((new Date(start) - new Date(v.plan.offerBy)) / 86400000);
+    if (gap < PLAN_NOTICE_DAYS) {
+      out.push("Tussen het aanbod en de startdatum zit " + gap + " dagen. Twee maanden opzegtermijn is gebruikelijk, " +
+        "dus reken op een latere start of een eerder aanbod.");
+    }
+  }
+
+  if (!live) {
+    PLAN_PHASES.forEach((ph) => {
+      const d = v.plan[ph.key];
+      if (d && daysUntil(d) < 0) out.push(ph.label + " staat op " + fmtDate(d) + " — dat is verleden tijd.");
+    });
+  }
+
+  if (v.need.latestStartDate && start && new Date(v.need.latestStartDate) < new Date(start)) {
+    out.push("De laatst acceptabele startdatum ligt vóór de gewenste startdatum.");
+  }
+  return out;
 }
 
 function priorityDefaults(v) {

@@ -242,6 +242,44 @@ const ACTIONS = {
   goto: (d) => go(d.href),
   clearFilters: () => go("#/" + route.page),
   print: () => { window.print(); return false; },
+
+  /* Downloaden als pdf. De pdf wordt hier in de pagina gemaakt uit dezelfde
+     documentopbouw als op het scherm, dus hij kan nooit afwijken van wat je
+     ziet. Mag de weergave geen pdf aanbieden, dan gaat hetzelfde document
+     als tekstbestand mee — en dat zeggen we ook. */
+  downloadPdf: (d, el) => {
+    const v = vacancy(d.vid);
+    if (!v) return false;
+    const doc = documentPdf(v, d.kind);
+    if (!doc) { toast("Onbekend document."); return false; }
+    if (el) { el.disabled = true; setTimeout(() => { el.disabled = false; }, 2500); }
+
+    const fallback = () => {
+      const txt = documentPlain(v, d.kind, d.lang);
+      return saveFile(doc.filename.replace(/\.pdf$/, ".md"), txt, "text/markdown").then(
+        (res) => toast(res === "saved"
+          ? "Pdf mag niet in deze weergave. Hetzelfde document is als tekstbestand (.md) opgeslagen."
+          : "Downloaden kan niet in deze weergave. Gebruik Printen of Kopieer als tekst."),
+        () => toast("Downloaden kan niet in deze weergave. Gebruik Printen of Kopieer als tekst."));
+    };
+
+    saveFile(doc.filename, doc.bytes).then(
+      (res) => {
+        if (res === "saved") toast("Pdf aangeboden: " + doc.filename);
+        else toast("Deze weergave mag geen bestanden aanbieden. Gebruik Printen of Kopieer als tekst.");
+      },
+      (err) => {
+        const code = err && err.code;
+        if (code === "declined") { toast("Download afgebroken. Er is niets opgeslagen."); return; }
+        if (code === "rate_limited") { toast("Er staat al een downloadvraag open. Bevestig of sluit die eerst."); return; }
+        if (code === "extension_not_enabled" || code === "rejected_extension") { fallback(); return; }
+        if (code === "too_large") { toast("Het document is te groot om aan te bieden (meer dan 16 MB)."); return; }
+        toast("Downloaden lukte niet" + (err && err.message ? ": " + err.message : "") +
+          ". Gebruik Printen of Kopieer als tekst.");
+      }
+    );
+    return false;
+  },
   resetDemo: () => { resetState(); toast("De voorbeeldgegevens staan weer klaar."); },
   importDemo: () => {
     const text = (SCRATCH.importText || "").trim();
