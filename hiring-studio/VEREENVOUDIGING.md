@@ -277,6 +277,71 @@ Verder in deze ronde:
   verkeerd ge-escaped en matchte daardoor nooit, waardoor elke eis met een werkwoord erin als taak
   werd gelezen.
 
+## Ronde 7: de omschrijving als document lezen
+
+Op een echte omschrijving — een volledige conceptvacature van ruim duizend woorden met kopjes en
+tweeënveertig opsommingsregels — deed de vorige lezer het nog steeds slecht. Hij las per zin en
+kwam met "De rol nadrukkelijk verder dan het uitvoeren van analyses" en "Je bent inhoudelijk
+nieuwsgierig, stelt de juiste vragen en kunt technische keuzes begrijpelijk uitleggen aan zowel
+technische als" — afgekapt, ongrammaticaal, en het zijn eigenschappen en geen taken. De veertien
+verantwoordelijkheden die er letterlijk als opsomming stonden, werden grotendeels genegeerd.
+
+De oorzaak: een hiring manager schrijft geen losse zinnen maar een document. Kopjes en opsommingen
+zijn een veel betrouwbaarder signaal dan het werkwoord in een zin. Dat is nu de basis.
+
+**Structuur eerst.** De tekst wordt in secties geknipt op de kopregels, en per kop wordt bepaald
+waar de sectie over gaat: verantwoordelijkheden en "de functie" leveren taken, "wat we verwachten"
+en "de kandidaat beschikt over" leveren eisen, "Certificeringen" levert certificaten, en
+"afbakening" wordt overgeslagen. Een lange regel die op een dubbele punt eindigt levert zijn laatste
+zin als subkop op, zodat de opsomming onder "Daarbij werk je aan zowel:" bij het juiste kopje hoort.
+Opsommingsregels zijn afzonderlijke items en staan al in de infinitief, dus die krijgen alleen een
+hoofdletter. Heeft de kop een werkwoord, dan lenen regels zonder werkwoord dat: "technische en
+semantische datamodellen" wordt "Werken aan technische en semantische datamodellen".
+
+Resultaat op diezelfde tekst: twintig taken, allemaal letterlijk de verantwoordelijkheden die er
+stonden, plus vierentwintig eisen, zes certificeringen en twee talen met hun niveau.
+
+**Negatieve afbakeningen gaan eruit.** "We zoeken géén senior data architect", "de rol gaat verder
+dan analyses maken", "een Jira-certificering is geen vereiste" — nuttige context voor de hiring
+manager, maar geen taak en geen eis.
+
+**Een fout in de Nederlandse stamvorming opgelost.** De stam van "vertalen" is "vertaal", niet
+"vertal": in een open lettergreep verdubbelt de klinker. Daardoor werd "je vertaalt" niet als
+werkwoord herkend en belandde die regel bij de eisen. `verbStem()` heeft nu vier regels — "-eren"
+wordt "-eer", "-en" eraf, dubbele consonant inkorten, klinker verdubbelen — met de uitzonderingen
+voor "houden" en "verzamelen". Er is een aparte test die die zes vormen controleert.
+
+**Woordorde.** Bij een taakzin die met de je-vorm begint gaat het werkwoord naar de infinitief, en
+in het Nederlands staat die achter het object: "Je vertaalt een businessvraagstuk naar X" wordt "Een
+businessvraagstuk vertalen naar X", niet "Vertalen een businessvraagstuk naar X". Scheidbare
+werkwoorden worden samengevoegd: "je werkt samen met …" wordt "Samenwerken met …".
+
+**Kiezen in plaats van vullen.** Twintig taken passen niet in vijf verwachtingen. Stap 2 en stap 3
+tonen nu een keuzelijst met een teller ("nog drie plekken vrij") in plaats van een knop die alles
+erin zet.
+
+**Meer uit de tekst gehaald.** De genoemde certificeringen komen bovenaan bij de
+certificaatvoorstellen. Bij Taal staat een regel "Uit jouw omschrijving: Nederlands → C1, Engels →
+C1" met een knop om die niveaus over te nemen, met de zin uit je tekst als onderbouwing. Een
+genoemd opleidingsniveau werkt hetzelfde.
+
+## Ronde 7b: taal, opleiding, werkrecht en visum weer vindbaar
+
+Die vier waren niet verdwenen maar wel onvindbaar geworden: "Opleiding" was in ronde 5 een subkopje
+binnen "Ervaring" geworden, en werkrecht, visum en woonplaats zaten onder de vage kop "Praktische
+voorwaarden". Nu:
+
+- Opleiding is weer een eigen kaart, met alle opties en een voorstel uit je omschrijving.
+- "Praktische voorwaarden" heet nu **"Werkrecht, visum en woonplaats"** en zegt in de toelichting dat
+  die drie punten in het blok "Goed om te weten" van de vacature terechtkomen.
+- Bovenaan stap 3 staat een inhoudsopgave met alle zeven onderdelen, met een anker per onderdeel.
+- De stappenrail noemt ze ook: "Taal en niveau, certificaten, ervaring, opleiding, werkrecht en
+  visum, must-haves."
+
+De acceptatietest controleert nu expliciet dat die zeven onderdelen er staan, dat werkrecht, visum,
+woonplaats en opleiding echte velden zijn, en dat de rail ze noemt — zodat ze niet nog een keer
+stilletjes kunnen verdwijnen.
+
 ## Ongewijzigd: de harde grenzen uit de bouwbriefing
 
 - Interne informatie komt niet in publieke output — de scheiding zit in de contextbouwer, niet in

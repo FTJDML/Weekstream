@@ -52,6 +52,20 @@ function tabProfile(v) {
   const dis = { disabled: !ed };
   const sug = suggestFor(v);
   const titleSug = ed ? titleSuggestions(v) : [];
+  const brief = readBrief(v);
+
+  /* Wat er op deze stap staat, met een anker per onderdeel. Zonder dit lijstje
+     is een lange stap een zoekplaatje. */
+  const parts = [
+    ["taal", "Taal en niveau"], ["cert", "Certificaten"], ["ervaring", "Ervaring"],
+    ["opleiding", "Opleiding"], ["vinden", "Waar vinden we dit profiel"],
+    ["werkrecht", "Werkrecht, visum en woonplaats"], ["must", "Must-haves"],
+  ];
+  const toc = '<div class="subcard tint noprint"><p class="eyebrow">Op deze stap</p>' +
+    '<div class="row" style="gap:6px;margin-top:8px">' +
+    parts.map(([id, label]) => '<a class="chip" href="#p-' + id + '" style="text-decoration:none">' + esc(label) + "</a>").join("") +
+    "</div></div>";
+  const anchor = (id) => '<span id="p-' + id + '" style="position:relative;top:-80px"></span>';
 
   /* Taal: Nederlands en Engels staan er altijd in. De vraag is het niveau. */
   const langRows = p.languages.map((l, i) => {
@@ -73,13 +87,35 @@ function tabProfile(v) {
       "</div></div>";
   }).join("");
 
-  return '<div class="stack stack-20">' +
-    ownerNote("vacancy.editProfile") +
+  /* Heeft je omschrijving iets over taal gezegd, dan stellen we dat niveau voor. */
+  const langBrief = brief.languages.filter((x) => {
+    const cur = p.languages.find((l) => l.language.toLowerCase() === x.language.toLowerCase());
+    return !cur || cur.level !== x.level;
+  });
+  const langHint = ed && langBrief.length
+    ? '<div class="subcard tint"><p class="eyebrow">Uit jouw omschrijving</p>' +
+      '<div class="stack stack-6" style="margin-top:8px">' + langBrief.map((x) =>
+        '<p class="small">· <b>' + esc(x.language) + "</b> → " + esc(L.langLevel[x.level] || x.level) +
+        ' <span class="xs faint">“' + esc(x.note.slice(0, 90)) + "”</span></p>").join("") + "</div>" +
+      '<div class="row" style="margin-top:10px">' +
+      btn("Neem deze niveaus over", "applyBriefLanguages", { vid: v.id }, { variant: "outline", sm: true }) + "</div></div>"
+    : "";
 
-    card("Taal",
+  const eduBrief = ed && brief.education && !p.educationLevel
+    ? note("<p><b>Uit jouw omschrijving:</b> opleidingsniveau <b>" + esc(brief.education.level) + "</b>" +
+        (brief.education.field ? ", richting " + esc(brief.education.field) : "") + ".</p>" +
+        '<div class="row">' + btn("Neem over", "applyBriefEducation", { vid: v.id }, { variant: "outline", sm: true }) + "</div>", "info")
+    : "";
+
+  return '<div class="stack stack-20">' +
+    ownerNote("vacancy.editProfile") + toc +
+
+    card("Taal en niveau",
+      anchor("taal") +
       '<p class="small muted">Nederlands en Engels staan er altijd in; de vraag is welk niveau het werk echt vraagt. ' +
       "Het niveau en de reden komen samen in het blok &ldquo;Goed om te weten&rdquo; van de vacature, zodat de eis wordt " +
       "uitgelegd in plaats van alleen gesteld.</p>" +
+      langHint +
       '<div class="stack stack-14">' + langRows + "</div>" +
       (ed && sug.languages.length
         ? '<details class="disclose"><summary>Nog een taal toevoegen</summary><div>' +
@@ -89,10 +125,17 @@ function tabProfile(v) {
         : "")) +
 
     card("Certificaten",
+      anchor("cert") +
       '<p class="small muted">Vermeld alleen wat de werkpraktijk vraagt, met een alternatief waar dat kan. ' +
-      "De lijst zet de certificaten van de herkende rolfamilie bovenaan; je kunt er altijd zelf een toevoegen.</p>" +
+      "Wat jij in je omschrijving noemt staat bovenaan; daarna volgt de lijst van de herkende rolfamilie. " +
+      "Je kunt er altijd zelf een toevoegen.</p>" +
+      (ed && sug.certificates.length
+        ? suggestBlock(v, { kind: "certificates", title: "Voorstellen", items: sug.certificates, max: 12,
+            hint: "Standaard als gewenst toegevoegd. Zet op verplicht als de klant dat eist.",
+            label: (x) => esc(x.name) + (x.alternatives ? ' <span class="xs faint">of ' + esc(x.alternatives) + "</span>" : "") })
+        : "") +
       (ed ? '<div class="row-end"><div class="field" style="flex:1;min-width:260px">' +
-        '<div class="field-head"><label>Uit de lijst kiezen</label></div>' +
+        '<div class="field-head"><label>Of kies uit de volledige lijst</label></div>' +
         sel("newCert", SCRATCH.newCert || "", certificateOptions(v), { placeholder: "Kies een certificaat" }) + "</div>" +
         btn("Toevoegen", "addCertFromList", { vid: v.id }, { variant: "outline", sm: true }) + "</div>" : "") +
       repeat(v, "profile.certificates", p.certificates, {
@@ -105,14 +148,20 @@ function tabProfile(v) {
         ],
       })) +
 
-    card("Ervaring en achtergrond",
+    card("Ervaring",
+      anchor("ervaring") +
       '<div class="grid g4">' +
       field("Minimum relevante ervaring (jaren)", inp(b("profile.minYearsExperience"), p.minYearsExperience, { type: "number", min: 0, disabled: !ed }), { required: false, visibility: "PUBLIC" }) +
       '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.yearsIsHardRequirement"), p.yearsIsHardRequirement, "Aantal jaren is een harde eis", dis) + "</div>" +
       '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.retailExperienceRequired"), p.retailExperienceRequired, "Retailervaring vereist", dis) + "</div>" +
       '<div class="stack stack-6" style="justify-content:flex-end">' + check(b("profile.consultancyExperienceRequired"), p.consultancyExperienceRequired, "Consultancyervaring vereist", dis) + "</div>" +
-      "</div>" +
-      '<h3 style="margin-top:6px">Opleiding</h3>' +
+      "</div>") +
+
+    card("Opleiding",
+      anchor("opleiding") +
+      '<p class="small muted">Alleen invullen als een opleiding echt nodig is. Staat “Vergelijkbare ervaring toegestaan” aan, ' +
+      "dan zegt de vacature dat er ook zonder dat diploma naar je gekeken wordt.</p>" +
+      eduBrief +
       '<div class="row" style="gap:20px">' +
       check(b("profile.educationRequired"), p.educationRequired, "Specifieke opleiding vereist", dis) +
       check(b("profile.equivalentExperienceAllowed"), p.equivalentExperienceAllowed, "Vergelijkbare ervaring toegestaan", dis) +
@@ -125,6 +174,7 @@ function tabProfile(v) {
       "</div>") +
 
     card("Waar vinden we dit profiel?",
+      anchor("vinden") +
       '<p class="small muted">Sourcinghints, geen eisen. Deze velden vullen de LinkedIn-search en de talentpersona&rsquo;s ' +
       "in de opdracht aan recruitment.</p>" +
       '<div class="grid g2">' +
@@ -132,7 +182,7 @@ function tabProfile(v) {
       field("Alternatieve functietitels", inp(b("profile.alternativeTitles"), p.alternativeTitles, dis), { required: false, visibility: "INTERNAL", importance: "SOURCING_HINT" }) +
       "</div>" +
       (titleSug.length
-        ? suggestBlock(v, { kind: "titles", title: "Titels die bij dit profiel passen", items: titleSug, max: 12,
+        ? suggestBlock(v, { kind: "titles", title: "Titels die bij dit profiel passen", items: titleSug, max: 14,
             hint: "Vink aan wat je wil laten zoeken; ze komen bij de titels hierboven te staan.",
             label: (x) => esc(x.title) + ' <span class="xs faint">' + esc(L.titleKind[x.kind] || "") + "</span>" })
         : "") +
@@ -144,26 +194,27 @@ function tabProfile(v) {
       check(b("profile.sectorFlexible"), p.sectorFlexible, "Buiten deze sectoren mag ook", dis) +
       check(b("profile.regionFlexible"), p.regionFlexible, "Buiten de Randstad mag ook", dis) + "</div></div>") +
 
-    card("Praktische voorwaarden",
-      note("<p>Deze voorwaarden worden door de recruiter besproken tijdens de normale screen. " +
-        "De applicatie past ze nooit automatisch toe op een kandidaat en wijst niemand af.</p>", "info") +
-      '<div class="grid g2">' +
-      '<div class="subcard tint">' +
-        check(b("profile.sponsorshipAvailable"), p.sponsorshipAvailable, "Visumsponsoring is mogelijk voor deze vacature", dis) +
-        check(b("profile.workRightRequiredAtStart"), p.workRightRequiredAtStart, "Kandidaat moet op de startdatum zelfstandig in Nederland mogen werken", dis) +
-        check(b("profile.mustBeBasedInNL"), p.mustBeBasedInNL, "Kandidaat moet in Nederland gevestigd of praktisch inzetbaar zijn", dis) +
+    card("Werkrecht, visum en woonplaats",
+      anchor("werkrecht") +
+      note("<p>Deze drie punten bespreekt de recruiter tijdens de normale screen. De applicatie past ze nooit " +
+        "automatisch toe op een kandidaat en wijst niemand af. Ze komen wel in de vacature terecht, in het blok " +
+        "&ldquo;Goed om te weten&rdquo;, zodat een kandidaat het vooraf weet.</p>", "info") +
+      '<div class="stack stack-10">' +
+      check(b("profile.sponsorshipAvailable"), p.sponsorshipAvailable, "Visumsponsoring is mogelijk voor deze vacature", dis) +
+      check(b("profile.workRightRequiredAtStart"), p.workRightRequiredAtStart, "Kandidaat moet op de startdatum zelfstandig in Nederland mogen werken", dis) +
+      check(b("profile.mustBeBasedInNL"), p.mustBeBasedInNL, "Kandidaat moet in Nederland woonachtig of praktisch inzetbaar zijn", dis) +
       "</div>" +
-      field("Toelichting sponsorshipbeleid", area(b("profile.sponsorshipNotes"), p.sponsorshipNotes, 4, dis), { required: false, visibility: "INTERNAL",
-        hint: "Wordt gebruikt in de overdracht aan recruitment, bijvoorbeeld om uit te leggen dat het per vacature verschilt." }) +
-      "</div>") +
+      field("Toelichting op het sponsorshipbeleid", area(b("profile.sponsorshipNotes"), p.sponsorshipNotes, 3, dis), { required: false, visibility: "INTERNAL",
+        hint: "Komt in de overdracht aan recruitment, bijvoorbeeld om uit te leggen dat het per vacature verschilt." })) +
 
     card("Must-haves (maximaal 5)",
+      anchor("must") +
       '<p class="small muted">De eisen waarop je écht selecteert. Ze komen in de vacaturetekst als eis, en in de ' +
       "reviewcriteria voor recruitment. Hou het bij vijf: elke extra eis maakt de pool kleiner.</p>" +
       (ed && sug.mustHaves.length
-        ? suggestBlock(v, { kind: "mustHaves", title: "Voorstellen uit je omschrijving", items: sug.mustHaves, max: 8,
-            hint: "Vink aan wat past; daarna is het jouw tekst en kun je hem aanpassen.",
-            label: (x) => esc(x.text) + ' <span class="xs faint">' + esc(x.from || "") + "</span>" })
+        ? suggestBlock(v, { kind: "mustHaves", title: "Voorstellen", items: sug.mustHaves, max: 16,
+            hint: "Wat jij zelf hebt opgeschreven staat vooraan. Er passen vijf must-haves in een vacature, dus kies de eisen waarop je echt selecteert.",
+            label: (x) => esc(x.text) })
         : "") +
       repeat(v, "profile.mustHaves", p.mustHaves, {
         cardLabel: "Must-have", addLabel: "Zelf een must-have toevoegen", max: 5, editable: ed,

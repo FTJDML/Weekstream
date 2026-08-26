@@ -664,6 +664,43 @@ const ACTIONS = {
       "wat moet er aan het eind staan, en wanneer is het gelukt?");
   },
 
+  /* De taalniveaus die in je omschrijving staan overnemen. Bestaat de taal al,
+     dan wordt alleen het niveau bijgezet; anders komt de taal erbij. */
+  applyBriefLanguages: (d) => {
+    const v = vacancy(d.vid);
+    const found = readBrief(v).languages;
+    if (!found.length) { toast("In je omschrijving staat geen taalniveau."); return; }
+    let n = 0;
+    found.forEach((x) => {
+      const cur = v.profile.languages.find((l) => l.language.toLowerCase() === x.language.toLowerCase());
+      if (cur) {
+        let raakt = false;
+        if (cur.level !== x.level) { cur.level = x.level; raakt = true; }
+        if (!cur.neededFor && x.note) { cur.neededFor = x.note; raakt = true; }
+        if (raakt) n++;
+      }
+      else { v.profile.languages.push({ id: uid("l"), language: x.language, importance: "MUST_HAVE",
+        level: x.level, neededFor: x.note, isPublic: true, aiSuggested: true }); n++; }
+    });
+    markStale(v, ["profile.languages"]);
+    saveState();
+    logChange(v, "UPDATE", "Profile", n + " taalniveau(s) overgenomen uit de omschrijving.");
+    toast(n ? n + " taalniveau(s) overgenomen. Pas aan waar dat nodig is." : "De niveaus stonden al goed.");
+  },
+
+  applyBriefEducation: (d) => {
+    const v = vacancy(d.vid);
+    const edu = readBrief(v).education;
+    if (!edu) { toast("In je omschrijving staat geen opleidingsniveau."); return; }
+    v.profile.educationLevel = edu.level;
+    if (edu.field && !v.profile.educationField) v.profile.educationField = edu.field;
+    v.profile.educationRequired = true;
+    markStale(v, ["profile.education"]);
+    saveState();
+    logChange(v, "UPDATE", "Profile", "Opleidingsniveau overgenomen uit de omschrijving: " + edu.level + ".");
+    toast("Opleidingsniveau " + edu.level + " overgenomen. Zet het op voorkeur als het geen harde eis is.");
+  },
+
   addCertFromList: (d) => {
     const v = vacancy(d.vid);
     const name = SCRATCH.newCert;

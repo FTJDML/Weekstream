@@ -138,10 +138,14 @@ await step("typen laat de cursor staan", async () => {
 
 await step("stap 2 stelt de rol voor uit je eigen omschrijving", async () => {
   await goHash("#/vacature/" + NEW + "/rol");
-  if (!/uit jouw omschrijving/.test(await lower())) throw new Error("geen startvoorstel");
-  await click("Zet deze taken erin");
+  if (!/uit jouw omschrijving/.test(await lower())) throw new Error("geen voorstellen uit de omschrijving");
+  /* Er passen vijf verwachtingen in een vacature, dus kiezen — niet alles erin. */
+  const boxes = await p.locator('#app input[data-bind^="sel.expectations."]').all();
+  if (boxes.length < 2) throw new Error("geen keuzelijst met taken");
+  await boxes[0].click(); await boxes[1].click(); await p.waitForTimeout(250);
+  await click("Zet de aangevinkte erin");
   const n = await p.evaluate((id) => DB.vacancies.find((x) => x.id === id).expectations.length, NEW);
-  if (!n) throw new Error("geen verwachtingen toegevoegd");
+  if (n !== 2) throw new Error("er staan " + n + " verwachtingen in plaats van 2");
 });
 
 await step("de omschrijving wordt gelezen: taken naar de rol, eisen naar het profiel", async () => {
@@ -170,6 +174,58 @@ await step("de omschrijving wordt gelezen: taken naar de rol, eisen naar het pro
   const props = await p.evaluate((id) => proposeExpectations(DB.vacancies.find((x) => x.id === id))
     .filter((x) => x.from === "Jouw omschrijving").map((x) => x.title), NEW);
   if (!props.some((t) => /junior/i.test(t))) throw new Error("de laatste taak uit de omschrijving is overgeslagen");
+});
+
+await step("een omschrijving met kopjes en opsommingen wordt op zijn structuur gelezen", async () => {
+  const doc = ["Medior Data Scientist",
+    "Wij zoeken een medior data scientist met minimaal drie jaar relevante werkervaring.",
+    "Belangrijkste verantwoordelijkheden",
+    "Je bent verantwoordelijk voor het:",
+    "* vertalen van businessvraagstukken naar concrete data- en AI-use-cases;",
+    "* ontwerpen en ontwikkelen van logische en semantische datamodellen;",
+    "* presenteren van bevindingen en oplossingen aan klanten en collega's.",
+    "Wat we inhoudelijk verwachten",
+    "De kandidaat beschikt over:",
+    "* sterke praktische kennis van Python en SQL;",
+    "* professionele beheersing van zowel Nederlands als Engels.",
+    "Certificeringen",
+    "* Microsoft Azure of Microsoft Fabric data engineering;",
+    "* machine learning.",
+    "Ervaringsniveau en afbakening",
+    "We zoeken geen senior data architect of programmamanager."].join("\n");
+  const r = await p.evaluate((d) => {
+    const v = DB.vacancies.find((x) => x.id === "v-managed");
+    v.need.profileBrief = d;
+    const rb = readBrief(v);
+    return { taken: rb.tasks.map((t) => t.title), eisen: rb.requirements.map((x) => x.text),
+      certs: rb.certificates.map((c) => c.name), talen: rb.languages.map((l) => l.language + " " + l.level) };
+  }, doc);
+  /* De drie verantwoordelijkheden zijn taken, en niets anders. */
+  if (r.taken.length !== 3) throw new Error("verwacht 3 taken, kreeg " + r.taken.length + ": " + JSON.stringify(r.taken));
+  if (!r.taken.some((t) => /^Vertalen van businessvraagstukken/.test(t))) throw new Error("taak niet letterlijk overgenomen: " + JSON.stringify(r.taken));
+  /* De eisen komen uit de eisen-sectie, en de titelregel is geen eis. */
+  if (!r.eisen.some((x) => /Python en SQL/.test(x))) throw new Error("eis ontbreekt: " + JSON.stringify(r.eisen));
+  if (r.eisen.some((x) => /^Medior Data Scientist/.test(x))) throw new Error("de titelregel is als eis gelezen");
+  /* Een negatieve afbakening is geen eis en geen taak. */
+  const alles = r.taken.concat(r.eisen).join(" | ");
+  if (/senior data architect/.test(alles)) throw new Error("de negatieve afbakening is meegenomen");
+  /* Certificeringen en talen komen uit hun eigen sectie. */
+  if (r.certs.length !== 2) throw new Error("verwacht 2 certificeringen, kreeg " + JSON.stringify(r.certs));
+  if (!r.talen.includes("Nederlands C1") || !r.talen.includes("Engels C1"))
+    throw new Error("taalniveau niet uit de tekst gehaald: " + JSON.stringify(r.talen));
+});
+
+await step("de Nederlandse stamvorming klopt, zodat werkwoorden worden herkend", async () => {
+  const uit = await p.evaluate(() => ({
+    vertalen: verbStem("vertalen"), werken: verbStem("werken"), opstellen: verbStem("opstellen"),
+    documenteren: verbStem("documenteren"), verzamelen: verbStem("verzamelen"), houden: verbStem("houden"),
+    kentVertaalt: !!VERB_LOOKUP["vertaalt"], kentWerkt: !!VERB_LOOKUP["werkt"],
+    kentPresenteert: !!VERB_LOOKUP["presenteert"],
+  }));
+  const wil = { vertalen: "vertaal", werken: "werk", opstellen: "opstel", documenteren: "documenteer",
+    verzamelen: "verzamel", houden: "houd" };
+  Object.entries(wil).forEach(([k, v2]) => { if (uit[k] !== v2) throw new Error(k + " → " + uit[k] + " (verwacht " + v2 + ")"); });
+  if (!uit.kentVertaalt || !uit.kentWerkt || !uit.kentPresenteert) throw new Error("een vervoegde vorm wordt niet herkend");
 });
 
 await step("hoogstens één eis over ervaringsjaren, en geen dubbele eisen", async () => {
@@ -221,6 +277,20 @@ await step("het taalniveau is een echte keuze en komt terug in de tekst", async 
   if (!/moedertaal/.test(await lower())) throw new Error("het gekozen niveau komt niet terug");
   await p.locator('#app select[data-bind$=".level"]').first().selectOption("C1");
   await p.waitForTimeout(320);
+});
+
+await step("stap 3 heeft taal, opleiding, werkrecht en visum als eigen onderdeel", async () => {
+  const t = await lower();
+  for (const s of ["op deze stap", "taal en niveau", "certificaten", "ervaring", "opleiding",
+    "waar vinden we dit profiel", "werkrecht, visum en woonplaats", "must-haves"])
+    if (!t.includes(s)) throw new Error("onderdeel ontbreekt op stap 3: " + s);
+  /* De drie punten die eerder onvindbaar waren, moeten echte velden zijn. */
+  for (const b of ["profile.sponsorshipAvailable", "profile.workRightRequiredAtStart",
+    "profile.mustBeBasedInNL", "profile.educationLevel", "profile.educationField"])
+    if (!(await p.locator('#app [data-bind$="' + b + '"]').count())) throw new Error("veld ontbreekt: " + b);
+  /* En de stappenrail moet ze noemen, anders zoek je ze niet. */
+  const rail = await p.locator(".steprail").innerText();
+  if (!/werkrecht/i.test(rail) || !/opleiding/i.test(rail)) throw new Error("de rail noemt ze niet: " + rail);
 });
 
 await step("verwijderde profielonderdelen zijn echt weg", async () => {
@@ -275,7 +345,10 @@ await step("een certificaat uit de lijst toevoegen", async () => {
   if (opts.length < 2) throw new Error("de certificatenlijst is leeg");
   await p.locator('#app select[data-bind="newCert"]').selectOption(await opts[1].getAttribute("value"));
   await p.waitForTimeout(200);
-  await click("Toevoegen");
+  /* De knop staat in de certificatenkaart; elders staan ook "toevoegen"-knoppen. */
+  await p.locator('.card:has(select[data-bind="newCert"])')
+    .getByRole("button", { name: "Toevoegen", exact: true }).click();
+  await p.waitForTimeout(320);
   const after = await p.evaluate((id) => DB.vacancies.find((x) => x.id === id).profile.certificates.length, NEW);
   if (after !== before + 1) throw new Error("het certificaat is niet toegevoegd");
 });

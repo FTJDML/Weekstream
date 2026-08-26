@@ -49,9 +49,10 @@ ziet wat een uitgebreidere omschrijving oplevert.
 2. **De rol** — maximaal vijf verwachtingen. Je begint met de taken die de tool in je eigen
    omschrijving heeft gevonden (zie hieronder) en scherpt die aan. Wat CGI in élke rol biedt is
    vaste tekst en wordt hier niet meer uitgevraagd.
-3. **Het profiel** — taal met niveau, certificaten, ervaring, opleiding, waar het profiel te vinden
-   is, praktische voorwaarden, en pas als laatste de must-haves. Voorstellen staan bij het veld
-   waar ze horen, niet in één blok bovenaan.
+3. **Het profiel** — zeven onderdelen, met bovenaan een inhoudsopgave zodat je ze allemaal ziet:
+   taal en niveau, certificaten, ervaring, opleiding, waar het profiel te vinden is, werkrecht en
+   visum en woonplaats, en pas als laatste de must-haves. Voorstellen staan bij het veld waar ze
+   horen, niet in één blok bovenaan.
 4. **De vacaturetekst** — de vacature zoals kandidaten hem lezen, met per alinea een knop om
    precies die tekst aan te passen. Vult zich uit de eerste drie stappen.
 5. **De opdracht aan recruitment** — één knop maakt de opdracht, de planning, de zoektermen, de
@@ -60,34 +61,77 @@ ziet wat een uitgebreidere omschrijving oplevert.
 
 ## Hoe de omschrijving gelezen wordt
 
-`readBrief()` in `n6b-suggest.html` legt je omschrijving uiteen in twee soorten regels:
+`readBrief()` in `n6b-suggest.html` leest je omschrijving als een **document**, niet als een reeks
+losse zinnen. Een hiring manager schrijft kopjes met opsommingen eronder, en die structuur is een
+veel betrouwbaarder signaal dan het werkwoord in een zin.
 
-- **wat iemand gaat doen** → een voorgestelde functieverwachting op stap 2;
-- **wat iemand moet meebrengen** → een voorgestelde must-have op stap 3.
+**Eerst de structuur.** `briefSections()` knipt de tekst in secties op de kopregels. Een kop is een
+korte regel zonder eindpunt, of een regel die op een dubbele punt eindigt; een lange regel die op
+":" eindigt levert zijn laatste zin als subkop op ("… naar een oplossing. Daarbij werk je aan
+zowel:"). Per kop bepaalt `SECTION_KINDS` waar de sectie over gaat:
 
-Het onderscheid zit in het werkwoord. "Twee dataprogramma's leiden" is werk; "zes jaar ervaring" is
-een eis. Een zin wordt eerst in bijzinnen geknipt — op een dubbele punt, op "en dat", en op "die"
-wanneer daar het werk in zit — zodat "een analist met drie jaar ervaring die een forecastvraagstuk
-kan oppakken" netjes uiteenvalt in de eis links en de taak rechts.
+| Kop bevat | Sectie levert |
+| --- | --- |
+| verantwoordelijk, de functie, taken, werkzaamheden, werk je aan | **taken** → functieverwachtingen (stap 2) |
+| wat we verwachten, kandidaat beschikt, eisen, kwalificaties, profiel, ervaringsniveau | **eisen** → must-haves (stap 3) |
+| certific… | **certificeringen** → certificaatvoorstellen (stap 3) |
+| afbakening, wat we niet, arbeidsvoorwaarden, over ons | wordt overgeslagen |
 
-Twee regels houden dit eerlijk:
+Opsommingsregels binnen een sectie zijn afzonderlijke items. Die staan al kort en al in de
+infinitief ("vertalen van businessvraagstukken naar …"), dus die krijgen alleen een hoofdletter.
+Heeft de kop zelf een werkwoord, dan lenen regels zonder werkwoord dat: onder "Daarbij werk je aan
+zowel:" wordt "technische en semantische datamodellen" → "Werken aan technische en semantische
+datamodellen".
 
-1. **Bij twijfel wordt het een must-have.** Een must-have die je niet aanvinkt is onschadelijk;
-   een verzonnen functieverwachting komt in de vacaturetekst terecht.
-2. **Bij een eis blijft jouw formulering staan.** Alleen bij een taak maakt de tool er een korte
-   titel van, en uitsluitend met werkwoorden uit `TASK_VERBS`. Er wordt nooit een vervoeging bedacht
-   die niet in die lijst staat; lukt de omzetting niet met zekerheid, dan houdt de tool jouw eigen
-   zin aan.
+**Daarna de losse zinnen**, voor een omschrijving zonder structuur. Het onderscheid zit dan in het
+werkwoord: "twee dataprogramma's leiden" is werk, "zes jaar ervaring" is een eis. Een zin wordt in
+bijzinnen geknipt — op een dubbele punt, op "en dat", en op "die" wanneer daar het werk in zit —
+zodat "een analist met drie jaar ervaring die een forecastvraagstuk kan oppakken" uiteenvalt in de
+eis links en de taak rechts. Voegwoorden blijven staan zoals je ze typte: "Azure of Databricks"
+wordt geen "Azure en Databricks".
 
-Wat er aan het eind moet staan en wanneer het gelukt is, vult de tool níet in: dat weet de hiring
-manager en de tool niet. Bij elke voorgestelde verwachting staat de zin uit je omschrijving waar hij
-uit komt, zodat je kunt zien of de interpretatie klopt.
+**Drie regels houden dit eerlijk:**
 
-Van dezelfde omschrijving worden ook de rolfamilie, het aantal jaren ervaring en de retailcontext
-afgeleid. De rolfamilies worden gescoord (titel weegt driemaal) en er worden er hoogstens twee
-gebruikt, zodat een uitgebreide tekst niet alle families tegelijk raakt. Er wordt hoogstens één eis
-over ervaringsjaren voorgesteld, en een bibliotheeksuggestie die hetzelfde zegt als jouw eigen regel
-valt weg.
+1. **Bij twijfel wordt het een eis.** Een must-have die je niet aanvinkt is onschadelijk; een
+   verzonnen functieverwachting komt in de vacaturetekst terecht.
+2. **Negatieve afbakeningen gaan eruit.** "We zoeken géén senior architect" en "de rol gaat verder
+   dan analyses maken" zijn nuttige context voor jou, maar geen taak en geen eis.
+3. **Bij een eis blijft jouw formulering staan.** Alleen bij een taak maakt de tool er een korte
+   titel van, uitsluitend met werkwoorden uit `TASK_VERBS`. Er wordt nooit een vervoeging bedacht die
+   niet in die lijst staat; lukt de omzetting niet met zekerheid, dan houdt de tool jouw eigen zin
+   aan.
+
+### Nederlands vervoegen zonder te gokken
+
+`verbStem()` vormt de stam met vier regels in deze volgorde: "-eren" wordt "-eer" (documenteren →
+documenteer), "-en" eraf (werken → werk), een dubbele consonant inkorten (opstellen → opstel), en een
+klinker in een open lettergreep verdubbelen (vertalen → vertaal). Die laatste geldt niet na een
+andere klinker (houden → houd) en niet bij een onbeklemtoonde uitgang (verzamelen → verzamel).
+Zonder die regel werd "je vertaalt" niet als werkwoord herkend en belandde de hele regel bij de
+eisen.
+
+Bij een taakzin die met de je-vorm begint gaat het werkwoord naar de infinitief, en in het Nederlands
+staat die achter het object: "Je vertaalt een businessvraagstuk naar X" wordt "Een
+businessvraagstuk vertalen naar X". Scheidbare werkwoorden worden samengevoegd: "je werkt samen
+met …" wordt "Samenwerken met …".
+
+### Wat de tool niet invult
+
+Wat er aan het eind moet staan en wanneer het gelukt is, blijft leeg: dat weet de hiring manager en
+de tool niet. Dat staat er ook zo bij. Bij elke voorgestelde verwachting en must-have staat de zin
+uit je omschrijving waar hij uit komt, zodat je kunt zien of de interpretatie klopt.
+
+### Kiezen in plaats van vullen
+
+Een uitgebreide omschrijving levert makkelijk twintig taken en dertig eisen op, en er passen vijf
+verwachtingen en vijf must-haves in een vacature. Stap 2 en stap 3 tonen daarom een **keuzelijst**
+met een teller ("nog drie plekken vrij"), niet een knop die alles erin zet.
+
+Van dezelfde omschrijving worden ook de rolfamilie, het aantal jaren ervaring, de retailcontext, de
+genoemde certificeringen, de talen met hun niveau en een eventueel opleidingsniveau afgeleid. De
+rolfamilies worden gescoord (titel weegt driemaal) en er worden er hoogstens twee gebruikt. Er wordt
+hoogstens één eis over ervaringsjaren voorgesteld, en een bibliotheeksuggestie die hetzelfde zegt
+als jouw eigen regel valt weg.
 
 ## Wat vast staat en dus niet gevraagd wordt
 
@@ -164,7 +208,7 @@ npm install playwright   # eenmalig, of gebruik een bestaande installatie
 node acceptatie.mjs
 ```
 
-44 browsergestuurde controles die de route van een hiring manager aflopen: een vacature aanmaken
+48 browsergestuurde controles die de route van een hiring manager aflopen: een vacature aanmaken
 via de wizard, elk veld op stap 1 achter elkaar invullen zonder dat de pagina breekt, typen zonder
 dat de cursor wegspringt, de rol laten voorstellen, taalniveaus kiezen, voorstellen overnemen, de
 tekst per blok aanpassen, een blok vastzetten dat bulkgeneratie overleeft, de stale-markering, de
@@ -181,3 +225,14 @@ Voor het lezen van de omschrijving staan er eigen controles: een taak mag geen m
 korter dan drie woorden; een eis moet een hele Nederlandse regel zijn; de laatste taak van de laatste
 alinea mag niet worden overgeslagen; er mag hoogstens één eis over ervaringsjaren zijn en geen twee
 eisen die hetzelfde zeggen; en de titel van een verwachting moet korter zijn dan de bronzin.
+
+Daarnaast wordt een omschrijving **met** structuur nagelopen: een document met "Belangrijkste
+verantwoordelijkheden", "Wat we inhoudelijk verwachten", "Certificeringen" en een afbakening moet
+precies de verantwoordelijkheden als taak opleveren, de eisen als eis, de certificeringen als
+certificaat, de talen met hun niveau — en de titelregel en de negatieve afbakening als niets. De
+stamvorming heeft een eigen controle (vertalen → vertaal, opstellen → opstel, documenteren →
+documenteer, verzamelen → verzamel, houden → houd), want zonder die vormen wordt een werkwoord niet
+herkend.
+
+Ook getest: dat stap 3 alle zeven onderdelen heeft, dat werkrecht, visum, woonplaats en opleiding
+echte velden zijn, en dat de stappenrail ze noemt.

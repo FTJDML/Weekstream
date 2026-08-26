@@ -181,29 +181,45 @@ function tabRequest(v) {
 
 function tabRole(v) {
   const ed = can("vacancy.editRole");
-  const sug = ed ? proposeExpectations(v) : [];
-  const fresh = sug.filter((s) => !v.expectations.some((e) =>
-    e.title && s.title && e.title.toLowerCase().slice(0, 30) === s.title.toLowerCase().slice(0, 30)));
+  const all = ed ? proposeExpectations(v) : [];
+  const norm = (t) => String(t || "").toLowerCase().slice(0, 30);
+  const fresh = all.filter((s) => !v.expectations.some((e) => e.title && s.title && norm(e.title) === norm(s.title)));
   const own = fresh.filter((x) => x.from === "Jouw omschrijving");
-  const lib = fresh.filter((x) => x.from !== "Jouw omschrijving");
+  const room = Math.max(0, 5 - v.expectations.length);
+  const picked = selCount("expectations");
 
-  const empty = !v.expectations.length;
-  const starter = ed && empty
-    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">Uit jouw omschrijving</p>' +
-      chip(own.length ? own.length + " taken gevonden" : "nog niets gevonden", own.length ? "accent" : "warn") + "</div>" +
+  /* Een uitgebreide omschrijving levert makkelijk twintig taken op, en er passen
+     er vijf in een vacature. Dus geen "alles erin", maar kiezen. */
+  const chooser = ed && fresh.length
+    ? '<div class="subcard tint"><div class="subcard-head"><p class="eyebrow">' +
+      (own.length ? "Uit jouw omschrijving" : "Voorstellen uit de rolbibliotheek") + "</p>" +
+      chip(own.length ? own.length + " taken gevonden" : fresh.length + " voorstellen",
+        own.length ? "accent" : "") + "</div>" +
       (own.length
-        ? '<p class="small">In je omschrijving bij stap 1 staan deze taken. De tool haalt de eisen eruit — die komen ' +
-          "bij het profiel terecht — en houdt hier over wat iemand gaat <b>doen</b>:</p>" +
-          '<div class="stack stack-6">' + own.map((x) => '<p class="small">· ' + esc(x.title) + "</p>").join("") + "</div>" +
-          '<p class="xs faint">Wat er aan het eind moet staan en wanneer het gelukt is, vul je er zelf bij — dat weet jij ' +
+        ? '<p class="small">De tool haalt de eisen uit je omschrijving — die komen bij het profiel terecht — en houdt ' +
+          "hier over wat iemand gaat <b>doen</b>. Er passen <b>vijf</b> verwachtingen in een vacature, dus kies de " +
+          "belangrijkste. Wat er aan het eind moet staan en wanneer het gelukt is, vul je er zelf bij — dat weet jij " +
           "en de tool niet.</p>"
-        : '<p class="small">Uit je omschrijving haalt de tool nog geen taken. Dat komt doordat er vooral staat wat iemand ' +
-          "moet <b>meebrengen</b> (dat wordt bij het profiel voorgesteld) en niet wat iemand gaat <b>doen</b>. " +
-          "Schrijf bij stap 1 een regel als “deze persoon gaat twee dataprogramma&rsquo;s leiden en een roadmap opstellen”.</p>") +
-      '<div class="row">' +
-      btn(own.length ? "Zet deze taken erin" : "Neem de voorstellen uit de bibliotheek over", "seedExpectations", { vid: v.id },
-        { disabled: !fresh.length }) +
-      btn("Zelf beginnen", "addItem", { vid: v.id, list: "expectations" }, { variant: "outline" }) + "</div>" +
+        : '<p class="small">Uit je omschrijving haalt de tool nog geen taken: er staat vooral wat iemand moet ' +
+          "<b>meebrengen</b> (dat wordt bij het profiel voorgesteld) en niet wat iemand gaat <b>doen</b>. " +
+          "Zet bij stap 1 een kopje “Belangrijkste verantwoordelijkheden” met een opsomming eronder, of schrijf een " +
+          "regel als “deze persoon gaat twee dataprogramma’s leiden”.</p>") +
+      (room
+        ? '<div class="stack stack-6">' + fresh.slice(0, 24).map((x, i) =>
+            '<label class="checkline"><input type="checkbox" data-bind="sel.expectations.' + i + '"' +
+            (isSel("expectations", i) ? " checked" : "") + (!isSel("expectations", i) && picked >= room ? " disabled" : "") +
+            '><span class="small">' + esc(x.title) +
+            (x.from !== "Jouw omschrijving" ? ' <span class="chip">' + esc(x.from) + "</span>" : "") +
+            "</span></label>").join("") + "</div>" +
+          (fresh.length > 24 ? '<p class="xs faint">' + (fresh.length - 24) + " meer; voeg eerst deze toe.</p>" : "") +
+          '<div class="row">' +
+          btn("Zet de aangevinkte erin", "addSuggestions", { vid: v.id, kind: "expectations" },
+            { disabled: !picked }) +
+          '<span class="xs ' + (picked >= room ? "" : "faint") + '"' + (picked >= room ? ' style="color:var(--warn);font-weight:600"' : "") + ">" +
+          picked + " aangevinkt · nog " + room + " plek" + (room === 1 ? "" : "ken") + " vrij</span>" +
+          btn("Zelf een verwachting toevoegen", "addItem", { vid: v.id, list: "expectations" }, { variant: "ghost", sm: true }) +
+          "</div>"
+        : note("<p>Je hebt vijf verwachtingen — dat is het maximum. Verwijder er een om een voorstel toe te voegen.</p>", "warn")) +
       "</div>"
     : "";
 
@@ -211,7 +227,7 @@ function tabRole(v) {
     section("Wat gaat iemand doen?",
       "Maximaal vijf verwachtingen. Ze worden hergebruikt in de vacaturetekst, de interviewvragen en het " +
       "profielprofiel voor recruitment — je voert ze dus één keer in.",
-      starter +
+      chooser +
       repeat(v, "expectations", v.expectations, {
         cardLabel: "Verwachting", addLabel: "Verwachting toevoegen", max: 5, editable: ed,
         fields: [
@@ -224,16 +240,7 @@ function tabRole(v) {
           { name: "timeframe", label: "Binnen welke periode?", span: 2 },
           { name: "isPublic", label: "Publiek opnemen", kind: "check", span: 2 },
         ],
-      }) +
-      (ed && !empty && fresh.length
-        ? '<details class="disclose"><summary>Nog ' + fresh.length + " voorstel(len)" +
-          (own.length ? " — waarvan " + own.length + " uit je eigen omschrijving" : " uit de rolbibliotheek") +
-          "</summary><div>" +
-          suggestBlock(v, { kind: "expectations", title: "Voorstellen", items: fresh, max: 6,
-            hint: "Vink aan wat je wil toevoegen; daarna is het jouw tekst.",
-            label: (x) => "<b>" + esc(x.title) + "</b>" + (x.outcome ? " — " + esc(x.outcome) : "") }) +
-          "</div></details>"
-        : "")) +
+      })) +
 
     section("Wat CGI biedt staat al vast",
       "Aandelenparticipatie, winstdeling, opleidingsbudget, de CGI Academy, hybride werken en het doorgroeipad " +
